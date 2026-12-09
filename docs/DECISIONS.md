@@ -15,10 +15,12 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 | D-009 | 2026-12-09 | Démo jouable en 2 à 3 semaines | Contrainte de temps de l'équipe | Validé |
 | D-010 | 2026-12-09 | Deux dépôts : jeu et charte graphique | Séparer le code de la marque et des assets de communication | Validé |
 | D-011 | 2026-12-09 | Pas de monétisation en v1 | La démo doit être gratuite et sans friction | Validé |
-| D-012 | 2026-12-09 | Dépôts sous LucasDECEBAL pour l'instant | L'org vibe-valley-org interdit la création aux membres | Temporaire |
+| D-012 | 2026-12-09 | Dépôts sous LucasDECEBAL pour l'instant | L'org vibe-valley-org interdit la création aux membres | Remplacé par D-016 |
 | D-013 | 2026-12-09 | Simulation séparée du rendu | Permet de tester l'économie sans 3D et de changer le rendu | Validé |
 | D-014 | 2026-12-09 | Pas de physique, pas de rigging | Réduit les bugs et le scope | Validé |
 | D-015 | 2026-12-09 | Tick de simulation à 10 Hz | Suffisant pour un tycoon, moins coûteux que 60 Hz | Validé |
+| D-016 | 2026-12-09 | Dépôts transférés dans vibe-valley-org | L'org autorise désormais la création et centralise les accès | Validé |
+| D-017 | 2026-12-09 | Vitoff22 doit passer en Write | Il n'a que Read après le transfert, un owner doit corriger | À faire |
 
 ## Modèle
 

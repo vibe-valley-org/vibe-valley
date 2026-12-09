@@ -21,7 +21,7 @@ Vibe Valley est un jeu de gestion 3D low-poly, solo, sur Windows. Tu commences s
 - [Workflow d'équipe](docs/WORKFLOW.md)
 - [Journal des décisions](docs/DECISIONS.md)
 - [Règles pour les assistants IA](AGENTS.md)
-- [Charte graphique](https://github.com/LucasDECEBAL/vibe-valley-brand)
+- [Charte graphique](https://github.com/vibe-valley-org/vibe-valley-brand)
 
 ## Démarrage rapide
 

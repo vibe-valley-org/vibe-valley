@@ -172,6 +172,6 @@ Une issue est terminée quand :
 - Si un désaccord bloque plus de 15 minutes, on tranche par défaut : la solution qui sort le plus vite la démo.
 - Le désaccord et la décision sont notés dans `docs/DECISIONS.md`.
 
-## 10. Transfert vers l'org
+## 10. Hébergement et accès
 
-Les dépôts sont créés sous `LucasDECEBAL` parce que l'org `vibe-valley-org` interdit aux membres de créer des dépôts. Quand Mattia active la permission ou passe Lucas owner, on transfère les deux dépôts dans l'org, sans changer les URLs locales si possible. Les invitations et les accès sont à revérifier après le transfert.
+Les deux dépôts sont hébergés dans l'org `vibe-valley-org` et sont privés. Un owner de l'org gère les accès dans Settings, Collaborators and teams. Chaque personne doit avoir le rôle Write pour pousser du code. Les issues, labels et milestones vivent dans le dépôt jeu.

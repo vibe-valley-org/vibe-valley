@@ -19,7 +19,7 @@ CONTEXTE VERROUILLÉ
 - Jeu : Vibe Valley. Le joueur part d'un garage et bâtit l'empire mondial du contenu IA. L'endgame s'appelle Slop City.
 - Boucle : produire du slop, le vendre, réinvestir dans des GPU et des agents, atteindre un pourcentage de slopshare, déclencher l'IPO puis la Singularité.
 - Équipe : 3 personnes, niveau intermédiaire en développement, zéro en 3D et en art, 10 à 20 heures par semaine chacune.
-- Assistants : deux personnes travaillent sur DeepSeek, une sur ChatGPT. Tout le monde pousse sur les mêmes dépôts GitHub privés : vibe-valley pour le jeu, vibe-valley-brand pour la charte. Les deux sont sous le compte LucasDECEBAL et seront transférés dans l'org vibe-valley-org.
+- Assistants : deux personnes travaillent sur DeepSeek, une sur ChatGPT. Tout le monde pousse sur les dépôts GitHub privés de l'org vibe-valley-org : vibe-valley pour le jeu, vibe-valley-brand pour la charte.
 - Moteur imposé : Godot 4.x, GDScript uniquement.
 - Assets : low-poly gratuits, CC0 ou OFL, pas d'asset payant.
 - Plateforme : Windows desktop d'abord. Pas de web, pas de mobile, pas de Steam en v1.

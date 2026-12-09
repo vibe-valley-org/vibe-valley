@@ -16,7 +16,8 @@ Vibe Valley est un jeu de gestion 3D low-poly, solo, sur Windows. Tu commences s
 ## Documents
 
 - [GDD](docs/GDD.md)
-- [Prompt de démarrage DeepSeek](docs/PROMPT-DEEPSEEK.md)
+- [Prompts DeepSeek](docs/PROMPT-DEEPSEEK.md)
+- [Prompts ChatGPT](docs/PROMPT-CHATGPT.md)
 - [Roadmap 3 semaines](docs/ROADMAP.md)
 - [Workflow d'équipe](docs/WORKFLOW.md)
 - [Journal des décisions](docs/DECISIONS.md)

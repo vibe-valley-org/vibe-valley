@@ -22,6 +22,8 @@ Dans cet ordre :
 4. `docs/ROADMAP.md`
 5. L'issue GitHub en cours
 
+Les prompts de démarrage et de session sont dans `docs/PROMPT-DEEPSEEK.md` et `docs/PROMPT-CHATGPT.md`.
+
 Si un document contredit un autre, la décision la plus récente dans `docs/DECISIONS.md` gagne. Si une information manque, propose une hypothèse par défaut, écris-la dans la réponse, et continue.
 
 ## 3. Contraintes non négociables

@@ -8,6 +8,8 @@ Ce fichier contient trois prompts à copier-coller :
 
 Règle d'or : ne jamais demander « code-moi le jeu ». On demande un plan, puis une tâche, puis une revue. Un assistant qui code sans plan produit du scope creep.
 
+Pour ChatGPT, voir `docs/PROMPT-CHATGPT.md`. Le prompt ChatGPT sert à challenger ce plan et à produire la partie UI, contenu et viral.
+
 ## 1. Prompt de démarrage
 
 Copie tout le bloc ci-dessous dans DeepSeek, en ayant le dépôt ouvert ou les documents joints.

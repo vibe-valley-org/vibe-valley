@@ -6,8 +6,9 @@ Vibe Valley est un jeu de gestion 3D low-poly, solo, sur Windows. Tu commences s
 
 ## Statut
 
-- Phase 0 : cadrage et préproduction.
-- Objectif : démo jouable en 2 à 3 semaines.
+- Phase 0 : cadrage validé, GDD v0.2.
+- Objectif : démo 3 actes, 30 à 45 minutes, en 2 à 3 semaines.
+- GDD validé par Lucas, à confirmer par Mattia et Vitoff.
 - Moteur : Godot 4.x, GDScript.
 - Plateforme : Windows desktop, Steam plus tard.
 - Langues : FR + EN.

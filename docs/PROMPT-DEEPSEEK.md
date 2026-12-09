@@ -25,7 +25,7 @@ CONTEXTE VERROUILLÉ
 - Moteur imposé : Godot 4.x, GDScript uniquement.
 - Assets : low-poly gratuits, CC0 ou OFL, pas d'asset payant.
 - Plateforme : Windows desktop d'abord. Pas de web, pas de mobile, pas de Steam en v1.
-- Périmètre : démo jouable en 2 à 3 semaines, solo, classement local, carte de partage, FR et EN.
+- Périmètre : démo 3 actes, 30 à 45 minutes, solo, classement local et codes de run, carte de partage, FR et EN.
 - Ton : satire absurde du monde de l'IA et des startups, second degré, jamais méchant.
 - Contraintes : pas de physique, pas de rigging, pas de caméra libre, pas de serveur, pas de multijoueur temps réel, pas de monétisation, pas d'API externe.
 

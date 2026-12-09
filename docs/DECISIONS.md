@@ -9,7 +9,7 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 | D-003 | 2026-12-09 | Moteur Godot 4.x, GDScript | Gratuit, léger, export Windows simple, bien connu des assistants | Validé |
 | D-004 | 2026-12-09 | Plateforme Windows desktop d'abord | Choix de l'équipe, plus simple à tester et à distribuer sur itch.io | Validé |
 | D-005 | 2026-12-09 | 3D low-poly, caméra isométrique fixe | Effet viral de la 3D sans le coût d'une caméra libre | Validé |
-| D-006 | 2026-12-09 | Solo, classement local, carte de partage | Le social viral sans serveur ni netcode | Validé |
+| D-006 | 2026-12-09 | Solo, classement local et codes de run, carte de partage | Le social viral sans serveur ni netcode | Validé |
 | D-007 | 2026-12-09 | FR et EN dès la démo | Portée virale et audience anglophone | Validé |
 | D-008 | 2026-12-09 | Assets gratuits CC0 ou OFL uniquement | Zéro budget, zéro risque de licence | Validé |
 | D-009 | 2026-12-09 | Démo jouable en 2 à 3 semaines | Contrainte de temps de l'équipe | Validé |
@@ -20,8 +20,14 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 | D-014 | 2026-12-09 | Pas de physique, pas de rigging | Réduit les bugs et le scope | Validé |
 | D-015 | 2026-12-09 | Tick de simulation à 10 Hz | Suffisant pour un tycoon, moins coûteux que 60 Hz | Validé |
 | D-016 | 2026-12-09 | Dépôts transférés dans vibe-valley-org | L'org autorise désormais la création et centralise les accès | Validé |
-| D-017 | 2026-12-09 | Vitoff22 doit passer en Write | Il n'a que Read après le transfert, un owner doit corriger | À faire |
+| D-017 | 2026-12-09 | Vitoff22 doit passer en Write | Il n'a que Read après le transfert, un owner doit corriger | Fait via la team devs |
 | D-018 | 2026-12-09 | Un prompt dédié par assistant | DeepSeek et ChatGPT n'ont pas les mêmes travers, les prompts compensent | Validé |
+| D-019 | 2026-12-09 | Une seule entreprise, chaîne de production mondiale | Plus simple et plus lisible qu'un jeu de territoire | Validé |
+| D-020 | 2026-12-09 | Défaite douce avec post-mortem | Des stakes sans punition brutale | Validé |
+| D-021 | 2026-12-09 | Slop Meter global en v0.1 | Lisible et testable, le réglage par bâtiment est repoussé en v1.1 | Validé |
+| D-022 | 2026-12-09 | Classement local et codes de run, pas de serveur | Social entre joueurs sans backend | Validé |
+| D-023 | 2026-12-09 | Démo 3 actes, 30 à 45 minutes, acte 4 hors démo | Scope tenable en 3 semaines | Validé |
+| D-024 | 2026-12-09 | Protections de branche actives sur les deux dépôts | PR obligatoire, 1 review, pas de force-push | Validé |
 
 ## Modèle
 
@@ -31,10 +37,13 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 
 ## Décisions à prendre
 
-- Le joueur peut-il perdre, ou seulement être ralenti ?
-- La qualité est-elle un curseur global ou un réglage par bâtiment ?
-- Le classement en ligne est-il dans la démo ou en v1.1 ?
-- Combien de bâtiments maximum à l'écran ?
-- Le mode photo est-il dans la démo ?
-- Quel est le prix de la version complète, si elle existe ?
-- Quelle est la stratégie de communication : TikTok, YouTube, X, itch.io ?
+1. Qui prend les chapeaux R1, R2 et R3 ?
+2. Quelle est la date exacte de la démo ?
+3. Combien de bâtiments maximum à l'écran ?
+4. Quel est le prix de la version complète, si elle existe ?
+5. Quelle est la stratégie de communication : TikTok, YouTube, itch.io, X ?
+6. Le seed hebdomadaire est-il dans la démo ou en v1.1 ?
+7. Le classement local doit-il être exportable en JSON ou seulement en code ?
+8. Combien de langues au-delà de FR et EN ?
+9. Quelle est la politique de mise à jour après la démo ?
+10. Qui gère la page itch.io, les captures et le trailer ?

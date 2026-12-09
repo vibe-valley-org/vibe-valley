@@ -21,6 +21,7 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 | D-015 | 2026-12-09 | Tick de simulation à 10 Hz | Suffisant pour un tycoon, moins coûteux que 60 Hz | Validé |
 | D-016 | 2026-12-09 | Dépôts transférés dans vibe-valley-org | L'org autorise désormais la création et centralise les accès | Validé |
 | D-017 | 2026-12-09 | Vitoff22 doit passer en Write | Il n'a que Read après le transfert, un owner doit corriger | À faire |
+| D-018 | 2026-12-09 | Un prompt dédié par assistant | DeepSeek et ChatGPT n'ont pas les mêmes travers, les prompts compensent | Validé |
 
 ## Modèle
 

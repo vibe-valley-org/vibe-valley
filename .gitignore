@@ -1,0 +1,38 @@
+# Godot 4
+.godot/
+.import/
+export/
+builds/
+*.translation
+
+# Exports
+*.exe
+*.pck
+*.zip
+*.7z
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# macOS et Linux
+.DS_Store
+*~
+
+# IDE
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Logs et temporaires
+*.log
+*.tmp
+*.bak
+
+# Secrets
+.env
+.env.*
+*.key
+*.pem
+secrets/

@@ -1,6 +1,6 @@
-# Vibe Valley, game design document v0.1
+# Vibe Valley, game design document v0.2
 
-Statut : proposition à valider par l'équipe.
+Statut : validé par Lucas le 9 décembre 2026, à confirmer par Mattia et Vitoff.
 Dernière mise à jour : 9 décembre 2026.
 
 ## 1. Fiche produit
@@ -10,12 +10,13 @@ Dernière mise à jour : 9 décembre 2026.
 | Titre | Vibe Valley |
 | Endgame | Slop City |
 | Genre | Tycoon, gestion, construction |
+| Fantasy | Une seule entreprise, une chaîne de production mondiale |
 | Perspective | 3D low-poly, caméra isométrique fixe |
 | Plateforme | Windows desktop |
 | Moteur | Godot 4.x, GDScript |
 | Mode | Solo |
 | Langues | FR, EN |
-| Durée d'une run | 45 à 60 minutes |
+| Durée d'une run | 30 à 45 minutes pour la démo, 45 à 60 pour la version complète |
 | Durée d'une session | 15 à 30 minutes |
 | Public | 16 à 35 ans, gamers, développeurs, curieux d'IA |
 | Référence | Data Center Tycoon, Two Point Campus, Game Dev Tycoon |
@@ -24,6 +25,8 @@ Dernière mise à jour : 9 décembre 2026.
 ## 2. Pitch
 
 Tu es un vibecoder fauché. Dans ton garage, tu génères des apps médiocres, des vidéos, des newsletters et des NPC avec un modèle d'IA. Tu les vends, tu réinvestis dans des GPU et des agents, et tu transformes ta vallée en **Slop City**, la capitale mondiale du contenu généré par IA.
+
+Tu ne joues pas un maire : tu possèdes une seule chaîne de production, et c'est elle qui devient une ville.
 
 Tagline FR : « Bâtis l'empire du code IA, un slop à la fois. »
 Tagline EN : « Build the AI slop empire, one bad idea at a time. »
@@ -141,6 +144,8 @@ Le joueur a un curseur global, le **Slop Meter**, de 0 à 100.
 
 Le Slop Meter est la décision centrale. Il est visible dans le HUD et modifie la couleur des bâtiments.
 
+**Décision validée :** curseur global en v0.1. Le réglage par bâtiment est repoussé en v1.1.
+
 ## 8. Formules
 
 ### 8.1 Production de slop
@@ -210,16 +215,18 @@ Un contrat échoué coûte de la réputation et annule la récompense. Un contra
 
 ## 10. Progression et actes
 
-| Acte | Nom | Objectif | Déblocages |
-|---|---|---|---|
-| 1 | Garage | 10 000 $ et 1 % de slopshare | Bureau, rack, hub, bean bag |
-| 2 | Open space | 100 000 $ et 5 % | Studio, PR, sous-station, contrats premium |
-| 3 | Datacenter | 1 000 000 $ et 25 % | Campus, events majeurs, automatisation |
-| 4 | Slop City | 50 % de slopshare, puis IPO | Mega projets, prestige |
+| Acte | Nom | Objectif | Déblocages | Périmètre |
+|---|---|---|---|---|
+| 1 | Garage | 10 000 $ et 1 % de slopshare | Bureau, rack, hub, bean bag | Démo |
+| 2 | Open space | 100 000 $ et 10 % | Studio, PR, sous-station, contrats premium | Démo |
+| 3 | Datacenter | 1 000 000 $ et 50 %, puis IPO | Campus, events majeurs, automatisation | Démo, victoire |
+| 4 | Singularité | 100 % de slopshare | Mega projets, prestige | Version complète |
+
+La démo s'arrête à l'acte 3, sur l'IPO à 50 %. L'acte 4 et la Singularité sont hors démo.
 
 ### 10.1 Prestige
 
-Après l'IPO, le joueur peut relancer une run avec un multiplicateur permanent :
+Après la Singularité, le joueur peut relancer une run avec un multiplicateur permanent :
 
 ```text
 multiplicateur_prestige = 1 + 0.1 * niveau_fondateur
@@ -252,14 +259,16 @@ Chaque event affiche une carte avec un titre, une illustration simple, une phras
 
 ### 12.1 Victoire
 
-- **IPO** : atteindre 50 % de slopshare. Écran de victoire, carte d'empire, possibilité de continuer en mode endless.
-- **Singularité** : atteindre 100 % après un prestige. Écran spécial, cosmétique permanent.
+- **IPO** : atteindre 50 % de slopshare. Victoire de la démo, écran de victoire, carte d'empire, possibilité de continuer en mode endless.
+- **Singularité** : atteindre 100 % après un prestige. Victoire de la version complète, écran spécial, cosmétique permanent.
 
 ### 12.2 Défaite
 
 - **Faillite** : cash négatif pendant 60 secondes.
 - **Shutdown** : réputation à 0 pendant 120 secondes.
 - La défaite n'efface pas la progression méta. Elle donne une carte de post-mortem et un conseil.
+
+**Décision validée :** la défaite est douce. Pas de game over brutal, toujours un post-mortem et une relance.
 
 ### 12.3 Relance
 
@@ -281,11 +290,14 @@ En fin de run, le jeu génère une image PNG avec :
 - Un titre drôle généré à partir des stats.
 - Le logo Vibe Valley et l'URL du jeu.
 
-### 13.2 Classement local
+### 13.2 Classement local et codes de run
 
 - Stocké en JSON dans le dossier utilisateur.
 - Une entrée par run : seed, score, date, durée.
 - Affichage des 10 meilleures runs.
+- En fin de run, un code compact (seed, slopshare, cash, acte, date) est copiable.
+- Un écran « Comparer » permet de coller le code d'un ami et d'afficher ses stats.
+- Aucun serveur, aucun compte : le classement entre joueurs se fait par code ou par carte d'empire.
 
 ### 13.3 Défi hebdomadaire
 
@@ -294,7 +306,7 @@ En fin de run, le jeu génère une image PNG avec :
 - Classement local et code de partage.
 - En v1.1, classement en ligne optionnel.
 
-### 13.4 Photo mode
+### 13.4 Photo mode (hors démo)
 
 - Caméra libre limitée, filtre, cadre, logo.
 - Accessible depuis le menu pause.
@@ -381,13 +393,16 @@ Chaque étape est un tooltip ancré sur l'élément, avec une phrase drôle et u
 - Douze events.
 - Cinq contrats.
 - Sauvegarde automatique, trois slots.
-- Carte d'empire et classement local.
+- Carte d'empire, classement local et codes de run.
 - FR et EN.
 - Export Windows.
 
 ### Exclu
 
 - Multijoueur et serveur.
+- Classement en ligne.
+- Acte 4 et Singularité.
+- Mode photo.
 - Steam, succès, cloud save.
 - Monétisation.
 - Mod support.
@@ -402,7 +417,7 @@ Chaque étape est un tooltip ancré sur l'élément, avec une phrase drôle et u
 - 60 fps sur une GTX 1050 ou un iGPU récent.
 - Temps de chargement inférieur à 2 secondes.
 - Première action en moins de 30 secondes.
-- Run complète en 45 à 60 minutes.
+- Run complète en 30 à 45 minutes pour la démo, 45 à 60 pour la version complète.
 - Cinq playtests amis, avec la question : « tu relancerais une run ? ».
 - Zéro crash sur 10 runs consécutives.
 - Au moins trois captures d'écran postables par run.
@@ -418,10 +433,27 @@ Chaque étape est un tooltip ancré sur l'élément, avec une phrase drôle et u
 - **Startup Panic** : boucle de startup.
 - **AI slop memes** : matière première des textes et des events.
 
-## 21. Questions ouvertes
+## 21. Décisions validées et questions restantes
 
-1. Le joueur doit-il pouvoir perdre, ou seulement être ralenti ?
-2. La qualité doit-elle être un curseur global ou un réglage par bâtiment ?
-3. Le classement en ligne est-il indispensable à la démo ?
-4. Combien de bâtiments maximum à l'écran pour rester lisible ?
-5. Le mode photo doit-il être disponible dès la démo ?
+### 21.1 Décisions validées le 9 décembre 2026
+
+| Question | Décision |
+|---|---|
+| Une entreprise ou un territoire ? | Une seule entreprise, une chaîne de production mondiale. |
+| Peut-on perdre ? | Oui, en douceur : faillite ou shutdown, post-mortem et relance. |
+| Slop Meter global ou par bâtiment ? | Global en v0.1. Par bâtiment en v1.1. |
+| Social local ou en ligne ? | Solo, classement local et codes de run. Pas de serveur. |
+| Périmètre de la démo ? | 3 actes, 30 à 45 minutes, victoire à l'IPO, acte 4 hors démo. |
+
+### 21.2 Questions à trancher avant de coder
+
+1. Qui prend les chapeaux R1, R2 et R3 ?
+2. Quelle est la date exacte de la démo ?
+3. Combien de bâtiments maximum à l'écran pour rester lisible ?
+4. Quel est le prix de la version complète, si elle existe ?
+5. Quelle est la stratégie de communication : TikTok, YouTube, itch.io, X ?
+6. Le seed hebdomadaire est-il dans la démo ou en v1.1 ?
+7. Le classement local doit-il être exportable en JSON ou seulement en code ?
+8. Combien de langues au-delà de FR et EN ?
+9. Quelle est la politique de mise à jour après la démo ?
+10. Qui gère la page itch.io, les captures et le trailer ?

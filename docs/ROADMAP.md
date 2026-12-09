@@ -3,13 +3,21 @@
 Objectif : une démo Windows jouable, stable, drôle, en 21 jours.
 Rythme : 10 à 20 h par personne et par semaine, soit 90 à 180 h au total.
 
+## 0. Périmètre verrouillé
+
+- Une seule entreprise, une chaîne de production mondiale.
+- Défaite douce, avec post-mortem et relance.
+- Slop Meter global.
+- Solo, classement local et codes de run, pas de serveur.
+- Démo 3 actes, 30 à 45 minutes, victoire à l'IPO. L'acte 4 et la Singularité sont hors démo.
+
 ## 1. Principes
 
 - On construit d'abord la simulation, puis le rendu, puis le polish.
 - Chaque jour produit quelque chose de visible ou de testable.
 - Une fonctionnalité non finie au jour 7 est coupée ou simplifiée, pas repoussée en silence.
 - Le vendredi, on ne code pas de nouveauté : on stabilise, on teste, on corrige.
-- Si le planning glisse, on coupe dans cet ordre : photo mode, classement en ligne, events avancés, acte 4, audio.
+- Si le planning glisse, on coupe dans cet ordre : events avancés, audio, cosmétiques, polish visuel.
 
 ## 2. Les trois rôles
 
@@ -44,12 +52,12 @@ Critère de fin de semaine 1 : une run de 10 minutes est possible, sans crash, a
 | J8 | Datacenter, ambiance acte 3 | Acte 3, réputation, PR, sous-station | Écran d'acte, transitions | L'acte 3 est jouable |
 | J9 | VFX d'events, secousses, confettis | 12 events, choix, effets | Cartes d'events, textes drôles | Les events rythment la run |
 | J10 | Slop Meter visible, bâtiments qui changent de couleur | Qualité et volume, synergies | Slider, indicateurs, aide | Le curseur change vraiment le jeu |
-| J11 | Mode photo minimal, cadre | Seed, run stats, export des statistiques | Carte d'empire PNG, classement local | Une run produit une carte partageable |
+| J11 | Captures d'écran, cadre simple | Seed, run stats, export des statistiques | Carte d'empire PNG, classement local et code de run | Une run produit une carte partageable |
 | J12 | Audio, musique d'acte, mix | Équilibrage des coûts et des gains | Textes EN, relecture | Le jeu est jouable en anglais |
-| J13 | Polish visuel, lisibilité, couleurs | Run complète de 45 minutes, courbe | Onboarding final, tooltips | Une run complète sans blocage |
+| J13 | Polish visuel, lisibilité, couleurs | Run complète de 30 à 45 minutes, victoire IPO, courbe | Onboarding final, tooltips | Une run complète sans blocage |
 | J14 | Corrections, captures | Corrections, sauvegarde | Playtest 5 personnes, retours | Tag `v0.1.0`, boucle validée |
 
-Critère de fin de semaine 2 : une run complète de 45 minutes, avec victoire ou défaite, carte d'empire et sauvegarde.
+Critère de fin de semaine 2 : une run complète de 30 à 45 minutes, avec victoire à l'IPO ou défaite, carte d'empire et sauvegarde.
 
 ## 5. Semaine 3, démo publiable
 
@@ -76,12 +84,11 @@ Critère de fin de semaine 3 : un build Windows qui se lance sur une machine vie
 
 Si une semaine glisse, on coupe dans cet ordre :
 
-1. Le mode photo.
-2. Le classement en ligne.
-3. Les events avancés, on garde les 6 plus lisibles.
-4. L'acte 4, on termine sur l'IPO à 50 %.
-5. L'audio, on garde 5 sons essentiels.
-6. Les cosmétiques.
+1. Les events avancés, on garde les 6 plus lisibles.
+2. L'audio, on garde 5 sons essentiels.
+3. Les cosmétiques.
+4. Le polish visuel non essentiel.
+5. Une partie des textes secondaires.
 
 On ne coupe jamais :
 
@@ -94,8 +101,8 @@ On ne coupe jamais :
 ## 8. Definition of Done de la démo
 
 - Le jeu se lance sur une machine Windows sans Godot installé.
-- Une run complète dure entre 30 et 60 minutes.
-- La victoire et la défaite sont possibles.
+- Une run complète dure entre 30 et 45 minutes.
+- La victoire à l'IPO et la défaite douce sont possibles.
 - La sauvegarde fonctionne après fermeture du jeu.
 - Les textes sont disponibles en FR et EN.
 - La carte d'empire est exportable en PNG.

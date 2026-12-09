@@ -51,7 +51,7 @@ CONTEXTE VERROUILLÉ
 - Équipe : 3 personnes, niveau intermédiaire, 10 à 20 heures par semaine chacune.
 - Moteur : Godot 4.x, GDScript uniquement. Plateforme : Windows desktop.
 - Assets : low-poly gratuits, CC0 ou OFL. Pas d'asset payant.
-- Périmètre : démo jouable en 2 à 3 semaines, solo, classement local, carte de partage, FR et EN.
+- Périmètre : démo 3 actes, 30 à 45 minutes, solo, classement local et codes de run, carte de partage, FR et EN.
 - Ton : satire absurde du monde de l'IA et des startups, second degré, jamais méchant.
 - Contraintes : pas de physique, pas de rigging, pas de caméra libre, pas de serveur, pas de multijoueur temps réel, pas de monétisation, pas d'API externe.
 

@@ -1,0 +1,106 @@
+# Projet Godot
+
+Ce dossier contiendra le projet Godot 4 de Vibe Valley. Il est volontairement vide pour l'instant : le jour 1 de la roadmap consiste à le créer proprement.
+
+## Prérequis
+
+- Godot 4.x, version stable, édition standard (pas .NET).
+- Git et Git LFS.
+- Windows 10 ou 11.
+
+## Création du projet
+
+1. Télécharger Godot 4.x stable depuis le site officiel.
+2. Lancer Godot, puis **New Project**.
+3. Chemin : `C:\Users\lucas\Projects\vibe-valley\game`.
+4. Nom : `Vibe Valley`.
+5. Renderer : **Forward+**.
+6. Version control : **Git**.
+7. Créer le projet.
+
+## Dossiers à créer
+
+```text
+game/
+├── assets/
+│   ├── 3d/buildings/
+│   ├── 3d/props/
+│   ├── 3d/characters/
+│   ├── audio/music/
+│   ├── audio/sfx/
+│   ├── fonts/
+│   ├── textures/
+│   ├── ui/icons/
+│   └── vfx/
+├── data/
+├── scenes/
+└── src/
+    ├── sim/
+    ├── render/
+    └── ui/
+```
+
+## Réglages du projet
+
+Dans **Project Settings** :
+
+- Display, Window, Size : 1920 x 1080.
+- Display, Window, Stretch, Mode : `canvas_items`.
+- Display, Window, Stretch, Aspect : `expand`.
+- Display, Window, V-Sync : activé.
+- Rendering, Textures, Default Texture Filter : `Nearest` pour le low-poly, ou `Linear` si les textures sont lissées.
+- Rendering, Anti Aliasing, MSAA 3D : `2x`.
+- Physics, Common, Physics Ticks per Second : 60.
+- Application, Run, Main Scene : `res://scenes/main.tscn`.
+- Application, Config, Name : `Vibe Valley`.
+- Internationalization, Locale, Fallback : `en`.
+
+La simulation tourne à 10 Hz via un `Timer`, indépendamment des physics ticks.
+
+## Première scène
+
+`scenes/main.tscn` doit contenir :
+
+```text
+Main (Node3D)
+├── WorldEnvironment
+├── DirectionalLight3D
+├── CameraRig (Node3D)
+│   └── Camera3D (orthogonal)
+├── Grid (Node3D)
+├── Buildings (Node3D)
+├── Agents (Node3D)
+└── HUD (CanvasLayer)
+```
+
+La caméra est orthogonale, inclinée à 35°, avec une rotation par paliers de 90°.
+
+## Export Windows
+
+1. Installer les templates d'export Godot 4.x.
+2. **Project, Export, Add, Windows Desktop**.
+3. Nom du binaire : `VibeValley.exe`.
+4. Architecture : x86_64.
+5. Mode d'embed : PCK embarqué.
+6. Dossier de sortie : `builds/windows/`.
+7. Tester sur une machine sans Godot.
+
+## Conventions
+
+- GDScript uniquement, 4 espaces, pas de tabulations.
+- La simulation ne référence aucun noeud.
+- Les données de gameplay sont des `Resource`.
+- Les textes passent par l'i18n.
+- Les assets sont notés dans `CREDITS.md`.
+
+## Premier commit attendu
+
+```text
+tech: initialise le projet Godot et la structure de dossiers
+```
+
+## Notes
+
+- Ne pas committer `.godot/`, `export/` ni `builds/`.
+- Activer Git LFS avant d'importer les premiers `.glb`, `.png` et `.ogg`.
+- Vérifier que le projet s'ouvre sur une autre machine avant de continuer.

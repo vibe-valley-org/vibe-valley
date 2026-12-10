@@ -9,6 +9,7 @@ const WINDOW_TICKS := 600
 const REFRESH_TICKS := 1200
 const MIN_REFERENCE_RATE := 60.0
 const MAX_REFERENCE_RATE := 10000.0
+const QUOTA_EPSILON := 1e-8
 
 var profile: EconomyProfile
 var library: ContractLibrary
@@ -46,13 +47,21 @@ func reference_rate() -> float:
 
 func refresh_offers(act: int, reputation: float, hype: float) -> void:
     var rate := reference_rate()
-    var slot0 := library.get_by_id(&"app")
-    var slot1 := library.get_by_id(&"marque") if act >= 2 and reputation >= 50.0 else library.get_by_id(&"audit")
-    var slot2 := library.get_by_id(&"licorne") if act >= 3 and reputation >= 75.0 else library.get_by_id(&"meme")
-
     offers.clear()
-    for data in [slot0, slot1, slot2]:
-        offers.append(_make_offer(data, rate, act, reputation, hype))
+    for slot in [0, 1, 2]:
+        offers.append(_select_offer(slot, rate, act, reputation, hype))
+
+
+func _select_offer(slot: int, rate: float, act: int, reputation: float, hype: float) -> Dictionary:
+    var candidates := library.get_by_slot(slot)
+    assert(not candidates.is_empty(), "Aucun contrat pour le slot %d" % slot)
+
+    var data: ContractData = candidates[candidates.size() - 1]
+    for candidate in candidates:
+        if candidate.is_available(act, reputation, hype):
+            data = candidate
+            break
+    return _make_offer(data, rate, act, reputation, hype)
 
 
 func accept(index: int, act: int, reputation: float, hype: float) -> Dictionary:
@@ -66,6 +75,9 @@ func accept(index: int, act: int, reputation: float, hype: float) -> Dictionary:
         return { "ok": false, "reason": offer.reason }
 
     var data: ContractData = offer.data
+    if not data.is_available(act, reputation, hype):
+        return { "ok": false, "reason": data.locked_reason(act, reputation, hype) }
+
     active = {
         "contract_id": data.id,
         "data": data,
@@ -86,6 +98,24 @@ func decline(index: int) -> Dictionary:
     var contract_id: StringName = offers[index].contract_id
     offers.remove_at(index)
     return { "ok": true, "contract_id": contract_id }
+
+
+func abandon() -> Dictionary:
+    if active.is_empty():
+        return { "ok": false, "reason": &"no_active_contract" }
+
+    var data: ContractData = active.data
+    var result := {
+        "type": &"contract_completed",
+        "contract_id": active.contract_id,
+        "success": false,
+        "cash_prime": 0.0,
+        "hype_delta": 0.0,
+        "reputation_delta": -data.reputation_failure,
+        "abandoned": true,
+    }
+    active.clear()
+    return { "ok": true, "result": result }
 
 
 func advance(delta_tick: int, act: int, reputation: float, hype: float, sold_units: float, quality: float) -> Array[Dictionary]:
@@ -117,7 +147,7 @@ func _advance_active(quality: float, units: float, results: Array[Dictionary]) -
     if quality >= float(active.quality_min):
         active.progress = float(active.progress) + units
 
-    if float(active.progress) >= float(active.quota):
+    if float(active.progress) + QUOTA_EPSILON >= float(active.quota):
         var data: ContractData = active.data
         results.append({
             "type": &"contract_completed",

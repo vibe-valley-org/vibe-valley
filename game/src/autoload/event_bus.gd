@@ -1,0 +1,41 @@
+extends Node
+## Bus de signaux entre simulation, rendu et UI.
+##
+## Aucun appel direct entre les trois chantiers. Les payloads portent des clés
+## i18n, jamais des phrases.
+
+signal build_mode_requested(building_id: StringName)
+signal build_mode_cancelled()
+signal placement_confirmed(building_id: StringName, cell: Vector2i)
+signal placement_rejected(reason: StringName)
+signal building_placed(building_id: StringName, cell: Vector2i, level: int)
+signal building_selected(building_id: StringName, cell: Vector2i)
+signal building_deselected()
+signal building_upgrade_requested(building_id: StringName, cell: Vector2i)
+signal upgrade_rejected(reason: StringName)
+signal building_upgraded(building_id: StringName, cell: Vector2i, level: int)
+
+signal tick_advanced(tick: int)
+signal resources_changed(snapshot: Dictionary)
+
+signal contract_offered(contract_id: StringName)
+signal contract_accepted(contract_id: StringName)
+signal contract_declined(contract_id: StringName)
+signal contract_completed(contract_id: StringName, success: bool)
+
+signal event_triggered(event_id: StringName)
+signal event_choice_made(event_id: StringName, choice_id: StringName)
+signal event_resolved(event_id: StringName, choice_id: StringName)
+
+signal save_requested(slot: int)
+signal game_saved(slot: int, success: bool)
+signal load_requested(slot: int)
+signal game_loaded(slot: int, success: bool)
+
+signal new_run_requested(seed: int)
+signal run_started(seed: int)
+signal run_finished(victory: bool, stats: Dictionary)
+
+signal speed_changed(speed: float)
+signal slop_meter_changed(value: int)
+signal camera_orientation_changed(quarter_turns: int)

@@ -54,11 +54,14 @@ func _ready() -> void:
     _expect(_tick_events == 1, "tick_advanced 4x")
 
     GameState.set_speed(0.0)
+    _expect(_resource_events >= 1, "resources_changed au passage en pause")
     _reset_counts()
     GameState._on_tick()
     _expect(GameState.get_snapshot().tick == 7, "pause ne tick pas")
     _expect(_tick_events == 0, "pas de tick_advanced en pause")
-    _expect(_resource_events == 1, "resources_changed en pause")
+    _expect(_resource_events == 0, "pas de spam en pause")
+    GameState._on_tick()
+    _expect(_resource_events == 0, "toujours pas de spam en pause")
 
     GameState.set_speed(1.5)
     _expect(is_equal_approx(GameState.get_snapshot().speed, 0.0), "vitesse 1.5 refusee")

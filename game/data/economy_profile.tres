@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="EconomyProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/sim/economy_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = &"A"
+price_base = 10.0
+market_size = 134200.0
+ipo_share = 50.0
+ipo_min_reputation = 10.0
+demand_by_act = Array[float]([1200.0, 3500.0, 10000.0])
+quality_base = 90.0
+quality_slope = 0.6
+studio_quality_bonus = 10.0
+studio_quality_cap = 20.0
+volume_intercept = 0.75
+volume_slope = 0.005
+price_quality_intercept = 0.6
+price_quality_divisor = 150.0
+demand_hype_slope = 0.005
+demand_reputation_intercept = 0.5
+demand_reputation_divisor = 120.0
+hype_half_life_seconds = 90.0
+hype_per_unit = 0.01
+reputation_quality_center = 60.0
+reputation_quality_divisor = 15.0
+production_growth = 1.6
+upkeep_growth = 1.35
+upgrade_cost_growth = 2.6
+building_caps = Array[int]([12, 24, 40])
+max_levels = Array[int]([2, 4, 5])
+act2_revenue = 15000.0
+act3_revenue = 80000.0
+act3_min_reputation = 40.0
+inflation = 1.15
+fail_negative_cash_seconds = 60.0
+fail_zero_reputation_seconds = 120.0

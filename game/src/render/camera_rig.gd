@@ -1,8 +1,8 @@
 extends Node3D
 ## Rig de la caméra isométrique.
 ##
-## Tourne par paliers de 90° avec Q et E, zoome sur trois niveaux à la molette,
-## et se déplace aux flèches ou au clic droit glissé, sans sortir de la carte.
+## Tourne par paliers de 90° avec A et E, zoome sur trois niveaux à la molette,
+## et se déplace avec ZQSD ou les flèches, ou au clic droit glissé, sans sortir de la carte.
 ## L'inclinaison de 35° et la projection orthogonale vivent dans la scène.
 
 const STEP_DEGREES := 90.0

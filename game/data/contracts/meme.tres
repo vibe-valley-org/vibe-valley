@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ContractData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/sim/contract_data.gd" id="1_contract"]
+
+[resource]
+script = ExtResource("1_contract")
+id = &"meme"
+i18n_key = &"contract.meme"
+slot = 2
+act_min = 1
+duration_s = 90.0
+fraction = 0.55
+min_quality = 0.0
+min_reputation = 0.0
+max_reputation = 101.0
+min_hype = 40.0
+bonus_rate = 0.2
+hype_reward = 10.0
+reputation_success = 1.0
+reputation_failure = 4.0

@@ -102,6 +102,8 @@ Notes :
 
 Aucun consommateur ne modifie le dictionnaire. R3 formate les nombres, R1 utilise `act`, `speed` et `tick` pour les effets.
 
+`GameState.get_buildings()` renvoie les `BuildingInstance` de la run pour R1 et R3, avec `id`, `cell`, `footprint`, `level` et `active`. R1 recharge les vues sur `run_started` et les met à jour sur `building_placed` et `building_upgraded`.
+
 ## 5. Flux de construction
 
 1. R3 émet `build_mode_requested(building_id)`.
@@ -121,6 +123,8 @@ Amélioration :
 2. R2 vérifie le niveau, le cash et le verrou.
 3. R2 débite, monte le niveau, émet `building_upgraded` ou `upgrade_rejected`.
 4. R1 met à jour la vue. R3 met à jour le HUD.
+
+Veille : `GameState.set_building_active(cell, active)` met le bâtiment en veille ou le réveille et émet `resources_changed`. Le signal UI viendra avec le panneau bâtiments #17.
 
 ## 6. Flux contrats et events
 
@@ -183,6 +187,10 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 - `synergy_max_count: int`, nombre maximum de voisins qu'un donneur peut affecter. Le plafond par receveur et par type de source (deux maximum) est appliqué par la simulation.
 - `is_unique: bool`
 
+`BuildingInstance` (runtime, `RefCounted`) :
+
+- `id: StringName`, `cell: Vector2i`, `footprint: Vector2i`, `level: int`, `active: bool`.
+
 `BuildingLibrary` :
 
 - `buildings: Array[BuildingData]`, liste ordonnée pour le panneau de construction et les vues.
@@ -192,6 +200,7 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 
 - `id: StringName`
 - `economy_version: String`
+- `map_size: Vector2i`
 - `price_base`, `market_size`, `ipo_share`, `ipo_min_reputation`
 - `demand_by_act: Array[float]`
 - `quality_base`, `quality_slope`, `studio_quality_bonus`, `studio_quality_cap`
@@ -261,6 +270,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - API : `save(slot)`, `load_slot(slot)`, `load_backup(slot)`, `has_save(slot)`, `slot_info(slot)`.
 - Raisons : `invalid_slot`, `no_save`, `corrupted`, `version_too_recent`, `economy_mismatch`, `migration_failed`, `no_backup`, `io_error`.
 - `GameState.get_save_data()` et `GameState.load_save_data(data)` sérialisent et restaurent l'état.
+- La sauvegarde v1 ne conserve pas les bâtiments, contrats ni events. La v2 (#45) les ajoute.
 - R2 seul écrit et lit les fichiers. R3 affiche l'état et les toasts.
 
 ## 11. Qualité et conventions

@@ -28,7 +28,7 @@ func bind_resources(source: Object) -> bool:
 
 
 func update_resources(snapshot: Dictionary) -> void:
-    for key in KEYS + ["compute_demand"]:
+    for key in KEYS + ["compute_consumed_per_min"]:
         var value: Variant = snapshot.get(key)
         if (value is float or value is int) and is_finite(float(value)):
             _snapshot[key] = float(value)
@@ -56,26 +56,26 @@ func _refresh() -> void:
         var key: String = KEYS[index]
         var card := _row.get_node(NODES[index])
         var alert: bool = key == "cash" and _snapshot.get(key, 0.0) < 0.0
-        if key == "compute" and _snapshot.has("compute_demand"):
-            alert = _snapshot.get(key, 0.0) < _snapshot["compute_demand"]
-        card.set_content(tr("hud_" + key), _value(key), tr("hud_" + key + "_hint"), alert)
+        if key == "compute" and _snapshot.has("compute_consumed_per_min"):
+            alert = _snapshot.get(key, 0.0) < _snapshot["compute_consumed_per_min"]
+        card.set_content(tr("ui.hud." + key), _value(key), tr("ui.hud." + key + "_hint"), alert)
 
 
 func _value(key: String) -> String:
     if not _snapshot.has(key):
-        return tr("hud_pending")
+        return tr("ui.hud.pending")
     var amount := _number(_snapshot[key], 2 if key == "cash" else 1)
     match key:
         "cash":
-            return tr("hud_cash_value") % amount
+            return tr("ui.hud.cash_value") % amount
         "compute":
-            if _snapshot.has("compute_demand"):
-                return tr("hud_compute_pair") % [amount, _number(_snapshot["compute_demand"], 1)]
-            return tr("hud_compute_value") % amount
+            if _snapshot.has("compute_consumed_per_min"):
+                return tr("ui.hud.compute_pair") % [amount, _number(_snapshot["compute_consumed_per_min"], 1)]
+            return tr("ui.hud.compute_value") % amount
         "slopshare":
-            return tr("hud_percent_value") % amount
+            return tr("ui.hud.percent_value") % amount
         _:
-            return tr("hud_points_value") % amount
+            return tr("ui.hud.points_value") % amount
 
 
 func _number(value: float, decimals: int) -> String:
@@ -83,7 +83,7 @@ func _number(value: float, decimals: int) -> String:
         return "%.2e" % value
     for scale in [1e9, 1e6, 1e3]:
         if absf(value) >= scale * (10.0 if scale == 1e3 else 1.0):
-            var suffix: String = {1e9: "hud_billion", 1e6: "hud_million", 1e3: "hud_thousand"}[scale]
+            var suffix: String = {1e9: "ui.hud.billion", 1e6: "ui.hud.million", 1e3: "ui.hud.thousand"}[scale]
             return _number(value / scale, 2) + tr(suffix)
     var french := TranslationServer.get_locale().begins_with("fr")
     var parts := (("%." + str(decimals) + "f") % absf(value)).split(".")

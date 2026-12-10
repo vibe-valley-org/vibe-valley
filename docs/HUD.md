@@ -5,12 +5,12 @@ Le HUD existant de #24 est complété, sans deuxième scène ni simulation.
 Le bus est recherché au démarrage ; `bind_resources(source)` permet aussi une liaison explicite.
 Sans snapshot, les valeurs restent en attente. Aucun revenu fictif n'est généré.
 
-Contrat de données proposé à R2 pour #22 : dictionnaire de nombres finis
+Contrat de données de `docs/INTERFACES.md` : dictionnaire de nombres finis
 `cash`, `compute` (UC/min fournis), `hype`, `reputation`, `slopshare` (0 à 100).
-`compute_demand` est facultatif. Un snapshot partiel conserve les autres valeurs.
+`compute_consumed_per_min` est affiché si fourni. Un snapshot partiel conserve les autres valeurs.
 Les champs inconnus ou invalides sont ignorés. Les valeurs sont affichées, jamais recalculées.
 
-Le CSV existant `data/i18n/strings.csv` reste la source unique des textes du HUD.
+Le CSV existant `data/translations.csv` reste la source unique des textes du HUD.
 Le HUD utilise cinq cartes claires, des accents vifs, des coins arrondis et des icônes SVG originales.
 La police Bricolage Grotesque est embarquée avec sa licence OFL. Les alertes affichent aussi « ! ».
 FR par défaut, EN en fallback. La modification de `project.godot` se limite à ces réglages.

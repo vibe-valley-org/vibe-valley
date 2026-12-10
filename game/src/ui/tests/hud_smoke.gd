@@ -38,7 +38,7 @@ func _run() -> void:
     hud.bind_resources(bus)
     _check(bus.get_signal_connection_list("resources_changed").size() == 1, "Duplicate subscription")
     TranslationServer.set_locale("fr")
-    bus.resources_changed.emit({"cash": 1800, "compute": 20, "compute_demand": 4, "hype": 0, "reputation": 60, "slopshare": 0.4})
+    bus.resources_changed.emit({"cash": 1800, "compute": 20, "compute_consumed_per_min": 4, "hype": 0, "reputation": 60, "slopshare": 0.4})
     await process_frame
     _check(_label(row, 0).text.contains("1 800,00 $"), "French currency")
     _check(_label(row, 1).text.contains("20,0 / 4,0 UC/min"), "Compute supply / demand")

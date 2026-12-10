@@ -25,7 +25,7 @@ func _ready() -> void:
 
 func set_content(title: String, value: String, hint: String, warning: bool) -> void:
     $Padding/Stack/Heading/Title.text = title
-    value_label.text = (tr("hud_warning_value") % value) if warning else value
+    value_label.text = (tr("ui.hud.warning_value") % value) if warning else value
     tooltip_text = hint
     set_warning(warning)
     _fit_value.call_deferred()

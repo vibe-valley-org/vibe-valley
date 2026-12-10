@@ -37,7 +37,7 @@ camera_rotate_right={
 
 locale/fallback="en"
 locale/test="fr"
-locale/translations=PackedStringArray("res://data/i18n/strings.fr.translation", "res://data/i18n/strings.en.translation")
+locale/translations=PackedStringArray("res://data/translations.fr.translation", "res://data/translations.en.translation")
 
 [physics]
 

@@ -1,0 +1,195 @@
+extends SceneTree
+## Tests headless du cycle de vie des contrats du profil A.
+
+const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
+const LIBRARY: ContractLibrary = preload("res://data/contracts/contract_library.tres")
+
+var _manager: ContractManager
+var _failures := 0
+
+
+func _initialize() -> void:
+    _manager = ContractManager.new(PROFILE, LIBRARY)
+
+    _test_initial_offers()
+    _test_accept_and_success()
+    _test_failure()
+    _test_quality_gate()
+    _test_refresh_keeps_active()
+    _test_reference_rate()
+    _test_offer_selection()
+    _test_decline()
+    _test_locked_offer()
+    _test_availability()
+
+    if _failures > 0:
+        push_error("test_contracts: %d erreur(s)" % _failures)
+        quit(1)
+        return
+
+    print("test_contracts: cycle de vie OK")
+    quit(0)
+
+
+func _test_initial_offers() -> void:
+    _manager.reset()
+    _expect(_manager.offers.size() == 3, "trois offres au départ")
+
+    var app := _manager.offers[0]
+    _expect(app.contract_id == &"app", "slot 0 app")
+    _expect(app.quota == 72, "quota app à r_ref 60")
+    _expect(app.prime == 110, "prime app")
+    _expect(not app.locked, "app disponible")
+
+    var audit := _manager.offers[1]
+    _expect(audit.contract_id == &"audit", "slot 1 audit à l'acte 1")
+    _expect(audit.locked, "audit verrouillé à l'acte 1")
+    _expect(audit.reason == &"act_locked", "raison audit")
+
+    var meme := _manager.offers[2]
+    _expect(meme.contract_id == &"meme", "slot 2 meme")
+    _expect(meme.locked, "meme verrouillé sans hype")
+    _expect(meme.reason == &"not_enough_hype", "raison meme")
+
+
+func _test_accept_and_success() -> void:
+    _manager.reset()
+    var accepted := _manager.accept(0, 1, 60.0, 0.0)
+    _expect(accepted.ok, "accepter app")
+    _expect(_manager.offers.size() == 2, "carte app retirée")
+
+    var second := _manager.accept(0, 1, 60.0, 0.0)
+    _expect(not second.ok, "un seul contrat actif")
+    _expect(second.reason == &"active_contract", "raison contrat actif")
+
+    var partial := _manager.advance(1, 1, 60.0, 0.0, 71.0, 0.0)
+    _expect(partial.is_empty(), "71 unités ne suffisent pas")
+    _expect(_manager.active.progress == 71.0, "progression 71")
+
+    var results := _manager.advance(1, 1, 60.0, 0.0, 1.0, 0.0)
+    _expect(results.size() == 1, "un résultat de contrat")
+    _expect(results[0].success, "contrat réussi")
+    _expect(results[0].cash_prime == 110, "prime versée")
+    _expect(is_equal_approx(results[0].hype_delta, 5.0), "hype de réussite")
+    _expect(is_equal_approx(results[0].reputation_delta, 1.0), "réputation de réussite")
+    _expect(_manager.active.is_empty(), "contrat terminé")
+
+
+func _test_failure() -> void:
+    _manager.reset()
+    _manager.refresh_offers(1, 60.0, 40.0)
+    var index := _find_offer(&"meme")
+    _expect(index >= 0, "offre meme présente")
+    var accepted := _manager.accept(index, 1, 60.0, 40.0)
+    _expect(accepted.ok, "accepter meme")
+
+    var results := _manager.advance(900, 1, 60.0, 40.0, 0.0, 0.0)
+    _expect(results.size() == 1, "un résultat d'échec")
+    _expect(not results[0].success, "contrat échoué")
+    _expect(is_equal_approx(results[0].reputation_delta, -4.0), "réputation d'échec")
+    _expect(_manager.active.is_empty(), "contrat échoué terminé")
+
+
+func _test_quality_gate() -> void:
+    _manager.reset()
+    _manager.refresh_offers(2, 60.0, 0.0)
+    var index := _find_offer(&"marque")
+    _expect(index >= 0, "offre marque présente")
+    var accepted := _manager.accept(index, 2, 60.0, 0.0)
+    _expect(accepted.ok, "accepter marque")
+    _expect(_manager.active.quota == 108, "quota marque")
+
+    _manager.advance(1, 2, 60.0, 0.0, 107.0, 69.0)
+    _expect(_manager.active.progress == 0.0, "qualité 69 ne compte pas")
+
+    _manager.advance(1, 2, 60.0, 0.0, 1.0, 70.0)
+    _expect(_manager.active.progress == 1.0, "qualité 70 compte")
+
+    var results := _manager.advance(1, 2, 60.0, 0.0, 107.0, 70.0)
+    _expect(results.size() == 1, "marque réussie")
+    _expect(results[0].success, "succès après quota")
+
+
+func _test_refresh_keeps_active() -> void:
+    _manager.reset()
+    _manager.refresh_offers(2, 60.0, 0.0)
+    var index := _find_offer(&"marque")
+    _manager.accept(index, 2, 60.0, 0.0)
+
+    _manager.advance(1200, 2, 60.0, 0.0, 0.0, 0.0)
+    _expect(_manager.tick == 1200, "120 secondes simulées")
+    _expect(not _manager.active.is_empty(), "contrat actif conservé au refresh")
+    _expect(_manager.offers.size() == 3, "trois offres après refresh")
+
+
+func _test_reference_rate() -> void:
+    _manager.reset()
+    _manager.advance(600, 1, 60.0, 0.0, 60.0, 0.0)
+    _expect(is_equal_approx(_manager.reference_rate(), 60.0), "r_ref minimal")
+
+    _manager.advance(600, 1, 60.0, 0.0, 120.0, 0.0)
+    _expect(is_equal_approx(_manager.reference_rate(), 120.0), "r_ref glissant")
+
+
+func _test_offer_selection() -> void:
+    _manager.reset()
+    _manager.refresh_offers(2, 60.0, 0.0)
+    _expect(_manager.offers[1].contract_id == &"marque", "marque si R >= 50")
+
+    _manager.refresh_offers(2, 40.0, 0.0)
+    _expect(_manager.offers[1].contract_id == &"audit", "audit si R < 50")
+
+    _manager.refresh_offers(3, 75.0, 0.0)
+    _expect(_manager.offers[2].contract_id == &"licorne", "licorne si R >= 75")
+
+    _manager.refresh_offers(1, 60.0, 40.0)
+    _expect(_manager.offers[2].contract_id == &"meme", "meme sinon")
+
+
+func _test_decline() -> void:
+    _manager.reset()
+    var declined := _manager.decline(1)
+    _expect(declined.ok, "refuser une offre")
+    _expect(_manager.offers.size() == 2, "carte refusée retirée")
+
+    _manager.refresh_offers(1, 60.0, 0.0)
+    _expect(_manager.offers.size() == 3, "trois offres après refresh")
+
+
+func _test_locked_offer() -> void:
+    _manager.reset()
+    var result := _manager.accept(1, 1, 60.0, 0.0)
+    _expect(not result.ok, "audit verrouillé refusé")
+    _expect(result.reason == &"act_locked", "raison du refus")
+
+
+func _test_availability() -> void:
+    var marque := LIBRARY.get_by_id(&"marque")
+    _expect(marque.is_available(2, 50.0, 0.0), "marque disponible à R 50")
+    _expect(not marque.is_available(2, 49.9, 0.0), "marque verrouillée sous R 50")
+
+    var audit := LIBRARY.get_by_id(&"audit")
+    _expect(audit.is_available(2, 49.9, 0.0), "audit disponible sous R 50")
+    _expect(not audit.is_available(2, 50.0, 0.0), "audit verrouillé à R 50")
+
+    var meme := LIBRARY.get_by_id(&"meme")
+    _expect(not meme.is_available(1, 60.0, 39.9), "meme verrouillé sous H 40")
+    _expect(meme.is_available(1, 60.0, 40.0), "meme disponible à H 40")
+
+    var licorne := LIBRARY.get_by_id(&"licorne")
+    _expect(not licorne.is_available(2, 99.0, 0.0), "licorne verrouillée avant l'acte 3")
+    _expect(not licorne.is_available(3, 74.9, 0.0), "licorne verrouillée sous R 75")
+    _expect(licorne.is_available(3, 75.0, 0.0), "licorne disponible à R 75")
+
+
+func _find_offer(id: StringName) -> int:
+    for i in range(_manager.offers.size()):
+        if _manager.offers[i].contract_id == id:
+            return i
+    return -1
+
+
+func _expect(condition: bool, label: String) -> void:
+    if not condition:
+        _failures += 1
+        push_error("test_contracts: %s" % label)

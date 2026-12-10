@@ -23,7 +23,7 @@ Procédure de la création initiale, gardée pour référence. Sur une autre mac
 
 1. Télécharger Godot 4.x stable depuis le site officiel.
 2. Lancer Godot, puis **New Project**.
-3. Chemin : `C:\Users\lucas\Projects\vibe-valley\game`.
+3. Chemin : `<dépôt>/game`.
 4. Nom : `Vibe Valley`.
 5. Renderer : **Forward+**.
 6. Version control : **Git**.

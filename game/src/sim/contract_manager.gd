@@ -71,10 +71,8 @@ func accept(index: int, act: int, reputation: float, hype: float) -> Dictionary:
         return { "ok": false, "reason": &"invalid_offer" }
 
     var offer := offers[index]
-    if offer.locked:
-        return { "ok": false, "reason": offer.reason }
-
     var data: ContractData = offer.data
+    # Le locked du dernier refresh peut être périmé : on recalcule les conditions.
     if not data.is_available(act, reputation, hype):
         return { "ok": false, "reason": data.locked_reason(act, reputation, hype) }
 

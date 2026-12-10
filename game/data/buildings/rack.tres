@@ -9,9 +9,10 @@ i18n_key = &"building.rack"
 view_id = &"rack"
 cost = 500
 base_production = 20.0
-production_kind = &"compute"
+production_kind = "compute"
 upkeep_per_min = 30.0
 unlock_act = 1
+; Plafond absolu. Le plafond par acte (2, 4, 5) est appliqué par la progression.
 max_level = 5
 footprint = Vector2i(2, 2)
 synergy_tags = Array[StringName]([&"rack"])

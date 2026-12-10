@@ -1,0 +1,281 @@
+extends Node
+## Test headless de SaveManager : slots, rechargement, corruption, backup et migration.
+##
+## LancÃ© comme scÃ¨ne pour que les autoloads EventBus et GameState existent :
+## godot --headless --path game res://tests/test_save_manager.tscn
+
+const SAVE_MANAGER_SCRIPT := preload("res://src/autoload/save_manager.gd")
+const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
+const TEST_DIR := "user://test_saves"
+
+var _manager: Node
+var _failures := 0
+
+
+func _ready() -> void:
+    _manager = SAVE_MANAGER_SCRIPT.new()
+    _manager.base_dir = TEST_DIR
+    add_child(_manager)
+    _cleanup()
+
+    _test_save_load()
+    _test_corruption()
+    _test_backup()
+    _test_corrupt_main_preserves_backup()
+    _test_missing_main_recovery()
+    _test_slots_and_info()
+    _test_migration()
+    _test_invalid_types()
+    _test_economy_mismatch()
+
+    _cleanup()
+    _finish()
+
+
+func _test_save_load() -> void:
+    GameState.request_new_run(123)
+    var data := GameState.get_save_data()
+    data["cash"] = 4321.0
+    data["hype"] = 50.0
+    data["reputation"] = 70.0
+    data["slop_meter"] = 33
+    _expect(GameState.load_save_data(data), "Ã©tat de test chargÃ©")
+
+    var saved: Dictionary = _manager.save(1)
+    _expect(saved.ok, "sauvegarde slot 1")
+    _expect(_manager.has_save(1), "slot 1 prÃ©sent")
+
+    GameState.request_new_run(999)
+    var loaded: Dictionary = _manager.load_slot(1)
+    _expect(loaded.ok, "chargement slot 1")
+
+    var snapshot := GameState.get_snapshot()
+    _expect(snapshot.seed == 123, "seed restaurÃ©")
+    _expect(is_equal_approx(snapshot.cash, 4321.0), "argent restaurÃ©")
+    _expect(is_equal_approx(snapshot.hype, 50.0), "hype restaurÃ©e")
+    _expect(is_equal_approx(snapshot.reputation, 70.0), "rÃ©putation restaurÃ©e")
+    _expect(snapshot.slop_meter == 33, "slop meter restaurÃ©")
+
+
+func _test_corruption() -> void:
+    var path := TEST_DIR.path_join("slot_2.json")
+    _write_text(path, "{ceci n'est pas du json")
+
+    var loaded: Dictionary = _manager.load_slot(2)
+    _expect(not loaded.ok, "sauvegarde corrompue refusÃ©e")
+    _expect(loaded.reason == &"corrupted", "raison corrupted")
+    _expect(not loaded.backup_available, "aucun backup")
+    _expect(_read_text(path) == "{ceci n'est pas du json", "fichier corrompu non Ã©crasÃ©")
+
+
+func _test_backup() -> void:
+    var data := GameState.get_save_data()
+    data["cash"] = 9999.0
+    _expect(GameState.load_save_data(data), "Ã©tat backup chargÃ©")
+    _expect(_manager.save(1).ok, "seconde sauvegarde slot 1")
+
+    var path := TEST_DIR.path_join("slot_1.json")
+    _write_text(path, "broken")
+    var loaded: Dictionary = _manager.load_slot(1)
+    _expect(not loaded.ok, "slot 1 corrompu refusÃ©")
+    _expect(loaded.reason == &"corrupted", "raison corrupted slot 1")
+    _expect(loaded.backup_available, "backup disponible")
+
+    var backup: Dictionary = _manager.load_backup(1)
+    _expect(backup.ok, "backup chargÃ©")
+    _expect(is_equal_approx(GameState.get_snapshot().cash, 4321.0), "backup contient l'Ã©tat prÃ©cÃ©dent")
+    _expect(_read_text(path) == "broken", "backup ne rÃ©Ã©crit pas le fichier corrompu")
+
+
+func _test_slots_and_info() -> void:
+    _expect(_manager.save(0).reason == &"invalid_slot", "slot 0 invalide")
+    _expect(_manager.save(4).reason == &"invalid_slot", "slot 4 invalide")
+    _expect(_manager.save(3).ok, "sauvegarde slot 3")
+
+    var info: Dictionary = _manager.slot_info(3)
+    _expect(info.exists, "info slot 3 existe")
+    _expect(not info.corrupted, "info slot 3 saine")
+    _expect(info.version == 1, "version slot 3")
+
+    var corrupt_info: Dictionary = _manager.slot_info(2)
+    _expect(corrupt_info.exists, "info slot 2 existe")
+    _expect(corrupt_info.corrupted, "info slot 2 corrompue")
+
+
+func _test_migration() -> void:
+    var version_zero := {
+        "version": 0,
+        "saved_at": "2026-12-10T00:00:00",
+        "state": GameState.get_save_data(),
+    }
+    _write_text(TEST_DIR.path_join("slot_3.json"), JSON.stringify(version_zero))
+
+    var loaded: Dictionary = _manager.load_slot(3)
+    _expect(not loaded.ok, "version 0 refusÃ©e")
+    _expect(loaded.reason == &"migration_failed", "stub de migration")
+
+
+func _test_corrupt_main_preserves_backup() -> void:
+    _remove_slot(1)
+    GameState.request_new_run(11)
+    var state_a := GameState.get_save_data()
+    state_a["cash"] = 1111.0
+    _expect(GameState.load_save_data(state_a), "état A backup")
+    _expect(_manager.save(1).ok, "save A backup")
+
+    var state_b := GameState.get_save_data()
+    state_b["cash"] = 2222.0
+    _expect(GameState.load_save_data(state_b), "état B backup")
+    _expect(_manager.save(1).ok, "save B backup")
+
+    _write_text(TEST_DIR.path_join("slot_1.json"), "corrupt")
+
+    var state_c := GameState.get_save_data()
+    state_c["cash"] = 3333.0
+    _expect(GameState.load_save_data(state_c), "état C backup")
+    _expect(_manager.save(1).ok, "save C sur principal corrompu")
+
+    var backup: Dictionary = _manager.load_backup(1)
+    _expect(backup.ok, "backup sain conservé")
+    _expect(is_equal_approx(GameState.get_snapshot().cash, 1111.0), "backup contient A")
+
+
+func _test_missing_main_recovery() -> void:
+    _remove_slot(1)
+    GameState.request_new_run(12)
+    var state_a := GameState.get_save_data()
+    state_a["cash"] = 4444.0
+    _expect(GameState.load_save_data(state_a), "état A recovery")
+    _expect(_manager.save(1).ok, "save A recovery")
+
+    var state_b := GameState.get_save_data()
+    state_b["cash"] = 5555.0
+    _expect(GameState.load_save_data(state_b), "état B recovery")
+    _expect(_manager.save(1).ok, "save B recovery")
+
+    var path := TEST_DIR.path_join("slot_1.json")
+    DirAccess.remove_absolute(path)
+
+    var loaded: Dictionary = _manager.load_slot(1)
+    _expect(not loaded.ok, "principal absent refusé")
+    _expect(loaded.reason == &"no_save", "raison no_save")
+    _expect(loaded.backup_available, "backup proposé")
+
+    var info: Dictionary = _manager.slot_info(1)
+    _expect(info.backup_available, "slot_info backup disponible")
+
+    var backup: Dictionary = _manager.load_backup(1)
+    _expect(backup.ok, "backup chargé après interruption")
+    _expect(is_equal_approx(GameState.get_snapshot().cash, 4444.0), "backup recovery contient A")
+
+
+func _remove_slot(slot: int) -> void:
+    for suffix in ["", ".bak", ".tmp"]:
+        var path := TEST_DIR.path_join("slot_%d.json%s" % [slot, suffix])
+        if FileAccess.file_exists(path):
+            DirAccess.remove_absolute(path)
+
+
+func _test_invalid_types() -> void:
+    var state := GameState.get_save_data()
+    state["cash"] = "nan"
+    _write_save(2, state)
+    var loaded: Dictionary = _manager.load_slot(2)
+    _expect(not loaded.ok, "cash en chaîne refusé")
+
+    state = GameState.get_save_data()
+    state["run_seed"] = "abc"
+    _write_save(2, state)
+    loaded = _manager.load_slot(2)
+    _expect(not loaded.ok, "seed en chaîne refusé")
+
+    state = GameState.get_save_data()
+    state["cash"] = null
+    _write_save(2, state)
+    loaded = _manager.load_slot(2)
+    _expect(not loaded.ok, "cash null refusé")
+
+    state = GameState.get_save_data()
+    state["hype"] = 200.0
+    _write_save(2, state)
+    loaded = _manager.load_slot(2)
+    _expect(not loaded.ok, "hype hors bornes refusée")
+
+    state = GameState.get_save_data()
+    state["speed"] = 1.5
+    _write_save(2, state)
+    loaded = _manager.load_slot(2)
+    _expect(not loaded.ok, "vitesse invalide refusée")
+
+
+func _test_economy_mismatch() -> void:
+    var data := {
+        "version": 1,
+        "profile": "B",
+        "economy_version": "B-1",
+        "saved_at": "2026-12-10T00:00:00",
+        "state": GameState.get_save_data(),
+    }
+    _write_text(TEST_DIR.path_join("slot_3.json"), JSON.stringify(data))
+    var loaded: Dictionary = _manager.load_slot(3)
+    _expect(not loaded.ok, "profil économique différent refusé")
+    _expect(loaded.reason == &"economy_mismatch", "raison economy_mismatch")
+
+
+func _write_save(slot: int, state: Dictionary) -> void:
+    var data := {
+        "version": 1,
+        "profile": str(PROFILE.id),
+        "economy_version": PROFILE.economy_version,
+        "saved_at": "2026-12-10T00:00:00",
+        "state": state,
+    }
+    _write_text(TEST_DIR.path_join("slot_%d.json" % slot), JSON.stringify(data))
+
+
+func _write_text(path: String, text: String) -> void:
+    var file := FileAccess.open(path, FileAccess.WRITE)
+    _expect(file != null, "Ã©criture de test")
+    if file != null:
+        file.store_string(text)
+        file.close()
+
+
+func _read_text(path: String) -> String:
+    var file := FileAccess.open(path, FileAccess.READ)
+    if file == null:
+        return ""
+    var text := file.get_as_text()
+    file.close()
+    return text
+
+
+func _cleanup() -> void:
+    var dir := DirAccess.open(TEST_DIR)
+    if dir == null:
+        return
+
+    dir.list_dir_begin()
+    var entry := dir.get_next()
+    while entry != "":
+        if not dir.current_is_dir():
+            DirAccess.remove_absolute(TEST_DIR.path_join(entry))
+        entry = dir.get_next()
+    dir.list_dir_end()
+    DirAccess.remove_absolute(TEST_DIR)
+
+
+func _finish() -> void:
+    if _failures > 0:
+        push_error("test_save_manager: %d erreur(s)" % _failures)
+        get_tree().quit(1)
+        return
+
+    print("test_save_manager: slots, backup et migration OK")
+    get_tree().quit(0)
+
+
+func _expect(condition: bool, label: String) -> void:
+    if not condition:
+        _failures += 1
+        push_error("test_save_manager: %s" % label)

@@ -191,6 +191,7 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 `EconomyProfile` :
 
 - `id: StringName`
+- `economy_version: String`
 - `price_base`, `market_size`, `ipo_share`, `ipo_min_reputation`
 - `demand_by_act: Array[float]`
 - `quality_base`, `quality_slope`, `studio_quality_bonus`, `studio_quality_cap`
@@ -249,12 +250,18 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 
 ## 10. Sauvegarde
 
-- `version: int` dans chaque sauvegarde.
-- 3 slots, plus un backup du dernier slot.
-- Migration par version dans `SaveManager`.
-- Pas d'écrasement silencieux d'un fichier corrompu : proposer le backup.
-- R2 seul écrit et lit les fichiers.
-- R3 affiche l'état et les toasts.
+- `version: int` dans chaque sauvegarde. Version actuelle : 1.
+- 3 slots, un fichier `slot_N.json` par slot, plus un backup `slot_N.json.bak`.
+- Écriture dans `slot_N.json.tmp`, puis renommage sur le principal. Le principal n'est pas supprimé avant le renommage : si celui-ci échoue, l'ancien principal reste en place. Un `.tmp` orphelin est supprimé avant une nouvelle écriture.
+- Le backup n'est remplacé que si le principal est valide. Un principal corrompu ne remplace jamais le backup sain.
+- Migration par version dans `SaveManager`. Le stub v1 refuse les versions antérieures avec `migration_failed`.
+- Chaque sauvegarde porte `profile` et `economy_version`. Un profil ou une version économique différente renvoie `economy_mismatch`.
+- Pas d'écrasement silencieux d'un fichier corrompu : `load_slot` renvoie `corrupted` et `backup_available`, `load_backup` recharge le backup.
+- Si le principal manque mais qu'un backup existe, `load_slot` renvoie `no_save` avec `backup_available`. `slot_info` expose aussi `backup_available`.
+- API : `save(slot)`, `load_slot(slot)`, `load_backup(slot)`, `has_save(slot)`, `slot_info(slot)`.
+- Raisons : `invalid_slot`, `no_save`, `corrupted`, `version_too_recent`, `economy_mismatch`, `migration_failed`, `no_backup`, `io_error`.
+- `GameState.get_save_data()` et `GameState.load_save_data(data)` sérialisent et restaurent l'état.
+- R2 seul écrit et lit les fichiers. R3 affiche l'état et les toasts.
 
 ## 11. Qualité et conventions
 
@@ -276,6 +283,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 ## 13. Tests
 
 - R2 : tests headless `test_building_data`, `test_sim_state`, `test_game_state` et `test_economy`. Les cas ECO du pack économique servent de base.
+- R2 : test de sauvegarde `test_save_manager`, lancé comme scène headless.
 - R2 : overlay de debug `F3`, échantillon 3 bureaux, 1 rack, 1 hub et 1 studio, avec les taux et les multiplicateurs.
 - R2 : test des contrats `test_contracts`.
 - R1 : test manuel de la caméra, de la grille, du ghost, des placements et des refus.

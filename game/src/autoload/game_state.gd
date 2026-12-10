@@ -31,6 +31,22 @@ func get_snapshot() -> Dictionary:
     return _sim.get_snapshot()
 
 
+func get_save_data() -> Dictionary:
+    return _sim.to_save_data()
+
+
+func load_save_data(data: Dictionary) -> bool:
+    if not _sim.from_save_data(data):
+        return false
+
+    _was_paused = is_zero_approx(_sim.speed)
+    EventBus.run_started.emit(_sim.run_seed)
+    EventBus.speed_changed.emit(_sim.speed)
+    EventBus.slop_meter_changed.emit(_sim.slop_meter)
+    EventBus.resources_changed.emit(_sim.get_snapshot())
+    return true
+
+
 func set_speed(value: float) -> void:
     if not _is_allowed_speed(value):
         push_warning("GameState: vitesse invalide %s, ignorée." % value)

@@ -232,10 +232,12 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 
 - `version: int` dans chaque sauvegarde. Version actuelle : 1.
 - 3 slots, un fichier `slot_N.json` par slot, plus un backup `slot_N.json.bak`.
-- Écriture dans `slot_N.json.tmp`, puis remplacement. Le backup est créé avant d'écraser un slot existant. Un `.tmp` orphelin est supprimé avant une nouvelle écriture.
+- Écriture dans `slot_N.json.tmp`, puis renommage sur le principal. Le principal n'est pas supprimé avant le renommage : si celui-ci échoue, l'ancien principal reste en place. Un `.tmp` orphelin est supprimé avant une nouvelle écriture.
+- Le backup n'est remplacé que si le principal est valide. Un principal corrompu ne remplace jamais le backup sain.
 - Migration par version dans `SaveManager`. Le stub v1 refuse les versions antérieures avec `migration_failed`.
 - Chaque sauvegarde porte `profile` et `economy_version`. Un profil ou une version économique différente renvoie `economy_mismatch`.
 - Pas d'écrasement silencieux d'un fichier corrompu : `load_slot` renvoie `corrupted` et `backup_available`, `load_backup` recharge le backup.
+- Si le principal manque mais qu'un backup existe, `load_slot` renvoie `no_save` avec `backup_available`. `slot_info` expose aussi `backup_available`.
 - API : `save(slot)`, `load_slot(slot)`, `load_backup(slot)`, `has_save(slot)`, `slot_info(slot)`.
 - Raisons : `invalid_slot`, `no_save`, `corrupted`, `version_too_recent`, `economy_mismatch`, `migration_failed`, `no_backup`, `io_error`.
 - `GameState.get_save_data()` et `GameState.load_save_data(data)` sérialisent et restaurent l'état.

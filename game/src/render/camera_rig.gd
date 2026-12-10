@@ -34,7 +34,7 @@ func _process(delta: float) -> void:
     )
     if direction == Vector2.ZERO:
         return
-    pan(direction * PAN_SPEED * delta)
+    pan(Vector2(direction.x, -direction.y) * PAN_SPEED * delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -71,7 +71,7 @@ func _drag(relative: Vector2) -> void:
     if viewport_height <= 0.0:
         return
     var meters_per_pixel := _camera.size / viewport_height
-    pan(-relative * meters_per_pixel)
+    pan(Vector2(-relative.x, relative.y) * meters_per_pixel)
 
 
 func _clamp_to_map() -> void:

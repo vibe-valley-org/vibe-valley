@@ -21,6 +21,8 @@ func _ready() -> void:
     _test_save_load()
     _test_corruption()
     _test_backup()
+    _test_corrupt_main_preserves_backup()
+    _test_missing_main_recovery()
     _test_slots_and_info()
     _test_migration()
     _test_invalid_types()
@@ -111,6 +113,67 @@ func _test_migration() -> void:
     var loaded: Dictionary = _manager.load_slot(3)
     _expect(not loaded.ok, "version 0 refusÃ©e")
     _expect(loaded.reason == &"migration_failed", "stub de migration")
+
+
+func _test_corrupt_main_preserves_backup() -> void:
+    _remove_slot(1)
+    GameState.request_new_run(11)
+    var state_a := GameState.get_save_data()
+    state_a["cash"] = 1111.0
+    _expect(GameState.load_save_data(state_a), "état A backup")
+    _expect(_manager.save(1).ok, "save A backup")
+
+    var state_b := GameState.get_save_data()
+    state_b["cash"] = 2222.0
+    _expect(GameState.load_save_data(state_b), "état B backup")
+    _expect(_manager.save(1).ok, "save B backup")
+
+    _write_text(TEST_DIR.path_join("slot_1.json"), "corrupt")
+
+    var state_c := GameState.get_save_data()
+    state_c["cash"] = 3333.0
+    _expect(GameState.load_save_data(state_c), "état C backup")
+    _expect(_manager.save(1).ok, "save C sur principal corrompu")
+
+    var backup: Dictionary = _manager.load_backup(1)
+    _expect(backup.ok, "backup sain conservé")
+    _expect(is_equal_approx(GameState.get_snapshot().cash, 1111.0), "backup contient A")
+
+
+func _test_missing_main_recovery() -> void:
+    _remove_slot(1)
+    GameState.request_new_run(12)
+    var state_a := GameState.get_save_data()
+    state_a["cash"] = 4444.0
+    _expect(GameState.load_save_data(state_a), "état A recovery")
+    _expect(_manager.save(1).ok, "save A recovery")
+
+    var state_b := GameState.get_save_data()
+    state_b["cash"] = 5555.0
+    _expect(GameState.load_save_data(state_b), "état B recovery")
+    _expect(_manager.save(1).ok, "save B recovery")
+
+    var path := TEST_DIR.path_join("slot_1.json")
+    DirAccess.remove_absolute(path)
+
+    var loaded: Dictionary = _manager.load_slot(1)
+    _expect(not loaded.ok, "principal absent refusé")
+    _expect(loaded.reason == &"no_save", "raison no_save")
+    _expect(loaded.backup_available, "backup proposé")
+
+    var info: Dictionary = _manager.slot_info(1)
+    _expect(info.backup_available, "slot_info backup disponible")
+
+    var backup: Dictionary = _manager.load_backup(1)
+    _expect(backup.ok, "backup chargé après interruption")
+    _expect(is_equal_approx(GameState.get_snapshot().cash, 4444.0), "backup recovery contient A")
+
+
+func _remove_slot(slot: int) -> void:
+    for suffix in ["", ".bak", ".tmp"]:
+        var path := TEST_DIR.path_join("slot_%d.json%s" % [slot, suffix])
+        if FileAccess.file_exists(path):
+            DirAccess.remove_absolute(path)
 
 
 func _test_invalid_types() -> void:

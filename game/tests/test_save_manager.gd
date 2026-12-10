@@ -5,6 +5,7 @@ extends Node
 ## godot --headless --path game res://tests/test_save_manager.tscn
 
 const SAVE_MANAGER_SCRIPT := preload("res://src/autoload/save_manager.gd")
+const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 const TEST_DIR := "user://test_saves"
 
 var _manager: Node
@@ -22,6 +23,8 @@ func _ready() -> void:
     _test_backup()
     _test_slots_and_info()
     _test_migration()
+    _test_invalid_types()
+    _test_economy_mismatch()
 
     _cleanup()
     _finish()
@@ -108,6 +111,63 @@ func _test_migration() -> void:
     var loaded: Dictionary = _manager.load_slot(3)
     _expect(not loaded.ok, "version 0 refusÃ©e")
     _expect(loaded.reason == &"migration_failed", "stub de migration")
+
+
+func _test_invalid_types() -> void:
+    var state := GameState.get_save_data()
+    state["cash"] = "nan"
+    _write_save(2, state)
+    var loaded: Dictionary = _manager.load_slot(2)
+    _expect(not loaded.ok, "cash en chaîne refusé")
+
+    state = GameState.get_save_data()
+    state["run_seed"] = "abc"
+    _write_save(2, state)
+    loaded = _manager.load_slot(2)
+    _expect(not loaded.ok, "seed en chaîne refusé")
+
+    state = GameState.get_save_data()
+    state["cash"] = null
+    _write_save(2, state)
+    loaded = _manager.load_slot(2)
+    _expect(not loaded.ok, "cash null refusé")
+
+    state = GameState.get_save_data()
+    state["hype"] = 200.0
+    _write_save(2, state)
+    loaded = _manager.load_slot(2)
+    _expect(not loaded.ok, "hype hors bornes refusée")
+
+    state = GameState.get_save_data()
+    state["speed"] = 1.5
+    _write_save(2, state)
+    loaded = _manager.load_slot(2)
+    _expect(not loaded.ok, "vitesse invalide refusée")
+
+
+func _test_economy_mismatch() -> void:
+    var data := {
+        "version": 1,
+        "profile": "B",
+        "economy_version": "B-1",
+        "saved_at": "2026-12-10T00:00:00",
+        "state": GameState.get_save_data(),
+    }
+    _write_text(TEST_DIR.path_join("slot_3.json"), JSON.stringify(data))
+    var loaded: Dictionary = _manager.load_slot(3)
+    _expect(not loaded.ok, "profil économique différent refusé")
+    _expect(loaded.reason == &"economy_mismatch", "raison economy_mismatch")
+
+
+func _write_save(slot: int, state: Dictionary) -> void:
+    var data := {
+        "version": 1,
+        "profile": str(PROFILE.id),
+        "economy_version": PROFILE.economy_version,
+        "saved_at": "2026-12-10T00:00:00",
+        "state": state,
+    }
+    _write_text(TEST_DIR.path_join("slot_%d.json" % slot), JSON.stringify(data))
 
 
 func _write_text(path: String, text: String) -> void:

@@ -1,13 +1,13 @@
 # Workflow d'équipe
 
-Ce document décrit comment les trois personnes travaillent ensemble, avec ou sans assistant IA.
+Ce document décrit comment les trois personnes travaillent ensemble, avec ou sans assistant IA. La démo est visée pour le 8 janvier 2027.
 
 ## 1. Organisation GitHub
 
 - Dépôt du jeu : `vibe-valley`.
 - Dépôt de la charte : `vibe-valley-brand`.
 - Un board GitHub Projects avec cinq colonnes : `Backlog`, `Ready`, `In progress`, `Review`, `Done`.
-- Trois milestones : `M1 Prototype`, `M2 Boucle complète`, `M3 Démo`.
+- Quatre milestones : `M1 Prototype`, `M2 Boucle complète`, `M3 Contenu`, `M4 Démo`.
 - Une issue par tâche, jamais une issue fourre-tout.
 
 ### Labels
@@ -57,11 +57,11 @@ Captures, liens, décisions.
 
 Les rôles sont des chapeaux, pas des castes. Chacun peut prendre n'importe quelle issue, mais une issue a un seul propriétaire à la fois.
 
-| Chapeau | Propriétaire par défaut | Décisions |
+| Chapeau | Propriétaire | Décisions |
 |---|---|---|
-| Rendu et Feel | R1 | Caméra, assets, VFX, audio, lisibilité |
-| Simulation et Économie | R2 | Formules, tick, contrats, events, save |
-| UI et Contenu et Viral | R3 | HUD, textes, onboarding, partage, build |
+| Rendu et Feel | R1, Mattia | Caméra, assets, VFX, audio, lisibilité |
+| Simulation et Économie | R2, Lucas | Formules, tick, contrats, events, save |
+| UI et Contenu et Viral | R3, Vitoff | HUD, textes, onboarding, partage, build |
 
 En cas de désaccord : le propriétaire du chapeau tranche, et la décision est notée dans `docs/DECISIONS.md`.
 
@@ -69,7 +69,8 @@ En cas de désaccord : le propriétaire du chapeau tranche, et la décision est 
 
 - `main` est protégée. Personne ne pousse directement dessus.
 - Une branche par issue : `feat/agent-desk`, `fix/hype-decay`, `art/garage-assets`, `docs/prompt`.
-- Une PR par branche. Petite, moins de 300 lignes hors assets.
+- Une PR par changement. Une issue peut avoir plusieurs PRs si elle contient plusieurs changements.
+- PR petite, moins de 300 lignes hors assets.
 - Merge en squash, avec un message conventionnel.
 - Commits conventionnels en français :
 
@@ -101,7 +102,7 @@ Règles de revue :
 - Le reviewer vérifie le critère d'acceptation, pas le style.
 - Pas de refactor cosmétique en review si le critère est rempli.
 - 24 heures maximum avant première réponse.
-- Si personne ne peut relire, l'auteur fait une revue guidée de 5 minutes et merge.
+- Pas de bypass de la protection de branche : si personne ne peut relire, la PR attend.
 
 ## 5. Protocole avec les assistants IA
 
@@ -174,4 +175,4 @@ Une issue est terminée quand :
 
 ## 10. Hébergement et accès
 
-Les deux dépôts sont hébergés dans l'org `vibe-valley-org` et sont privés. Un owner de l'org gère les accès dans Settings, Collaborators and teams. Chaque personne doit avoir le rôle Write pour pousser du code. Les issues, labels et milestones vivent dans le dépôt jeu.
+Les deux dépôts sont hébergés dans l'org `vibe-valley-org`. Un owner de l'org gère les accès dans Settings, Collaborators and teams. Chaque personne doit avoir le rôle Write pour pousser du code. Les issues, labels et milestones vivent dans le dépôt jeu.

@@ -191,6 +191,7 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 `EconomyProfile` :
 
 - `id: StringName`
+- `economy_version: String`
 - `price_base`, `market_size`, `ipo_share`, `ipo_min_reputation`
 - `demand_by_act: Array[float]`
 - `quality_base`, `quality_slope`, `studio_quality_bonus`, `studio_quality_cap`
@@ -231,11 +232,12 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 
 - `version: int` dans chaque sauvegarde. Version actuelle : 1.
 - 3 slots, un fichier `slot_N.json` par slot, plus un backup `slot_N.json.bak`.
-- Écriture dans `slot_N.json.tmp`, puis remplacement. Le backup est créé avant d'écraser un slot existant.
+- Écriture dans `slot_N.json.tmp`, puis remplacement. Le backup est créé avant d'écraser un slot existant. Un `.tmp` orphelin est supprimé avant une nouvelle écriture.
 - Migration par version dans `SaveManager`. Le stub v1 refuse les versions antérieures avec `migration_failed`.
+- Chaque sauvegarde porte `profile` et `economy_version`. Un profil ou une version économique différente renvoie `economy_mismatch`.
 - Pas d'écrasement silencieux d'un fichier corrompu : `load_slot` renvoie `corrupted` et `backup_available`, `load_backup` recharge le backup.
 - API : `save(slot)`, `load_slot(slot)`, `load_backup(slot)`, `has_save(slot)`, `slot_info(slot)`.
-- Raisons : `invalid_slot`, `no_save`, `corrupted`, `version_too_recent`, `migration_failed`, `no_backup`, `io_error`.
+- Raisons : `invalid_slot`, `no_save`, `corrupted`, `version_too_recent`, `economy_mismatch`, `migration_failed`, `no_backup`, `io_error`.
 - `GameState.get_save_data()` et `GameState.load_save_data(data)` sérialisent et restaurent l'état.
 - R2 seul écrit et lit les fichiers. R3 affiche l'état et les toasts.
 

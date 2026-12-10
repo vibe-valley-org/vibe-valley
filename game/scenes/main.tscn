@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/render/camera_rig.gd" id="1_camera_rig"]
-[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="2_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="2_hud"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.27, 0.47, 0.72, 1)
@@ -16,12 +16,12 @@ sky_material = SubResource("ProceduralSkyMaterial_sky")
 background_mode = 2
 sky = SubResource("Sky_main")
 ambient_light_source = 3
-ambient_light_energy = 0.6
+ambient_light_energy = 0.3
 reflected_light_source = 2
 tonemap_mode = 2
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
-size = Vector2(64, 64)
+size = Vector2(160, 160)
 
 [sub_resource type="StandardMaterial3D" id="Material_ground"]
 albedo_color = Color(0.33, 0.4, 0.34, 1)
@@ -76,11 +76,11 @@ surface_material_override/0 = SubResource("Material_block")
 script = ExtResource("1_camera_rig")
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
-position = Vector3(0, 7, 10)
+position = Vector3(0, 12, 17.1)
 rotation_degrees = Vector3(-35, 0, 0)
 projection = 1
 current = true
-size = 18.0
+size = 24.0
 near = 0.1
 far = 200.0
 

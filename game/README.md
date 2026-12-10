@@ -12,7 +12,7 @@ Ce dossier contiendra le projet Godot 4 de Vibe Valley. Il est volontairement vi
 
 1. Télécharger Godot 4.x stable depuis le site officiel.
 2. Lancer Godot, puis **New Project**.
-3. Chemin : `C:\Users\lucas\Projects\VibeValley\vibe-valley\game`.
+3. Chemin : le dossier `game/` à la racine du dépôt cloné.
 4. Nom : `Vibe Valley`.
 5. Renderer : **Forward+**.
 6. Version control : **Git**.

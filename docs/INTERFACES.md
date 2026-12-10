@@ -211,7 +211,24 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 
 `ContractData` :
 
-- `id`, `i18n_key`, `duration_s`, `reward_cash`, `risk`, `condition_type`, `condition_value`, `bonus_hype`.
+- `id: StringName`, `i18n_key: StringName`, `slot: int`
+- `act_min: int`, `duration_s: float`, `fraction: float`
+- `min_quality: float`, `min_reputation: float`, `max_reputation: float`, `min_hype: float`
+- `bonus_rate: float`, `hype_reward: float`, `reputation_success: float`, `reputation_failure: float`
+- `is_available(act, reputation, hype) -> bool` et `locked_reason(...) -> StringName`.
+
+`ContractLibrary` :
+
+- `contracts: Array[ContractData]`
+- `get_by_id(id: StringName) -> ContractData`.
+
+`ContractManager` :
+
+- Cycle de vie pur, sans noeud ni signal.
+- `offers` : trois offres avec `contract_id`, `quota`, `prime`, `locked` et `reason`.
+- `active` : un seul contrat actif, quota, prime, progression, échéance et qualité minimale.
+- `accept`, `decline`, `advance`, `refresh_offers`, `reference_rate`.
+- `advance` renvoie les résultats de réussite ou d'échec ; `GameState` applique les effets et émet les signaux.
 
 `EventData` :
 
@@ -255,7 +272,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 
 ## 13. Tests
 
-- R2 : tests headless `test_building_data`, `test_sim_state`, `test_game_state` et `test_economy`. Les cas ECO du pack économique servent de base.
+- R2 : tests headless `test_building_data`, `test_sim_state`, `test_game_state`, `test_economy` et `test_contracts`. Les cas ECO du pack économique servent de base.
 - R2 : overlay de debug `F3`, échantillon 3 bureaux, 1 rack, 1 hub et 1 studio, avec les taux et les multiplicateurs.
 - R1 : test manuel de la caméra, de la grille, du ghost, des placements et des refus.
 - R3 : test manuel du HUD, des panneaux, des toasts, de l'i18n et des raisons de refus.

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/sim/building_data.gd" id="1_building"]
+
+[resource]
+script = ExtResource("1_building")
+id = &"hub"
+i18n_key = &"building.hub"
+view_id = &"hub"
+cost = 400
+base_production = 100.0
+production_kind = "hub"
+upkeep_per_min = 10.0
+unlock_act = 1
+; Plafond absolu. Le plafond par acte (2, 4, 5) est appliqué par la progression.
+max_level = 5
+footprint = Vector2i(2, 2)
+synergy_tags = Array[StringName]([&"hub"])

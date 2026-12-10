@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuildingLibrary" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://src/sim/building_library.gd" id="1_library"]
+[ext_resource type="Resource" path="res://data/buildings/desk.tres" id="2_desk"]
+[ext_resource type="Resource" path="res://data/buildings/rack.tres" id="3_rack"]
+[ext_resource type="Resource" path="res://data/buildings/hub.tres" id="4_hub"]
+[ext_resource type="Resource" path="res://data/buildings/bean.tres" id="5_bean"]
+[ext_resource type="Resource" path="res://data/buildings/studio.tres" id="6_studio"]
+[ext_resource type="Resource" path="res://data/buildings/pr.tres" id="7_pr"]
+[ext_resource type="Resource" path="res://data/buildings/power.tres" id="8_power"]
+[ext_resource type="Resource" path="res://data/buildings/campus.tres" id="9_campus"]
+
+[resource]
+script = ExtResource("1_library")
+buildings = Array[BuildingData]([ExtResource("2_desk"), ExtResource("3_rack"), ExtResource("4_hub"), ExtResource("5_bean"), ExtResource("6_studio"), ExtResource("7_pr"), ExtResource("8_power"), ExtResource("9_campus")])

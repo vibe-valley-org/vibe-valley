@@ -58,11 +58,11 @@ func to_save_data() -> Dictionary:
 
 
 func from_save_data(data: Dictionary) -> bool:
-    for key in [
-        "tick", "run_time_s", "cash", "compute", "hype", "reputation",
-        "slopshare", "slop_meter", "speed", "run_seed", "act",
-    ]:
-        if not data.has(key):
+    for key in ["tick", "slop_meter", "run_seed", "act"]:
+        if not data.has(key) or not _is_int_value(data[key]):
+            return false
+    for key in ["run_time_s", "cash", "compute", "hype", "reputation", "slopshare", "speed"]:
+        if not data.has(key) or not _is_finite_number(data[key]):
             return false
 
     var saved_tick := int(data.tick)
@@ -106,6 +106,22 @@ func from_save_data(data: Dictionary) -> bool:
     run_seed = saved_seed
     act = saved_act
     return true
+
+
+func _is_int_value(value) -> bool:
+    if typeof(value) == TYPE_INT:
+        return true
+    if typeof(value) != TYPE_FLOAT:
+        return false
+    var number := float(value)
+    return not is_nan(number) and not is_inf(number) and is_equal_approx(number, round(number))
+
+
+func _is_finite_number(value) -> bool:
+    if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
+        return false
+    var number := float(value)
+    return not is_nan(number) and not is_inf(number)
 
 
 func _is_allowed_speed(value: float) -> bool:

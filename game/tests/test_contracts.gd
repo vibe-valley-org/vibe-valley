@@ -15,6 +15,9 @@ func _initialize() -> void:
     _test_accept_and_success()
     _test_failure()
     _test_quality_gate()
+    _test_deadline_success()
+    _test_stale_offer()
+    _test_abandon()
     _test_refresh_keeps_active()
     _test_reference_rate()
     _test_offer_selection()
@@ -108,6 +111,46 @@ func _test_quality_gate() -> void:
     var results := _manager.advance(1, 2, 60.0, 0.0, 107.0, 70.0)
     _expect(results.size() == 1, "marque réussie")
     _expect(results[0].success, "succès après quota")
+
+
+func _test_deadline_success() -> void:
+    _manager.reset()
+    var accepted := _manager.accept(0, 1, 60.0, 0.0)
+    _expect(accepted.ok, "app acceptée pour l'échéance")
+
+    _manager.advance(1, 1, 60.0, 0.0, 71.0, 0.0)
+    _expect(is_equal_approx(_manager.active.progress, 71.0), "71 unités avant l'échéance")
+
+    var results := _manager.advance(1199, 1, 60.0, 0.0, 1.0, 0.0)
+    _expect(results.size() == 1, "un résultat à l'échéance")
+    if results.size() == 1:
+        _expect(results[0].success, "réussite exactement à l'échéance")
+
+
+func _test_stale_offer() -> void:
+    _manager.reset()
+    _manager.refresh_offers(2, 60.0, 0.0)
+    var index := _find_offer(&"marque")
+    _expect(index >= 0, "offre marque présente")
+
+    var result := _manager.accept(index, 2, 40.0, 0.0)
+    _expect(not result.ok, "marque refusée si la réputation a chuté")
+    _expect(result.reason == &"not_enough_reputation", "raison réputation insuffisante")
+
+
+func _test_abandon() -> void:
+    _manager.reset()
+    var accepted := _manager.accept(0, 1, 60.0, 0.0)
+    _expect(accepted.ok, "app acceptée pour abandon")
+
+    var result := _manager.abandon()
+    _expect(result.ok, "abandon accepté")
+    var abandoned: Dictionary = result.result
+    _expect(not abandoned.success, "abandon compté comme échec")
+    _expect(is_equal_approx(abandoned.reputation_delta, -3.0), "réputation d'abandon")
+    _expect(abandoned.abandoned, "marqueur abandon")
+    _expect(_manager.active.is_empty(), "contrat actif vidé")
+    _expect(not _manager.abandon().ok, "abandon sans contrat refusé")
 
 
 func _test_refresh_keeps_active() -> void:

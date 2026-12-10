@@ -15,8 +15,8 @@ Projet Godot 4 de Vibe Valley, initialisé le jour 1 de la roadmap.
 
 Commandes en jeu :
 
-- Q et E tournent la caméra isométrique par paliers de 90°.
-- Les flèches déplacent la caméra sur la carte.
+- A et E tournent la caméra isométrique par paliers de 90°.
+- ZQSD ou les flèches déplacent la caméra sur la carte.
 - La molette zoome sur trois niveaux.
 - Le clic droit glissé déplace la caméra à la souris.
 

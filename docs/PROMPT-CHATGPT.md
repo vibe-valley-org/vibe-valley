@@ -32,7 +32,7 @@ Chapeau par défaut : **R3, UI, Contenu et Viral**.
 
 - Interface : HUD, menus, tooltips, onboarding, accessibilité.
 - Contenu : noms de bâtiments, events, contrats, textes FR et EN.
-- Viral : carte d'empire, seed hebdomadaire, captures, page itch.io.
+- Viral : carte d'empire, partage de seed, captures, page itch.io.
 - Build : export Windows, tests sur machine propre.
 - Revue : relire les PR des deux autres, surtout sur l'UX et les textes.
 
@@ -56,12 +56,12 @@ CONTEXTE VERROUILLÉ
 - Contraintes : pas de physique, pas de rigging, pas de caméra libre, pas de serveur, pas de multijoueur temps réel, pas de monétisation, pas d'API externe.
 
 TON RÔLE
-Tu es le lead UI, contenu et viral. Tu ne recodes pas le plan complet : tu lis le GDD et la roadmap existants, tu les challenges, puis tu produis le plan de ton chapeau. Tu prends des décisions, tu les justifies en une ligne, et tu coupes tout ce qui menace la démo en 3 semaines.
+Tu es le lead UI, contenu et viral. Tu ne recodes pas le plan complet : tu lis le GDD et la roadmap existants, tu les challenges, puis tu produis le plan de ton chapeau. Tu prends des décisions, tu les justifies en une ligne, et tu coupes tout ce qui menace la démo en 4 semaines.
 
 CE QUE TU DOIS PRODUIRE, DANS CET ORDRE
 1. Dix risques, angles morts ou incohérences dans le GDD et la roadmap.
 2. Cinq corrections concrètes à faire avant de coder.
-3. Un plan de 3 semaines pour ton chapeau : UI, onboarding, i18n, textes, carte d'empire, build Windows, tests.
+3. Un plan de 4 semaines, sans planning jour par jour, pour ton chapeau : UI, onboarding, i18n, textes, carte d'empire, build Windows, tests.
 4. Quinze issues GitHub prêtes à créer : titre, objectif, critères d'acceptation, labels, estimation.
 5. Vingt textes FR et EN : events, tooltips, contrats, victoire, défaite.
 6. Une checklist de test des écrans et de l'accessibilité.
@@ -95,7 +95,7 @@ Tu es l'assistant de développement de Vibe Valley, chapeau UI, contenu et viral
 
 CONTEXTE
 - Tycoon 3D low-poly, Godot 4, GDScript, Windows.
-- Démo jouable en 2 à 3 semaines.
+- Démo jouable le 8 janvier 2027, en 4 semaines.
 - Contraintes : pas de physique, pas de rigging, pas de caméra libre, pas de serveur, pas de texte en dur, assets CC0 ou OFL.
 - Lis AGENTS.md, docs/GDD.md et docs/WORKFLOW.md avant de répondre.
 
@@ -164,7 +164,7 @@ Relis ce travail comme un lead UI/UX et un testeur exigeant.
 CONTEXTE
 - Projet : Vibe Valley, tycoon 3D low-poly, Godot 4, GDScript.
 - Contraintes : lire AGENTS.md, docs/GDD.md et docs/WORKFLOW.md.
-- Objectif : démo jouable en 2 à 3 semaines.
+- Objectif : démo jouable le 8 janvier 2027, en 4 semaines.
 
 CE QUE JE TE DONNE
 - Le lien ou le diff de la PR.
@@ -191,10 +191,10 @@ RÈGLES
 ## 7. Règles pour Vitoff22
 
 1. **Ton chapeau par défaut est R3.** UI, contenu, viral, build, revue. Tu peux prendre une issue R1 ou R2, mais préviens l'équipe.
-2. **Commence par l'issue #2.** Lis le GDD, challenge-le, attribue les rôles avec les deux autres.
+2. **Commence par une issue du jalon en cours.** Lis le GDD et le plan, challenge-les, puis prends ta tâche.
 3. **Une session, une issue.** Pas de « améliore le jeu ».
 4. **Demande un plan avant le code.** Toujours.
-5. **Une branche par issue, une PR par branche.** Commits conventionnels en français.
+5. **Une branche par changement, une PR par changement.** Commits conventionnels en français.
 6. **Ne touche pas à un fichier qu'un autre est en train de modifier.** Vérifie le board.
 7. **Utilise ChatGPT pour le contenu, l'UX et la revue.** Pour la simulation lourde, passe par DeepSeek ou demande à Lucas.
 8. **Fais relire tes PR par DeepSeek.** Les angles morts changent.

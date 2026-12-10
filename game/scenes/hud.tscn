@@ -1,51 +1,66 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://src/ui/resource_hud.gd" id="1_hud"]
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar"]
-bg_color = Color(0.07, 0.08, 0.1, 0.82)
+bg_color = Color(0.043, 0.063, 0.149, 0.96)
 border_width_bottom = 2
-border_color = Color(0.35, 0.72, 0.95, 0.6)
+border_color = Color(0.486, 0.302, 1, 1)
 
 [node name="HUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
 
 [node name="TopBar" type="PanelContainer" parent="."]
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 56.0
+offset_bottom = 88.0
 grow_horizontal = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_bar")
 
 [node name="Margin" type="MarginContainer" parent="TopBar"]
 layout_mode = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_right = 24
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_bottom = 12
 
 [node name="Resources" type="HBoxContainer" parent="TopBar/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 36
+theme_override_constants/separation = 16
 alignment = 1
 
 [node name="Cash" type="Label" parent="TopBar/Margin/Resources"]
 layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 1
 theme_override_font_sizes/font_size = 22
 text = "hud_cash"
 
 [node name="Compute" type="Label" parent="TopBar/Margin/Resources"]
 layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 1
 theme_override_font_sizes/font_size = 22
 text = "hud_compute"
 
 [node name="Hype" type="Label" parent="TopBar/Margin/Resources"]
 layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 1
 theme_override_font_sizes/font_size = 22
 text = "hud_hype"
 
 [node name="Reputation" type="Label" parent="TopBar/Margin/Resources"]
 layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 1
 theme_override_font_sizes/font_size = 22
 text = "hud_reputation"
 
 [node name="Slopshare" type="Label" parent="TopBar/Margin/Resources"]
 layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 1
 theme_override_font_sizes/font_size = 22
 text = "hud_slopshare"
 

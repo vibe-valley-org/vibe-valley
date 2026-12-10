@@ -6,10 +6,10 @@ uid="uid://jua383qupi1m"
 
 [deps]
 
-files=["res://data/i18n/strings.en.translation"]
+files=["res://data/i18n/strings.fr.translation", "res://data/i18n/strings.en.translation"]
 
 source_file="res://data/i18n/strings.csv"
-dest_files=["res://data/i18n/strings.en.translation"]
+dest_files=["res://data/i18n/strings.fr.translation", "res://data/i18n/strings.en.translation"]
 
 [params]
 

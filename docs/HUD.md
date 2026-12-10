@@ -1,0 +1,19 @@
+# HUD des ressources, issue #16
+
+Le HUD existant de #24 est complété, sans deuxième scène ni simulation.
+`EventBus.resources_changed(snapshot)` alimente `update_resources(snapshot)`.
+Le bus est recherché au démarrage ; `bind_resources(source)` permet aussi une liaison explicite.
+Sans snapshot, les valeurs restent en attente. Aucun revenu fictif n'est généré.
+
+Contrat de données proposé à R2 pour #22 : dictionnaire de nombres finis
+`cash`, `compute` (UC/min fournis), `hype`, `reputation`, `slopshare` (0 à 100).
+`compute_demand` est facultatif. Un snapshot partiel conserve les autres valeurs.
+Les champs inconnus ou invalides sont ignorés. Les valeurs sont affichées, jamais recalculées.
+
+Le CSV existant `data/i18n/strings.csv` reste la source unique des textes du HUD.
+FR par défaut, EN en fallback. La modification de `project.godot` se limite à ces réglages.
+Les scènes et la caméra de Mattia sont conservées. Relecture R1 requise pour l'intégration.
+
+Tests, depuis la racine : importer avec `godot --headless --editor --path game --quit`,
+puis `godot --headless --path game --script res://src/ui/tests/hud_smoke.gd`.
+Le test utilise un bus factice ; le branchement sur la simulation réelle dépend de #8.

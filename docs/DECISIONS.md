@@ -12,7 +12,7 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 | D-006 | 2026-12-09 | Solo, classement local et codes de run, carte de partage | Le social viral sans serveur ni netcode | Validé |
 | D-007 | 2026-12-09 | FR et EN dès la démo | Portée virale et audience anglophone | Validé |
 | D-008 | 2026-12-09 | Assets gratuits CC0 ou OFL uniquement | Zéro budget, zéro risque de licence | Validé |
-| D-009 | 2026-12-09 | Démo jouable en 2 à 3 semaines | Contrainte de temps de l'équipe | Validé |
+| D-009 | 2026-12-09 | Démo jouable en 2 à 3 semaines | Contrainte de temps de l'équipe | Remplacé par D-025 |
 | D-010 | 2026-12-09 | Deux dépôts : jeu et charte graphique | Séparer le code de la marque et des assets de communication | Validé |
 | D-011 | 2026-12-09 | Pas de monétisation en v1 | La démo doit être gratuite et sans friction | Validé |
 | D-012 | 2026-12-09 | Dépôts sous LucasDECEBAL pour l'instant | L'org vibe-valley-org interdit la création aux membres | Remplacé par D-016 |
@@ -26,8 +26,10 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 | D-020 | 2026-12-09 | Défaite douce avec post-mortem | Des stakes sans punition brutale | Validé |
 | D-021 | 2026-12-09 | Slop Meter global en v0.1 | Lisible et testable, le réglage par bâtiment est repoussé en v1.1 | Validé |
 | D-022 | 2026-12-09 | Classement local et codes de run, pas de serveur | Social entre joueurs sans backend | Validé |
-| D-023 | 2026-12-09 | Démo 3 actes, 30 à 45 minutes, acte 4 hors démo | Scope tenable en 3 semaines | Validé |
+| D-023 | 2026-12-09 | Démo 3 actes, 30 à 45 minutes, acte 4 hors démo | Scope tenable en quatre semaines, avec une semaine de fêtes | Validé |
 | D-024 | 2026-12-09 | Protections de branche actives sur les deux dépôts | PR obligatoire, 1 review, pas de force-push | Validé |
+| D-025 | 2026-12-10 | Lucas R2, Mattia R1, Vitoff R3. Démo le 8 janvier 2027. La caméra libre 3D est écartée. | Un propriétaire par chantier, une date commune, et la caméra libre coûte trop cher en assets et en performance. | Validé |
+| D-026 | 2026-12-10 | Adoption du profil A pour l'économie v1.0. Contrats inclus, sans stock ni crédit. Slopshare cumulé livré, marché fixe par run, unités par minute, plafonds d'actes 12/24/40, niveaux 2/4/5. | Le profil A est le plus simple et le plus proche du GDD, compatible avec la démo en quatre semaines. | Validé |
 | D-027 | 2026-12-10 | Caméra déplacée aux flèches et au clic droit glissé, pas à ZQSD | Q sert déjà à la rotation à 90°, donc ZQSD entrerait en conflit sur un clavier AZERTY | Proposé |
 
 ## Modèle
@@ -38,13 +40,11 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 
 ## Décisions à prendre
 
-1. Qui prend les chapeaux R1, R2 et R3 ?
-2. Quelle est la date exacte de la démo ?
-3. Combien de bâtiments maximum à l'écran ?
-4. Quel est le prix de la version complète, si elle existe ?
-5. Quelle est la stratégie de communication : TikTok, YouTube, itch.io, X ?
-6. Le seed hebdomadaire est-il dans la démo ou en v1.1 ?
-7. Le classement local doit-il être exportable en JSON ou seulement en code ?
-8. Combien de langues au-delà de FR et EN ?
-9. Quelle est la politique de mise à jour après la démo ?
-10. Qui gère la page itch.io, les captures et le trailer ?
+1. Combien de bâtiments maximum à l'écran ?
+2. Quel est le prix de la version complète, si elle existe ?
+3. Quelle est la stratégie de communication : TikTok, YouTube, itch.io, X ?
+4. Le seed hebdomadaire est-il dans la démo ou en v1.1 ?
+5. Le classement local doit-il être exportable en JSON ou seulement en code ?
+6. Combien de langues au-delà de FR et EN ?
+7. Quelle est la politique de mise à jour après la démo ?
+8. Qui gère la page itch.io, les captures et le trailer ?

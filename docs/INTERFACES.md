@@ -1,0 +1,221 @@
+# Interfaces Vibe Valley
+
+Statut : contrat de travail entre R1, R2 et R3. Version 1.0, 10 décembre 2026.
+
+But : permettre aux trois chantiers de coder en parallèle sans appel direct entre UI, rendu et simulation. Toute communication passe par `EventBus`.
+
+## 1. Propriété
+
+| Élément | Propriétaire | Rôle |
+|---|---|---|
+| `GameState` | R2 | Wrapper mince autour de la simulation pure. Expose un snapshot en lecture seule. |
+| `EventBus` | R2 | Signaux entre simulation, rendu et UI. Aucun appel direct entre les trois. |
+| `SaveManager` | R2 | Sauvegarde versionnée, 3 slots, backup. R2 uniquement. |
+| `SimState` | R2 | Classes pures, testables sans Godot. |
+| `src/render/` | R1 | Caméra, grille, placement, vues des bâtiments. |
+| `src/ui/` | R3 | HUD, menus, tooltips, i18n, carte d'empire. |
+
+Fichiers :
+
+- R1 : `game/project.godot`, `game/scenes/main.tscn`, `game/scenes/world/`, `game/src/render/`, `game/assets/3d/`, `game/assets/vfx/`, `game/assets/audio/`, `game/CREDITS.md`.
+- R2 : `game/src/sim/`, `game/src/autoload/`, `game/data/buildings/`, `game/data/contracts/`, `game/data/events/`, `game/tests/`.
+- R3 : `game/scenes/ui/`, `game/src/ui/`, `game/assets/ui/`, `game/assets/fonts/`, `game/translations/`, `game/data/text/`.
+- Docs : `docs/`, `README.md`, `AGENTS.md`, via PR.
+
+Un fichier, un propriétaire par jour. Un changement dans le dossier d'un autre passe par une PR avec la review du propriétaire du fichier.
+
+## 2. Règles de flux
+
+- UI vers simulation : `EventBus` uniquement. Pas de `GameState.set_cash` depuis l'UI.
+- Simulation vers UI et rendu : `EventBus` uniquement. La simulation ne connaît aucun noeud.
+- Rendu vers simulation : `EventBus` uniquement. Le rendu ne décide jamais d'un coût ou d'une production.
+- Rendu vers UI : `EventBus` uniquement, pour les infos de sélection et de caméra.
+- `GameState` est lu par R1 et R3, écrit par R2.
+- `SaveManager` est appelé par R2 sur `save_requested` ou `load_requested`. R3 ne touche jamais aux fichiers de sauvegarde.
+- Aucun texte affiché en dur. Les payloads portent des clés i18n, jamais des phrases.
+
+## 3. Signaux
+
+Tous les signaux sont définis dans `EventBus`. Les identifiants sont en anglais.
+
+| Signal | Payload | Émetteur | Consommateurs | Quand |
+|---|---|---|---|---|
+| `build_mode_requested` | `building_id: StringName` | R3 | R1 | clic sur un bâtiment du panneau |
+| `build_mode_cancelled` | aucun | R3 ou R1 | R1 | Échap, clic droit, annulation |
+| `placement_confirmed` | `building_id: StringName, cell: Vector2i` | R1 | R2 | clic sur une case valide |
+| `placement_rejected` | `reason: StringName` | R2 | R1, R3 | case occupée, hors carte, cash, acte verrouillé |
+| `building_placed` | `building_id: StringName, cell: Vector2i, level: int` | R2 | R1, R3 | après validation et débit |
+| `building_selected` | `building_id: StringName, cell: Vector2i` | R1 | R3 | survol ou clic sur un bâtiment |
+| `building_deselected` | aucun | R1 | R3 | la souris quitte le bâtiment |
+| `building_upgrade_requested` | `building_id: StringName, cell: Vector2i` | R1 ou R3 | R2 | prompt E ou panneau |
+| `upgrade_rejected` | `reason: StringName` | R2 | R1, R3 | niveau max, cash, verrou |
+| `building_upgraded` | `building_id: StringName, cell: Vector2i, level: int` | R2 | R1, R3 | après validation et débit |
+| `tick_advanced` | `tick: int` | R2 | R1, R3 | 10 Hz |
+| `resources_changed` | `snapshot: Dictionary` | R2 | R1, R3 | tick ou changement |
+| `contract_offered` | `contract_id: StringName` | R2 | R3 | refresh des contrats |
+| `contract_accepted` | `contract_id: StringName` | R3 | R2 | clic accepter |
+| `contract_declined` | `contract_id: StringName` | R3 | R2 | clic refuser |
+| `contract_completed` | `contract_id: StringName, success: bool` | R2 | R3 | fin du timer |
+| `event_triggered` | `event_id: StringName` | R2 | R3 | event |
+| `event_choice_made` | `event_id: StringName, choice_id: StringName` | R3 | R2 | choix dans la carte |
+| `event_resolved` | `event_id: StringName, choice_id: StringName` | R2 | R3 | après application des effets |
+| `save_requested` | `slot: int` | R3 | R2 | menu ou sauvegarde auto |
+| `game_saved` | `slot: int, success: bool` | R2 | R3 | après écriture |
+| `load_requested` | `slot: int` | R3 | R2 | menu |
+| `game_loaded` | `slot: int, success: bool` | R2 | R3 | après lecture |
+| `new_run_requested` | `seed: int` | R3 | R2 | écran titre |
+| `run_started` | `seed: int` | R2 | R1, R3 | après reset |
+| `run_finished` | `victory: bool, stats: Dictionary` | R2 | R3 | IPO, faillite ou shutdown |
+| `speed_changed` | `speed: float` | R3 | R2 | 1x, 2x, 4x, pause |
+| `slop_meter_changed` | `value: int` | R3 | R2 | slider 0 à 100 |
+| `camera_orientation_changed` | `quarter_turns: int` | R1 | R3 | rotation Q ou E |
+
+## 4. Snapshot des ressources
+
+`GameState.get_snapshot()` et `resources_changed(snapshot)` renvoient un `Dictionary` en lecture seule. Les clés sont stables.
+
+| Clé | Type | Usage |
+|---|---|---|
+| `tick` | int | debug, animations |
+| `act` | int | HUD, déblocages |
+| `cash` | float | HUD |
+| `compute` | float | HUD |
+| `hype` | float | HUD |
+| `reputation` | float | HUD |
+| `slopshare` | float | HUD et objectif |
+| `cash_per_min` | float | HUD et debug |
+| `compute_per_min` | float | HUD et debug |
+| `compute_consumed_per_min` | float | debug |
+| `slop_per_min` | float | HUD et debug |
+| `demand_per_min` | float | debug |
+| `sold_per_min` | float | HUD et debug |
+| `slop_meter` | int | HUD |
+| `speed` | float | HUD |
+| `seed` | int | carte d'empire |
+| `run_time_s` | float | HUD et stats |
+
+Aucun consommateur ne modifie le dictionnaire. R3 formate les nombres, R1 utilise `act`, `speed` et `tick` pour les effets.
+
+## 5. Flux de construction
+
+1. R3 émet `build_mode_requested(building_id)`.
+2. R1 entre en mode placement et affiche le ghost.
+3. R1 émet `placement_confirmed(building_id, cell)` sur une case valide.
+4. R2 vérifie : case libre, dans la carte, acte débloqué, cash suffisant.
+5. R2 débite le cash, crée le bâtiment, puis émet `building_placed` et `resources_changed`.
+6. R1 crée la vue sur `building_placed`. R3 met à jour le HUD sur `resources_changed`.
+7. Si R2 refuse, il émet `placement_rejected(reason)` et ne débite rien.
+
+Raisons : `occupied`, `out_of_bounds`, `not_enough_cash`, `act_locked`, `locked`.
+R3 traduit la raison avec une clé i18n, par exemple `ui.reason.occupied`.
+
+Amélioration :
+
+1. R1 ou R3 émet `building_upgrade_requested`.
+2. R2 vérifie le niveau, le cash et le verrou.
+3. R2 débite, monte le niveau, émet `building_upgraded` ou `upgrade_rejected`.
+4. R1 met à jour la vue. R3 met à jour le HUD.
+
+## 6. Flux contrats et events
+
+Contrats :
+
+1. R2 émet `contract_offered(contract_id)` pour chaque contrat disponible.
+2. R3 affiche les cartes.
+3. R3 émet `contract_accepted` ou `contract_declined`.
+4. R2 démarre ou retire le contrat.
+5. R2 émet `contract_completed(contract_id, success)`.
+6. R3 affiche le toast et met à jour le HUD via `resources_changed`.
+
+Events :
+
+1. R2 émet `event_triggered(event_id)`.
+2. R3 affiche la carte et les choix.
+3. R3 émet `event_choice_made(event_id, choice_id)`.
+4. R2 applique les effets et émet `event_resolved`.
+5. R3 ferme la carte et met à jour le HUD via `resources_changed`.
+
+## 7. Flux sauvegarde et run
+
+Sauvegarde :
+
+1. R3 émet `save_requested(slot)` ou `load_requested(slot)`.
+2. R2 appelle `SaveManager`.
+3. R2 émet `game_saved` ou `game_loaded` avec le succès.
+4. R3 affiche un toast. R3 ne lit jamais le fichier.
+
+Run :
+
+1. R3 émet `new_run_requested(seed)`.
+2. R2 réinitialise la simulation et émet `run_started(seed)`.
+3. R1 vide les vues. R3 vide le HUD et affiche le seed.
+4. R2 émet `run_finished(victory, stats)` à l'IPO, à la faillite ou au shutdown.
+5. R3 affiche la carte d'empire et le post-mortem.
+
+## 8. Données de gameplay
+
+Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
+
+`BuildingData` :
+
+- `id: StringName`
+- `i18n_key: StringName`
+- `view_id: StringName`
+- `cost: int`
+- `base_production: float`
+- `compute_consumption: float`
+- `salary_per_min: float`
+- `unlock_act: int`
+- `max_level: int`
+- `synergy_tags: Array[StringName]`
+
+`ContractData` :
+
+- `id`, `i18n_key`, `duration_s`, `reward_cash`, `risk`, `condition_type`, `condition_value`, `bonus_hype`.
+
+`EventData` :
+
+- `id`, `i18n_key`, `choices`, `effects`.
+
+R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les modifie pas. R1 lit `view_id` pour choisir la scène visuelle. Les textes sont des clés i18n, jamais des phrases.
+
+## 9. i18n
+
+- Fichier : `game/translations/translations.csv`, colonnes `key,fr,en`.
+- FR par défaut, EN en fallback.
+- Domaines : `ui.*`, `building.*`, `contract.*`, `event.*`, `tutorial.*`.
+- Les raisons de refus sont des clés : `ui.reason.occupied`, `ui.reason.out_of_bounds`, `ui.reason.not_enough_cash`, `ui.reason.act_locked`, `ui.reason.max_level`.
+- Aucun texte en dur dans les scènes, les scripts ou les Resources.
+
+## 10. Sauvegarde
+
+- `version: int` dans chaque sauvegarde.
+- 3 slots, plus un backup du dernier slot.
+- Migration par version dans `SaveManager`.
+- Pas d'écrasement silencieux d'un fichier corrompu : proposer le backup.
+- R2 seul écrit et lit les fichiers.
+- R3 affiche l'état et les toasts.
+
+## 11. Qualité et conventions
+
+- `src/sim/` ne référence aucun noeud Godot. `SimState` est un `RefCounted`.
+- `GameState` est un wrapper mince, pas le lieu des formules.
+- Signaux au passé, identifiants en anglais, commentaires et docs en français.
+- 4 espaces, pas de tabulations. Constantes en `UPPER_SNAKE_CASE`, privés préfixés `_`.
+- Pas de `print()` en production, `push_warning` ou logger.
+- La simulation tourne à 10 Hz. Le HUD se met à jour sur `resources_changed`, pas à chaque frame.
+- Pas de `_process()` inutile.
+
+## 12. Changement d'interface
+
+- Toute modification de signal, payload ou clé de snapshot passe par une PR sur `docs/INTERFACES.md`, relue par les deux autres.
+- Pas de renommage silencieux.
+- Un nouveau signal doit avoir un émetteur, au moins un consommateur, un payload documenté et un test manuel ou headless.
+- Une interface est terminée quand elle est documentée ici, implémentée par le propriétaire, consommée par les autres et vérifiée dans une PR.
+
+## 13. Tests
+
+- R2 : tests headless de `SimState`, formules, contrats, save. Les cas ECO du pack économique servent de base.
+- R1 : test manuel de la caméra, de la grille, du ghost, des placements et des refus.
+- R3 : test manuel du HUD, des panneaux, des toasts, de l'i18n et des raisons de refus.
+- Test d'intégration : un bâtiment placé par R3 et R1 apparaît dans R2, débite le cash, puis met à jour le HUD et la vue sans appel direct.

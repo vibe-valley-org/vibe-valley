@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SimConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/sim/sim_config.gd" id="1_config"]
+
+[resource]
+script = ExtResource("1_config")
+start_cash = 1800.0
+start_reputation = 60.0
+start_hype = 0.0
+start_slop_meter = 50
+run_seed = 0

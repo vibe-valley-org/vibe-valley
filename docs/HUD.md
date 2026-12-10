@@ -11,6 +11,8 @@ Contrat de données proposé à R2 pour #22 : dictionnaire de nombres finis
 Les champs inconnus ou invalides sont ignorés. Les valeurs sont affichées, jamais recalculées.
 
 Le CSV existant `data/i18n/strings.csv` reste la source unique des textes du HUD.
+Le HUD utilise cinq cartes claires, des accents vifs, des coins arrondis et des icônes SVG originales.
+La police Bricolage Grotesque est embarquée avec sa licence OFL. Les alertes affichent aussi « ! ».
 FR par défaut, EN en fallback. La modification de `project.godot` se limite à ces réglages.
 Les scènes et la caméra de Mattia sont conservées. Relecture R1 requise pour l'intégration.
 

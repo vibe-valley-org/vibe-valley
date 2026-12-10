@@ -1,11 +1,34 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/ui/resource_hud.gd" id="1_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/resource_card.tscn" id="2_card"]
+[ext_resource type="FontFile" path="res://assets/fonts/bricolage_grotesque.ttf" id="3_font"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/hud_cash.svg" id="4_cash"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/hud_compute.svg" id="5_compute"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/hud_hype.svg" id="6_hype"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/hud_reputation.svg" id="7_rep"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/hud_share.svg" id="8_share"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar"]
-bg_color = Color(0.043, 0.063, 0.149, 0.96)
-border_width_bottom = 2
-border_color = Color(0.486, 0.302, 1, 1)
+[sub_resource type="FontVariation" id="Font_bold"]
+base_font = ExtResource("3_font")
+variation_opentype = {"wght": 700.0}
+
+[sub_resource type="Theme" id="Theme_hud"]
+default_font = SubResource("Font_bold")
+default_font_size = 16
+
+[sub_resource type="StyleBoxEmpty" id="Bar_clear"]
+
+[sub_resource type="StyleBoxFlat" id="Hint_pill"]
+bg_color = Color(1, 0.984, 0.937, 0.94)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_left = 14
+corner_radius_bottom_right = 14
+content_margin_left = 14.0
+content_margin_right = 14.0
+content_margin_top = 8.0
+content_margin_bottom = 8.0
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1_hud")
@@ -13,66 +36,68 @@ script = ExtResource("1_hud")
 [node name="TopBar" type="PanelContainer" parent="."]
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 88.0
+offset_left = 20.0
+offset_top = 16.0
+offset_right = -20.0
+offset_bottom = 118.0
 grow_horizontal = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_bar")
+theme = SubResource("Theme_hud")
+theme_override_styles/panel = SubResource("Bar_clear")
+mouse_filter = 2
 
 [node name="Margin" type="MarginContainer" parent="TopBar"]
 layout_mode = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_bottom = 12
+mouse_filter = 2
 
 [node name="Resources" type="HBoxContainer" parent="TopBar/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 16
-alignment = 1
+theme_override_constants/separation = 12
+mouse_filter = 2
 
-[node name="Cash" type="Label" parent="TopBar/Margin/Resources"]
+[node name="Cash" parent="TopBar/Margin/Resources" instance=ExtResource("2_card")]
 layout_mode = 2
-size_flags_horizontal = 3
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 22
-text = "hud_cash"
+icon = ExtResource("4_cash")
 
-[node name="Compute" type="Label" parent="TopBar/Margin/Resources"]
+[node name="Compute" parent="TopBar/Margin/Resources" instance=ExtResource("2_card")]
 layout_mode = 2
-size_flags_horizontal = 3
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 22
-text = "hud_compute"
+accent = Color(0.258824, 0.741176, 0.815686, 1)
+tint = Color(0.74902, 0.937255, 1, 1)
+icon = ExtResource("5_compute")
+value_font_size = 21
 
-[node name="Hype" type="Label" parent="TopBar/Margin/Resources"]
+[node name="Hype" parent="TopBar/Margin/Resources" instance=ExtResource("2_card")]
 layout_mode = 2
-size_flags_horizontal = 3
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 22
-text = "hud_hype"
+accent = Color(0.941176, 0.54902, 0.384314, 1)
+tint = Color(1, 0.847059, 0.733333, 1)
+icon = ExtResource("6_hype")
 
-[node name="Reputation" type="Label" parent="TopBar/Margin/Resources"]
+[node name="Reputation" parent="TopBar/Margin/Resources" instance=ExtResource("2_card")]
 layout_mode = 2
-size_flags_horizontal = 3
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 22
-text = "hud_reputation"
+accent = Color(0.615686, 0.513725, 0.921569, 1)
+tint = Color(0.898039, 0.827451, 1, 1)
+icon = ExtResource("7_rep")
 
-[node name="Slopshare" type="Label" parent="TopBar/Margin/Resources"]
+[node name="Slopshare" parent="TopBar/Margin/Resources" instance=ExtResource("2_card")]
 layout_mode = 2
-size_flags_horizontal = 3
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 22
-text = "hud_slopshare"
+accent = Color(0.301961, 0.733333, 0.545098, 1)
+tint = Color(0.780392, 0.956863, 0.839216, 1)
+icon = ExtResource("8_share")
 
-[node name="Hint" type="Label" parent="."]
+[node name="HintPill" type="PanelContainer" parent="."]
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 24.0
-offset_top = -52.0
-offset_right = 424.0
-offset_bottom = -24.0
+offset_left = 20.0
+offset_top = -54.0
+offset_bottom = -18.0
 grow_vertical = 0
-theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color(0.85, 0.87, 0.9, 0.75)
+theme = SubResource("Theme_hud")
+theme_override_styles/panel = SubResource("Hint_pill")
+mouse_filter = 2
+
+[node name="Hint" type="Label" parent="HintPill"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.145, 0.2, 0.302, 1)
 text = "hud_camera_hint"
+mouse_filter = 2

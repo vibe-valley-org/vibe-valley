@@ -6,6 +6,7 @@ hud_reputation,Réputation,Reputation
 hud_slopshare,Slopshare,Slopshare
 hud_camera_hint,Q / E : tourner la caméra,Q / E rotate the camera
 hud_pending,…,…
+hud_warning_value,! %s,! %s
 hud_cash_value,%s $,$%s
 hud_compute_value,%s UC/min,%s CU/min
 hud_compute_pair,%s / %s UC/min,%s / %s CU/min

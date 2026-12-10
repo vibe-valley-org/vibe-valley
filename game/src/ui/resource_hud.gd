@@ -54,13 +54,11 @@ func _disconnect_source() -> void:
 func _refresh() -> void:
     for index in KEYS.size():
         var key: String = KEYS[index]
-        var label := _row.get_node(NODES[index]) as Label
-        label.text = tr("hud_" + key) + "\n" + _value(key)
-        label.tooltip_text = tr("hud_" + key + "_hint")
+        var card := _row.get_node(NODES[index])
         var alert: bool = key == "cash" and _snapshot.get(key, 0.0) < 0.0
         if key == "compute" and _snapshot.has("compute_demand"):
             alert = _snapshot.get(key, 0.0) < _snapshot["compute_demand"]
-        label.add_theme_color_override("font_color", Color("ff6b6b") if alert else Color("f4f1ea"))
+        card.set_content(tr("hud_" + key), _value(key), tr("hud_" + key + "_hint"), alert)
 
 
 func _value(key: String) -> String:

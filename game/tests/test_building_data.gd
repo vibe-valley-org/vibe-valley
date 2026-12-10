@@ -115,6 +115,9 @@ func _check_library() -> void:
         library_ids[building.id] = true
         _expect(library.get_by_id(building.id) == building, "library: get_by_id %s" % building.id)
 
+    for id: StringName in BUILDINGS:
+        _expect(library.get_by_id(id) != null, "library: id attendu %s" % id)
+
 
 func _expect(condition: bool, label: String) -> void:
     if not condition:

@@ -1,14 +1,25 @@
 # Projet Godot
 
-Ce dossier contiendra le projet Godot 4 de Vibe Valley. Il est volontairement vide pour l'instant : le jour 1 de la roadmap consiste à le créer proprement.
+Projet Godot 4 de Vibe Valley, initialisé le jour 1 de la roadmap.
 
 ## Prérequis
 
-- Godot 4.x, version stable, édition standard (pas .NET).
+- Godot 4.7.2 stable, édition standard (pas .NET). Le projet refuse de s'ouvrir avec une version mineure différente.
 - Git et Git LFS.
 - Windows 10 ou 11.
 
+## Ouvrir et lancer
+
+1. Ouvrir `game/project.godot` dans Godot.
+2. Lancer avec F5, ou en ligne de commande : `godot --path game`.
+
+Commandes en jeu : Q et E tournent la caméra isométrique par paliers de 90°.
+
+Le premier import génère `data/i18n/strings.en.translation`, ignoré par Git. L'éditeur peut afficher une erreur de chargement de ce fichier au tout premier lancement : elle disparaît ensuite.
+
 ## Création du projet
+
+Procédure de la création initiale, gardée pour référence. Sur une autre machine, cloner le dépôt et ouvrir `game/project.godot` suffit.
 
 1. Télécharger Godot 4.x stable depuis le site officiel.
 2. Lancer Godot, puis **New Project**.

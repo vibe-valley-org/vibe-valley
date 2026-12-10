@@ -3,6 +3,7 @@ extends Resource
 ## Constantes du profil A. Aucune valeur de formule n'est écrite dans le code.
 
 @export var id: StringName = &"A"
+@export var economy_version: String = "A-1"
 
 @export var price_base: float = 10.0
 @export var market_size: float = 134200.0

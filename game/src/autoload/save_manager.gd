@@ -9,6 +9,7 @@ const SLOT_COUNT := 3
 const SAVE_DIR := "user://saves"
 const BACKUP_SUFFIX := ".bak"
 const TEMP_SUFFIX := ".tmp"
+const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 
 var base_dir: String = SAVE_DIR
 
@@ -30,11 +31,16 @@ func save(slot: int) -> Dictionary:
 
     var data := {
         "version": SAVE_VERSION,
+        "profile": str(PROFILE.id),
+        "economy_version": PROFILE.economy_version,
         "saved_at": Time.get_datetime_string_from_system(true),
         "state": GameState.get_save_data(),
     }
     var path := _slot_path(slot)
     var temp := path + TEMP_SUFFIX
+
+    if FileAccess.file_exists(temp):
+        DirAccess.remove_absolute(temp)
 
     var file := FileAccess.open(temp, FileAccess.WRITE)
     if file == null:
@@ -74,6 +80,9 @@ func load_slot(slot: int) -> Dictionary:
         if data.is_empty():
             return _load_result(slot, false, &"migration_failed", _backup_info(path))
 
+    if str(data.get("profile", "")) != str(PROFILE.id) or str(data.get("economy_version", "")) != PROFILE.economy_version:
+        return _load_result(slot, false, &"economy_mismatch", _backup_info(path))
+
     if not data.has("state") or typeof(data.state) != TYPE_DICTIONARY:
         return _load_result(slot, false, &"corrupted", _backup_info(path))
     if not GameState.load_save_data(data.state):
@@ -95,6 +104,8 @@ func load_backup(slot: int) -> Dictionary:
         return _load_result(slot, false, &"corrupted")
     if int(data.get("version", 0)) != SAVE_VERSION:
         return _load_result(slot, false, &"migration_failed")
+    if str(data.get("profile", "")) != str(PROFILE.id) or str(data.get("economy_version", "")) != PROFILE.economy_version:
+        return _load_result(slot, false, &"economy_mismatch")
     if not data.has("state") or typeof(data.state) != TYPE_DICTIONARY:
         return _load_result(slot, false, &"corrupted")
     if not GameState.load_save_data(data.state):
@@ -121,6 +132,8 @@ func slot_info(slot: int) -> Dictionary:
         "exists": true,
         "corrupted": false,
         "version": int(data.get("version", 0)),
+        "profile": str(data.get("profile", "")),
+        "economy_version": str(data.get("economy_version", "")),
         "saved_at": str(data.get("saved_at", "")),
         "seed": int(state.get("run_seed", 0)),
         "act": int(state.get("act", 1)),

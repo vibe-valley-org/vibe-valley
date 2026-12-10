@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_profile")
 id = &"A"
+economy_version = "A-1"
 price_base = 10.0
 market_size = 134200.0
 ipo_share = 50.0

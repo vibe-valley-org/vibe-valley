@@ -5,13 +5,14 @@ extends Node
 ## avance 1, 2 ou 4 ticks par période selon la vitesse choisie.
 
 const DEFAULT_CONFIG: SimConfig = preload("res://data/sim_config.tres")
+const ALLOWED_SPEEDS := [0.0, 1.0, 2.0, 4.0]
 
 var _sim := SimState.new()
 var _timer: Timer
 
 
 func _ready() -> void:
-    _sim.reset(DEFAULT_CONFIG.to_dictionary())
+    _sim.apply_config(DEFAULT_CONFIG)
 
     _timer = Timer.new()
     _timer.name = "TickTimer"
@@ -30,24 +31,33 @@ func get_snapshot() -> Dictionary:
 
 
 func set_speed(value: float) -> void:
-    _sim.speed = clampf(value, 0.0, 4.0)
+    if not _is_allowed_speed(value):
+        push_warning("GameState: vitesse invalide %s, ignorée." % value)
+        return
+
+    _sim.speed = value
+    EventBus.resources_changed.emit(_sim.get_snapshot())
 
 
 func set_slop_meter(value: int) -> void:
     _sim.slop_meter = clampi(value, 0, 100)
+    EventBus.resources_changed.emit(_sim.get_snapshot())
 
 
-func request_new_run(seed: int) -> void:
-    var config := DEFAULT_CONFIG.to_dictionary()
-    config["seed"] = seed
-    _sim.reset(config)
-    EventBus.run_started.emit(seed)
+func request_new_run(seed_value: int) -> void:
+    _sim.apply_config(DEFAULT_CONFIG)
+    _sim.run_seed = seed_value
+
+    EventBus.speed_changed.emit(_sim.speed)
+    EventBus.slop_meter_changed.emit(_sim.slop_meter)
+    EventBus.run_started.emit(seed_value)
     EventBus.resources_changed.emit(_sim.get_snapshot())
 
 
 func _on_tick() -> void:
     var ticks := int(_sim.speed)
     if ticks <= 0:
+        EventBus.resources_changed.emit(_sim.get_snapshot())
         return
 
     for i in range(ticks):
@@ -55,3 +65,10 @@ func _on_tick() -> void:
 
     EventBus.tick_advanced.emit(_sim.tick)
     EventBus.resources_changed.emit(_sim.get_snapshot())
+
+
+func _is_allowed_speed(value: float) -> bool:
+    for allowed in ALLOWED_SPEEDS:
+        if is_equal_approx(value, allowed):
+            return true
+    return false

@@ -21,6 +21,9 @@ var speed: float = 1.0
 var run_seed: int = 0
 var act: int = 1
 
+var buildings: Array[BuildingInstance] = []
+var purchase_counts: Dictionary = {}
+
 
 func apply_config(config: SimConfig) -> void:
     tick = 0
@@ -34,11 +37,64 @@ func apply_config(config: SimConfig) -> void:
     speed = 1.0
     run_seed = config.run_seed
     act = 1
+    clear_buildings()
 
 
 func advance_tick() -> void:
     tick += 1
     run_time_s = tick * DT_SECONDS
+
+
+func clear_buildings() -> void:
+    buildings.clear()
+    purchase_counts.clear()
+
+
+func add_building(id: StringName, cell: Vector2i, footprint: Vector2i, level: int = 1) -> BuildingInstance:
+    var building := BuildingInstance.new(id, cell, footprint, level)
+    buildings.append(building)
+    return building
+
+
+func get_buildings() -> Array[BuildingInstance]:
+    return buildings
+
+
+func get_building_at(cell: Vector2i) -> BuildingInstance:
+    for building in buildings:
+        if building.covers(cell):
+            return building
+    return null
+
+
+func is_area_free(cell: Vector2i, footprint: Vector2i) -> bool:
+    for building in buildings:
+        if building.overlaps(cell, footprint):
+            return false
+    return true
+
+
+func has_building(id: StringName) -> bool:
+    for building in buildings:
+        if building.id == id:
+            return true
+    return false
+
+
+func set_building_active(cell: Vector2i, active: bool) -> bool:
+    var building := get_building_at(cell)
+    if building == null:
+        return false
+    building.active = active
+    return true
+
+
+func get_purchase_count(id: StringName) -> int:
+    return int(purchase_counts.get(id, 0))
+
+
+func increment_purchase_count(id: StringName) -> void:
+    purchase_counts[id] = get_purchase_count(id) + 1
 
 
 func to_save_data() -> Dictionary:
@@ -93,6 +149,9 @@ func from_save_data(data: Dictionary) -> bool:
         return false
     if not _is_allowed_speed(saved_speed):
         return false
+
+    # La sauvegarde v1 ne contient pas les bâtiments. La v2 les ajoute (#45).
+    clear_buildings()
 
     tick = saved_tick
     run_time_s = tick * DT_SECONDS

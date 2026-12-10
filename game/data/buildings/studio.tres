@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/sim/building_data.gd" id="1_building"]
+
+[resource]
+script = ExtResource("1_building")
+id = &"studio"
+i18n_key = &"building.studio"
+view_id = &"studio"
+cost = 1800
+base_production = 10.0
+production_kind = &"quality"
+compute_consumption = 3.0
+upkeep_per_min = 40.0
+unlock_act = 2
+max_level = 1
+footprint = Vector2i(2, 2)
+synergy_tags = Array[StringName]([&"studio"])

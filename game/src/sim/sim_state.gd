@@ -41,6 +41,80 @@ func advance_tick() -> void:
     run_time_s = tick * DT_SECONDS
 
 
+func to_save_data() -> Dictionary:
+    return {
+        "tick": tick,
+        "run_time_s": run_time_s,
+        "cash": cash,
+        "compute": compute,
+        "hype": hype,
+        "reputation": reputation,
+        "slopshare": slopshare,
+        "slop_meter": slop_meter,
+        "speed": speed,
+        "run_seed": run_seed,
+        "act": act,
+    }
+
+
+func from_save_data(data: Dictionary) -> bool:
+    for key in [
+        "tick", "run_time_s", "cash", "compute", "hype", "reputation",
+        "slopshare", "slop_meter", "speed", "run_seed", "act",
+    ]:
+        if not data.has(key):
+            return false
+
+    var saved_tick := int(data.tick)
+    var saved_time := float(data.run_time_s)
+    var saved_cash := float(data.cash)
+    var saved_compute := float(data.compute)
+    var saved_hype := float(data.hype)
+    var saved_reputation := float(data.reputation)
+    var saved_slopshare := float(data.slopshare)
+    var saved_meter := int(data.slop_meter)
+    var saved_speed := float(data.speed)
+    var saved_seed := int(data.run_seed)
+    var saved_act := int(data.act)
+
+    if saved_tick < 0 or saved_time < 0.0:
+        return false
+    if saved_compute < 0.0:
+        return false
+    if saved_hype < 0.0 or saved_hype > 100.0:
+        return false
+    if saved_reputation < 0.0 or saved_reputation > 100.0:
+        return false
+    if saved_slopshare < 0.0 or saved_slopshare > 100.0:
+        return false
+    if saved_meter < 0 or saved_meter > 100:
+        return false
+    if saved_act < 1 or saved_act > 3:
+        return false
+    if not _is_allowed_speed(saved_speed):
+        return false
+
+    tick = saved_tick
+    run_time_s = tick * DT_SECONDS
+    cash = saved_cash
+    compute = saved_compute
+    hype = saved_hype
+    reputation = saved_reputation
+    slopshare = saved_slopshare
+    slop_meter = saved_meter
+    speed = saved_speed
+    run_seed = saved_seed
+    act = saved_act
+    return true
+
+
+func _is_allowed_speed(value: float) -> bool:
+    for allowed in [0.0, 1.0, 2.0, 4.0]:
+        if is_equal_approx(value, allowed):
+            return true
+    return false
+
+
 func get_snapshot() -> Dictionary:
     return {
         "tick": tick,

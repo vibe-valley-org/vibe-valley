@@ -30,6 +30,7 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 | D-024 | 2026-12-09 | Protections de branche actives sur les deux dépôts | PR obligatoire, 1 review, pas de force-push | Validé |
 | D-025 | 2026-12-10 | Lucas R2, Mattia R1, Vitoff R3. Démo le 8 janvier 2027. La caméra libre 3D est écartée. | Un propriétaire par chantier, une date commune, et la caméra libre coûte trop cher en assets et en performance. | Validé |
 | D-026 | 2026-12-10 | Adoption du profil A pour l'économie v1.0. Contrats inclus, sans stock ni crédit. Slopshare cumulé livré, marché fixe par run, unités par minute, plafonds d'actes 12/24/40, niveaux 2/4/5. | Le profil A est le plus simple et le plus proche du GDD, compatible avec la démo en quatre semaines. | Validé |
+| D-027 | 2026-12-10 | Rotation de la caméra sur A et E, déplacement sur ZQSD, flèches et clic droit glissé | Sur AZERTY, le Q de ZQSD occupe la touche que le GDD réservait à la rotation, donc la rotation passe sur A | Validé |
 
 ## Modèle
 

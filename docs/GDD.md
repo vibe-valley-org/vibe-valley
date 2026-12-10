@@ -364,7 +364,7 @@ En fin de run, le jeu génère une image PNG avec :
 ### 14.1 Caméra
 
 - Isométrique, inclinaison de 35°.
-- Rotation par paliers de 90° avec Q et E.
+- Rotation par paliers de 90° avec A et E.
 - Zoom sur 3 niveaux avec la molette.
 - Déplacement avec ZQSD ou les flèches, ou en glissant avec le clic droit.
 - Pas de rotation libre, pas de caméra première personne.

@@ -163,11 +163,24 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 - `view_id: StringName`
 - `cost: int`
 - `base_production: float`
+- `production_kind: String`, une valeur de `none`, `slop`, `compute`, `hub`, `quality`, `reputation`, `synergy`
 - `compute_consumption: float`
-- `salary_per_min: float`
+- `upkeep_per_min: float`
 - `unlock_act: int`
-- `max_level: int`
+- `unlock_revenue: float`
+- `unlock_reputation: float`
+- `max_level: int`, plafond absolu. Le plafond par acte (2, 4, 5) est appliqué par la progression.
+- `footprint: Vector2i`
 - `synergy_tags: Array[StringName]`
+- `synergy_target: StringName`
+- `synergy_bonus: float`
+- `synergy_max_count: int`
+- `is_unique: bool`
+
+`BuildingLibrary` :
+
+- `buildings: Array[BuildingData]`, liste ordonnée pour le panneau de construction et les vues.
+- `get_by_id(id: StringName) -> BuildingData`.
 
 `ContractData` :
 
@@ -181,7 +194,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 
 ## 9. i18n
 
-- Fichier : `game/translations/translations.csv`, colonnes `key,fr,en`.
+- Fichier : `game/data/translations.csv`, colonnes `key,fr,en`.
 - FR par défaut, EN en fallback.
 - Domaines : `ui.*`, `building.*`, `contract.*`, `event.*`, `tutorial.*`.
 - Les raisons de refus sont des clés : `ui.reason.occupied`, `ui.reason.out_of_bounds`, `ui.reason.not_enough_cash`, `ui.reason.act_locked`, `ui.reason.max_level`.

@@ -9,6 +9,7 @@ const ALLOWED_SPEEDS := [0.0, 1.0, 2.0, 4.0]
 
 var _sim := SimState.new()
 var _timer: Timer
+var _was_paused := false
 
 
 func _ready() -> void:
@@ -36,6 +37,7 @@ func set_speed(value: float) -> void:
         return
 
     _sim.speed = value
+    _was_paused = is_zero_approx(value)
     EventBus.resources_changed.emit(_sim.get_snapshot())
 
 
@@ -47,6 +49,7 @@ func set_slop_meter(value: int) -> void:
 func request_new_run(seed_value: int) -> void:
     _sim.apply_config(DEFAULT_CONFIG)
     _sim.run_seed = seed_value
+    _was_paused = false
 
     EventBus.speed_changed.emit(_sim.speed)
     EventBus.slop_meter_changed.emit(_sim.slop_meter)
@@ -57,9 +60,12 @@ func request_new_run(seed_value: int) -> void:
 func _on_tick() -> void:
     var ticks := int(_sim.speed)
     if ticks <= 0:
-        EventBus.resources_changed.emit(_sim.get_snapshot())
+        if not _was_paused:
+            _was_paused = true
+            EventBus.resources_changed.emit(_sim.get_snapshot())
         return
 
+    _was_paused = false
     for i in range(ticks):
         _sim.advance_tick()
 

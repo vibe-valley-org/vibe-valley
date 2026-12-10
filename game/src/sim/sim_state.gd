@@ -18,27 +18,27 @@ var slopshare: float = 0.0
 
 var slop_meter: int = 50
 var speed: float = 1.0
-var seed: int = 0
+var run_seed: int = 0
 var act: int = 1
 
 
-func reset(config: Dictionary = {}) -> void:
+func apply_config(config: SimConfig) -> void:
     tick = 0
     run_time_s = 0.0
-    cash = float(config.get("start_cash", 0.0))
+    cash = config.start_cash
     compute = 0.0
-    hype = float(config.get("start_hype", 0.0))
-    reputation = float(config.get("start_reputation", 0.0))
+    hype = config.start_hype
+    reputation = config.start_reputation
     slopshare = 0.0
-    slop_meter = int(config.get("start_slop_meter", 50))
+    slop_meter = config.start_slop_meter
     speed = 1.0
-    seed = int(config.get("seed", 0))
+    run_seed = config.run_seed
     act = 1
 
 
 func advance_tick() -> void:
     tick += 1
-    run_time_s += DT_SECONDS
+    run_time_s = tick * DT_SECONDS
 
 
 func get_snapshot() -> Dictionary:
@@ -58,6 +58,6 @@ func get_snapshot() -> Dictionary:
         "sold_per_min": 0.0,
         "slop_meter": slop_meter,
         "speed": speed,
-        "seed": seed,
+        "seed": run_seed,
         "run_time_s": run_time_s,
     }

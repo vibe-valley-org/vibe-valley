@@ -8,4 +8,4 @@ start_cash = 1800.0
 start_reputation = 60.0
 start_hype = 0.0
 start_slop_meter = 50
-seed = 0
+run_seed = 0

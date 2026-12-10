@@ -67,6 +67,8 @@ func _value(key: String) -> String:
     var amount := _number(_snapshot[key], 2 if key == "cash" else 1)
     match key:
         "cash":
+            if _snapshot[key] < 0 and not TranslationServer.get_locale().begins_with("fr"):
+                return "-" + (tr("ui.hud.cash_value") % _number(absf(_snapshot[key]), 2))
             return tr("ui.hud.cash_value") % amount
         "compute":
             if _snapshot.has("compute_consumed_per_min"):

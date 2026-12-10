@@ -32,6 +32,7 @@ func _run() -> void:
         quit(1)
         return
     var row := hud.get_node("TopBar/Margin/Resources")
+    _check(hud.get_node("TopBar").size.y == 64, "HUD height must be 64 px")
     _check(row.get_child_count() == 5, "Five resource labels required")
     _check(_label(row, 0).text.contains("…"), "No invented balance before snapshot")
     hud.bind_resources(bus)
@@ -45,12 +46,12 @@ func _run() -> void:
     _check(_label(row, 4).text.contains("0,4 %"), "French percentage")
     bus.resources_changed.emit({"cash": -25.5, "compute": 2})
     _check(_label(row, 0).text.contains("-25,50"), "Negative cash preserved")
-    _check(_label(row, 1).get_theme_color("font_color") == Color("a92d3b"), "Compute shortage warning")
+    _check(_label(row, 1).get_theme_color("font_color") == Color("ff5c5c"), "Compute shortage warning")
     bus.resources_changed.emit({"cash": NAN, "hype": "invalid"})
     _check(_label(row, 0).text.contains("-25,50"), "Non-finite snapshot rejected")
     TranslationServer.set_locale("en")
     await process_frame
-    _check(_label(row, 0).text.contains("$-25.50"), "English update after locale switch")
+    _check(_label(row, 0).text.contains("-$25.50"), "English update after locale switch")
     bus.resources_changed.emit({"cash": 1234567890123.0, "compute": 1234567890123.0})
     await process_frame
     await process_frame

@@ -2,21 +2,33 @@
 
 [ext_resource type="Script" path="res://src/ui/resource_card.gd" id="1_card"]
 
+[ext_resource type="FontFile" path="res://assets/fonts/jetbrainsmono.ttf" id="2_mono"]
+[ext_resource type="FontFile" path="res://assets/fonts/inter.ttf" id="3_inter"]
+
+[sub_resource type="FontVariation" id="Mono_600"]
+base_font = ExtResource("2_mono")
+variation_opentype = {"wght": 600.0}
+
+[sub_resource type="FontVariation" id="Inter_600"]
+base_font = ExtResource("3_inter")
+variation_opentype = {"wght": 600.0}
+spacing_glyph = 1
+
 [node name="ResourceCard" type="PanelContainer"]
 size_flags_horizontal = 3
 script = ExtResource("1_card")
 
 [node name="Padding" type="MarginContainer" parent="."]
 layout_mode = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_bottom = 12
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_bottom = 4
 mouse_filter = 2
 
 [node name="Stack" type="VBoxContainer" parent="Padding"]
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 0
 mouse_filter = 2
 
 [node name="Heading" type="HBoxContainer" parent="Padding/Stack"]
@@ -25,7 +37,7 @@ theme_override_constants/separation = 8
 mouse_filter = 2
 
 [node name="Icon" type="TextureRect" parent="Padding/Stack/Heading"]
-custom_minimum_size = Vector2(28, 28)
+custom_minimum_size = Vector2(16, 16)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
@@ -33,13 +45,15 @@ mouse_filter = 2
 
 [node name="Title" type="Label" parent="Padding/Stack/Heading"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.145, 0.2, 0.302, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_fonts/font = SubResource("Inter_600")
+theme_override_colors/font_color = Color(0.956863, 0.945098, 0.917647, 1)
+theme_override_font_sizes/font_size = 12
 mouse_filter = 2
 
 [node name="Value" type="Label" parent="Padding/Stack"]
 layout_mode = 2
 clip_text = true
-theme_override_colors/font_color = Color(0.145, 0.2, 0.302, 1)
-theme_override_font_sizes/font_size = 26
+theme_override_fonts/font = SubResource("Mono_600")
+theme_override_colors/font_color = Color(0.956863, 0.945098, 0.917647, 1)
+theme_override_font_sizes/font_size = 24
 mouse_filter = 2

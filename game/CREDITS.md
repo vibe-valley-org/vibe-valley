@@ -9,7 +9,7 @@ Chaque asset tiers utilisé dans le jeu doit être listé ici. Un asset sans lig
 
 ## Règles
 
-- Licence acceptée : CC0, OFL, CC-BY avec attribution.
+- Licence acceptée : CC0, OFL, CC-BY avec attribution, ISC pour Lucide (charte UI).
 - Licence refusée : inconnue, non commerciale, pas de dérivés.
 - Indiquer les modifications (recolor, scale, fusion).
-- Conserver une copie de la licence dans `assets/licenses/`.
+- Conserver une copie de la licence avec les polices dans `assets/fonts/` pour OFL, avec les ic�nes pour ISC.

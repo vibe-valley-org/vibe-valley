@@ -19,3 +19,5 @@ Les scènes et la caméra de Mattia sont conservées. Relecture R1 requise pour 
 Tests, depuis la racine : importer avec `godot --headless --editor --path game --quit`,
 puis `godot --headless --path game --script res://src/ui/tests/hud_smoke.gd`.
 Le test utilise un bus factice ; le branchement sur la simulation réelle dépend de #8.
+
+Simulation : issue #8, impl�mentation dans la PR #32. Review du propri�taire R1 requise avant fusion pour project.godot et CREDITS.md.

@@ -70,6 +70,12 @@ Tous les signaux sont définis dans `EventBus`. Les identifiants sont en anglais
 | `slop_meter_changed` | `value: int` | R3 | R2 | slider 0 à 100 |
 | `camera_orientation_changed` | `quarter_turns: int` | R1 | R3 | rotation Q ou E |
 
+Notes :
+
+- `resources_changed` est émis à chaque tick ou changement réel. En pause, il est émis une fois au passage en pause, puis seulement sur changement.
+- `speed_changed` et `slop_meter_changed` sont émis par R3. Exception : au reset d'une run, R2 les réémet pour resynchroniser R3.
+- `run_started` permet aussi à R3 de relire `snapshot.speed` et `snapshot.slop_meter`.
+
 ## 4. Snapshot des ressources
 
 `GameState.get_snapshot()` et `resources_changed(snapshot)` renvoient un `Dictionary` en lecture seule. Les clés sont stables.
@@ -174,13 +180,34 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 - `synergy_tags: Array[StringName]`
 - `synergy_target: StringName`
 - `synergy_bonus: float`
-- `synergy_max_count: int`
+- `synergy_max_count: int`, nombre maximum de voisins qu'un donneur peut affecter. Le plafond par receveur et par type de source (deux maximum) est appliqué par la simulation.
 - `is_unique: bool`
 
 `BuildingLibrary` :
 
 - `buildings: Array[BuildingData]`, liste ordonnée pour le panneau de construction et les vues.
 - `get_by_id(id: StringName) -> BuildingData`.
+
+`EconomyProfile` :
+
+- `id: StringName`
+- `price_base`, `market_size`, `ipo_share`, `ipo_min_reputation`
+- `demand_by_act: Array[float]`
+- `quality_base`, `quality_slope`, `studio_quality_bonus`, `studio_quality_cap`
+- `volume_intercept`, `volume_slope`
+- `price_quality_intercept`, `price_quality_divisor`
+- `demand_hype_slope`, `demand_reputation_intercept`, `demand_reputation_divisor`
+- `hype_half_life_seconds`, `hype_per_unit`
+- `reputation_quality_center`, `reputation_quality_divisor`
+- `production_growth`, `upkeep_growth`, `upgrade_cost_growth`
+- `building_caps: Array[int]`, `max_levels: Array[int]`
+- `act2_revenue`, `act3_revenue`, `act3_min_reputation`
+- `inflation`, `fail_negative_cash_seconds`, `fail_zero_reputation_seconds`
+
+`Economy` :
+
+- `Economy.new(profile: EconomyProfile, library: BuildingLibrary)`.
+- Fonctions pures : compute, qualité, prix, demande, ventes, déchets, hype, réputation, slopshare, coûts et synergie. Aucun noeud Godot.
 
 `ContractData` :
 
@@ -228,7 +255,8 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 
 ## 13. Tests
 
-- R2 : tests headless de `SimState`, formules, contrats, save. Les cas ECO du pack économique servent de base.
+- R2 : tests headless `test_building_data`, `test_sim_state`, `test_game_state` et `test_economy`. Les cas ECO du pack économique servent de base.
+- R2 : overlay de debug `F3`, échantillon 3 bureaux, 1 rack, 1 hub et 1 studio, avec les taux et les multiplicateurs.
 - R1 : test manuel de la caméra, de la grille, du ghost, des placements et des refus.
 - R3 : test manuel du HUD, des panneaux, des toasts, de l'i18n et des raisons de refus.
 - Test d'intégration : un bâtiment placé par R3 et R1 apparaît dans R2, débite le cash, puis met à jour le HUD et la vue sans appel direct.

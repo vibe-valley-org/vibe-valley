@@ -1,0 +1,195 @@
+extends Node
+## Sauvegarde versionnée, trois slots et backup.
+##
+## R2 seul écrit et lit les fichiers. Une sauvegarde corrompue n'est jamais
+## écrasée silencieusement : le backup reste disponible.
+
+const SAVE_VERSION := 1
+const SLOT_COUNT := 3
+const SAVE_DIR := "user://saves"
+const BACKUP_SUFFIX := ".bak"
+const TEMP_SUFFIX := ".tmp"
+
+var base_dir: String = SAVE_DIR
+
+
+func _ready() -> void:
+    EventBus.save_requested.connect(_on_save_requested)
+    EventBus.load_requested.connect(_on_load_requested)
+
+
+func has_save(slot: int) -> bool:
+    return _valid_slot(slot) and FileAccess.file_exists(_slot_path(slot))
+
+
+func save(slot: int) -> Dictionary:
+    if not _valid_slot(slot):
+        return _save_result(slot, false, &"invalid_slot")
+    if not _ensure_dir():
+        return _save_result(slot, false, &"io_error")
+
+    var data := {
+        "version": SAVE_VERSION,
+        "saved_at": Time.get_datetime_string_from_system(true),
+        "state": GameState.get_save_data(),
+    }
+    var path := _slot_path(slot)
+    var temp := path + TEMP_SUFFIX
+
+    var file := FileAccess.open(temp, FileAccess.WRITE)
+    if file == null:
+        return _save_result(slot, false, &"io_error")
+    file.store_string(JSON.stringify(data))
+    file.close()
+
+    if FileAccess.file_exists(path):
+        if DirAccess.copy_absolute(path, path + BACKUP_SUFFIX) != OK:
+            return _save_result(slot, false, &"io_error")
+        if DirAccess.remove_absolute(path) != OK:
+            return _save_result(slot, false, &"io_error")
+
+    if DirAccess.rename_absolute(temp, path) != OK:
+        return _save_result(slot, false, &"io_error")
+
+    return _save_result(slot, true)
+
+
+func load_slot(slot: int) -> Dictionary:
+    if not _valid_slot(slot):
+        return _load_result(slot, false, &"invalid_slot")
+
+    var path := _slot_path(slot)
+    if not FileAccess.file_exists(path):
+        return _load_result(slot, false, &"no_save")
+
+    var data := _read_save(path)
+    if data.is_empty():
+        return _load_result(slot, false, &"corrupted", _backup_info(path))
+
+    var version := int(data.get("version", 0))
+    if version > SAVE_VERSION:
+        return _load_result(slot, false, &"version_too_recent")
+    if version < SAVE_VERSION:
+        data = _migrate(data)
+        if data.is_empty():
+            return _load_result(slot, false, &"migration_failed", _backup_info(path))
+
+    if not data.has("state") or typeof(data.state) != TYPE_DICTIONARY:
+        return _load_result(slot, false, &"corrupted", _backup_info(path))
+    if not GameState.load_save_data(data.state):
+        return _load_result(slot, false, &"corrupted", _backup_info(path))
+
+    return _load_result(slot, true)
+
+
+func load_backup(slot: int) -> Dictionary:
+    if not _valid_slot(slot):
+        return _load_result(slot, false, &"invalid_slot")
+
+    var backup := _slot_path(slot) + BACKUP_SUFFIX
+    if not FileAccess.file_exists(backup):
+        return _load_result(slot, false, &"no_backup")
+
+    var data := _read_save(backup)
+    if data.is_empty():
+        return _load_result(slot, false, &"corrupted")
+    if int(data.get("version", 0)) != SAVE_VERSION:
+        return _load_result(slot, false, &"migration_failed")
+    if not data.has("state") or typeof(data.state) != TYPE_DICTIONARY:
+        return _load_result(slot, false, &"corrupted")
+    if not GameState.load_save_data(data.state):
+        return _load_result(slot, false, &"corrupted")
+
+    return _load_result(slot, true, &"", { "backup": true })
+
+
+func slot_info(slot: int) -> Dictionary:
+    if not _valid_slot(slot):
+        return { "exists": false, "error": &"invalid_slot" }
+
+    var path := _slot_path(slot)
+    if not FileAccess.file_exists(path):
+        return { "exists": false }
+
+    var data := _read_save(path)
+    if data.is_empty():
+        return { "exists": true, "corrupted": true }
+
+    var state_value = data.get("state", {})
+    var state: Dictionary = state_value if typeof(state_value) == TYPE_DICTIONARY else {}
+    return {
+        "exists": true,
+        "corrupted": false,
+        "version": int(data.get("version", 0)),
+        "saved_at": str(data.get("saved_at", "")),
+        "seed": int(state.get("run_seed", 0)),
+        "act": int(state.get("act", 1)),
+        "cash": float(state.get("cash", 0.0)),
+        "slopshare": float(state.get("slopshare", 0.0)),
+    }
+
+
+func _on_save_requested(slot: int) -> void:
+    save(slot)
+
+
+func _on_load_requested(slot: int) -> void:
+    load_slot(slot)
+
+
+func _save_result(slot: int, ok: bool, reason: StringName = &"", extra: Dictionary = {}) -> Dictionary:
+    var result := { "ok": ok, "slot": slot }
+    if reason != &"":
+        result["reason"] = reason
+    result.merge(extra, true)
+    EventBus.game_saved.emit(slot, ok)
+    return result
+
+
+func _load_result(slot: int, ok: bool, reason: StringName = &"", extra: Dictionary = {}) -> Dictionary:
+    var result := { "ok": ok, "slot": slot }
+    if reason != &"":
+        result["reason"] = reason
+    result.merge(extra, true)
+    EventBus.game_loaded.emit(slot, ok)
+    return result
+
+
+func _read_save(path: String) -> Dictionary:
+    var file := FileAccess.open(path, FileAccess.READ)
+    if file == null:
+        return {}
+    var text := file.get_as_text()
+    file.close()
+
+    var json := JSON.new()
+    if json.parse(text) != OK:
+        return {}
+    if typeof(json.data) != TYPE_DICTIONARY:
+        return {}
+    return json.data
+
+
+func _migrate(data: Dictionary) -> Dictionary:
+    # Stub v1 : aucune migration définie avant la version 1.
+    if int(data.get("version", 0)) == SAVE_VERSION:
+        return data
+    return {}
+
+
+func _backup_info(path: String) -> Dictionary:
+    return { "backup_available": FileAccess.file_exists(path + BACKUP_SUFFIX) }
+
+
+func _ensure_dir() -> bool:
+    if DirAccess.dir_exists_absolute(base_dir):
+        return true
+    return DirAccess.make_dir_recursive_absolute(base_dir) == OK
+
+
+func _valid_slot(slot: int) -> bool:
+    return slot >= 1 and slot <= SLOT_COUNT
+
+
+func _slot_path(slot: int) -> String:
+    return base_dir.path_join("slot_%d.json" % slot)

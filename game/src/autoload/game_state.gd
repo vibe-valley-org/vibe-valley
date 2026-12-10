@@ -5,11 +5,14 @@ extends Node
 ## avance 1, 2 ou 4 ticks par période selon la vitesse choisie.
 
 const DEFAULT_CONFIG: SimConfig = preload("res://data/sim_config.tres")
+const BUILDINGS: BuildingLibrary = preload("res://data/buildings/building_library.tres")
+const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 const ALLOWED_SPEEDS := [0.0, 1.0, 2.0, 4.0]
 
 var _sim := SimState.new()
 var _timer: Timer
 var _was_paused := false
+var _economy := Economy.new(PROFILE, BUILDINGS)
 
 
 func _ready() -> void:
@@ -25,10 +28,16 @@ func _ready() -> void:
     EventBus.speed_changed.connect(set_speed)
     EventBus.slop_meter_changed.connect(set_slop_meter)
     EventBus.new_run_requested.connect(request_new_run)
+    EventBus.placement_confirmed.connect(_on_placement_confirmed)
+    EventBus.building_upgrade_requested.connect(_on_building_upgrade_requested)
 
 
 func get_snapshot() -> Dictionary:
     return _sim.get_snapshot()
+
+
+func get_buildings() -> Array[BuildingInstance]:
+    return _sim.get_buildings()
 
 
 func get_save_data() -> Dictionary:
@@ -62,6 +71,13 @@ func set_slop_meter(value: int) -> void:
     EventBus.resources_changed.emit(_sim.get_snapshot())
 
 
+func set_building_active(cell: Vector2i, active: bool) -> bool:
+    if not _sim.set_building_active(cell, active):
+        return false
+    EventBus.resources_changed.emit(_sim.get_snapshot())
+    return true
+
+
 func request_new_run(seed_value: int) -> void:
     _sim.apply_config(DEFAULT_CONFIG)
     _sim.run_seed = seed_value
@@ -70,6 +86,77 @@ func request_new_run(seed_value: int) -> void:
     EventBus.speed_changed.emit(_sim.speed)
     EventBus.slop_meter_changed.emit(_sim.slop_meter)
     EventBus.run_started.emit(seed_value)
+    EventBus.resources_changed.emit(_sim.get_snapshot())
+
+
+func _on_placement_confirmed(building_id: StringName, cell: Vector2i) -> void:
+    var data := BUILDINGS.get_by_id(building_id)
+    if data == null:
+        EventBus.placement_rejected.emit(&"locked")
+        return
+
+    var footprint := data.footprint
+    if (
+        cell.x < 0
+        or cell.y < 0
+        or cell.x + footprint.x > PROFILE.map_size.x
+        or cell.y + footprint.y > PROFILE.map_size.y
+    ):
+        EventBus.placement_rejected.emit(&"out_of_bounds")
+        return
+    if not _sim.is_area_free(cell, footprint):
+        EventBus.placement_rejected.emit(&"occupied")
+        return
+    if _sim.act < data.unlock_act:
+        EventBus.placement_rejected.emit(&"act_locked")
+        return
+    if _sim.get_buildings().size() >= PROFILE.building_caps[_sim.act - 1]:
+        EventBus.placement_rejected.emit(&"locked")
+        return
+    if data.is_unique and _sim.has_building(data.id):
+        EventBus.placement_rejected.emit(&"locked")
+        return
+    if data.unlock_reputation > 0.0 and _sim.reputation < data.unlock_reputation:
+        EventBus.placement_rejected.emit(&"locked")
+        return
+
+    # La condition de revenu du campus (G >= 80 000) arrive avec #42.
+    var cost := _economy.purchase_cost(data, _sim.get_purchase_count(data.id))
+    if _sim.cash < float(cost):
+        EventBus.placement_rejected.emit(&"not_enough_cash")
+        return
+
+    _sim.cash -= float(cost)
+    _sim.add_building(data.id, cell, footprint)
+    _sim.increment_purchase_count(data.id)
+    EventBus.building_placed.emit(data.id, cell, 1)
+    EventBus.resources_changed.emit(_sim.get_snapshot())
+
+
+func _on_building_upgrade_requested(building_id: StringName, cell: Vector2i) -> void:
+    var building := _sim.get_building_at(cell)
+    if building == null or building.id != building_id:
+        EventBus.upgrade_rejected.emit(&"locked")
+        return
+
+    var data := BUILDINGS.get_by_id(building_id)
+    if data == null:
+        EventBus.upgrade_rejected.emit(&"locked")
+        return
+
+    var max_level := mini(data.max_level, PROFILE.max_levels[_sim.act - 1])
+    if building.level >= max_level:
+        EventBus.upgrade_rejected.emit(&"max_level")
+        return
+
+    var cost := _economy.upgrade_cost(data, building.level)
+    if _sim.cash < float(cost):
+        EventBus.upgrade_rejected.emit(&"not_enough_cash")
+        return
+
+    _sim.cash -= float(cost)
+    building.level += 1
+    EventBus.building_upgraded.emit(building.id, building.cell, building.level)
     EventBus.resources_changed.emit(_sim.get_snapshot())
 
 

@@ -4,7 +4,7 @@ ui.hud.compute,Compute,Compute
 ui.hud.hype,Hype,Hype
 ui.hud.reputation,Réputation,Reputation
 ui.hud.slopshare,Slopshare,Slopshare
-ui.hud.camera_hint,Q / E : tourner la caméra,Q / E rotate the camera
+ui.hud.camera_hint,A / E : tourner la caméra,A / E rotate the camera
 ui.hud.pending,…,…
 ui.hud.warning_value,! %s,! %s
 ui.hud.cash_value,%s $,$%s

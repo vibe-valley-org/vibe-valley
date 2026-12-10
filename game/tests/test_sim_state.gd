@@ -7,20 +7,21 @@ var _failures := 0
 
 
 func _initialize() -> void:
+    var config := SimConfig.new()
+    config.start_cash = 1800.0
+    config.start_reputation = 60.0
+    config.start_hype = 0.0
+    config.start_slop_meter = 50
+    config.run_seed = 42
+
     var sim := SimState.new()
-    sim.reset({
-        "start_cash": 1800.0,
-        "start_reputation": 60.0,
-        "start_hype": 0.0,
-        "start_slop_meter": 50,
-        "seed": 42,
-    })
+    sim.apply_config(config)
 
     _expect(sim.tick == 0, "tick initial")
     _expect(is_equal_approx(sim.cash, 1800.0), "cash initial")
     _expect(is_equal_approx(sim.reputation, 60.0), "réputation initiale")
     _expect(sim.slop_meter == 50, "slop meter initial")
-    _expect(sim.seed == 42, "seed initial")
+    _expect(sim.run_seed == 42, "seed initial")
 
     for i in range(TICKS):
         sim.advance_tick()
@@ -34,6 +35,7 @@ func _initialize() -> void:
     _expect(is_equal_approx(sim.slopshare, 0.0), "slopshare stable")
 
     var snapshot := sim.get_snapshot()
+    _expect(snapshot.seed == 42, "snapshot.seed")
     for key in [
         "tick", "act", "cash", "compute", "hype", "reputation", "slopshare",
         "cash_per_min", "compute_per_min", "compute_consumed_per_min",

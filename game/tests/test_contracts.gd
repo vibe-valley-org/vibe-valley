@@ -17,6 +17,8 @@ func _initialize() -> void:
     _test_quality_gate()
     _test_deadline_success()
     _test_stale_offer()
+    _test_locked_becomes_available()
+    _test_locked_stays_locked()
     _test_abandon()
     _test_refresh_keeps_active()
     _test_reference_rate()
@@ -136,6 +138,27 @@ func _test_stale_offer() -> void:
     var result := _manager.accept(index, 2, 40.0, 0.0)
     _expect(not result.ok, "marque refusée si la réputation a chuté")
     _expect(result.reason == &"not_enough_reputation", "raison réputation insuffisante")
+
+
+func _test_locked_becomes_available() -> void:
+    _manager.reset()
+    var index := _find_offer(&"meme")
+    _expect(index >= 0, "offre meme présente")
+    _expect(_manager.offers[index].locked, "meme verrouillé au refresh")
+
+    var result := _manager.accept(index, 1, 60.0, 40.0)
+    _expect(result.ok, "meme accepté si la hype atteint 40")
+    _expect(result.contract_id == &"meme", "contrat meme actif")
+
+
+func _test_locked_stays_locked() -> void:
+    _manager.reset()
+    var index := _find_offer(&"meme")
+    _expect(index >= 0, "offre meme présente pour refus")
+
+    var result := _manager.accept(index, 1, 60.0, 39.0)
+    _expect(not result.ok, "meme refusé sous H 40")
+    _expect(result.reason == &"not_enough_hype", "raison hype insuffisante")
 
 
 func _test_abandon() -> void:

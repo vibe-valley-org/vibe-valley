@@ -48,10 +48,8 @@ func save(slot: int) -> Dictionary:
     file.store_string(JSON.stringify(data))
     file.close()
 
-    if FileAccess.file_exists(path):
+    if FileAccess.file_exists(path) and _is_valid_save_file(path):
         if DirAccess.copy_absolute(path, path + BACKUP_SUFFIX) != OK:
-            return _save_result(slot, false, &"io_error")
-        if DirAccess.remove_absolute(path) != OK:
             return _save_result(slot, false, &"io_error")
 
     if DirAccess.rename_absolute(temp, path) != OK:
@@ -66,7 +64,7 @@ func load_slot(slot: int) -> Dictionary:
 
     var path := _slot_path(slot)
     if not FileAccess.file_exists(path):
-        return _load_result(slot, false, &"no_save")
+        return _load_result(slot, false, &"no_save", _backup_info(path))
 
     var data := _read_save(path)
     if data.is_empty():
@@ -120,17 +118,18 @@ func slot_info(slot: int) -> Dictionary:
 
     var path := _slot_path(slot)
     if not FileAccess.file_exists(path):
-        return { "exists": false }
+        return { "exists": false, "backup_available": FileAccess.file_exists(path + BACKUP_SUFFIX) }
 
     var data := _read_save(path)
     if data.is_empty():
-        return { "exists": true, "corrupted": true }
+        return { "exists": true, "corrupted": true, "backup_available": FileAccess.file_exists(path + BACKUP_SUFFIX) }
 
     var state_value = data.get("state", {})
     var state: Dictionary = state_value if typeof(state_value) == TYPE_DICTIONARY else {}
     return {
         "exists": true,
         "corrupted": false,
+        "backup_available": FileAccess.file_exists(path + BACKUP_SUFFIX),
         "version": int(data.get("version", 0)),
         "profile": str(data.get("profile", "")),
         "economy_version": str(data.get("economy_version", "")),
@@ -166,6 +165,21 @@ func _load_result(slot: int, ok: bool, reason: StringName = &"", extra: Dictiona
     result.merge(extra, true)
     EventBus.game_loaded.emit(slot, ok)
     return result
+
+
+func _is_valid_save_file(path: String) -> bool:
+    var data := _read_save(path)
+    if data.is_empty():
+        return false
+    if int(data.get("version", 0)) != SAVE_VERSION:
+        return false
+    if str(data.get("profile", "")) != str(PROFILE.id) or str(data.get("economy_version", "")) != PROFILE.economy_version:
+        return false
+    if not data.has("state") or typeof(data.state) != TYPE_DICTIONARY:
+        return false
+
+    var probe := SimState.new()
+    return probe.from_save_data(data.state)
 
 
 func _read_save(path: String) -> Dictionary:

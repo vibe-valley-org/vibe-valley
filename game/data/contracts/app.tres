@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ContractData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/sim/contract_data.gd" id="1_contract"]
+
+[resource]
+script = ExtResource("1_contract")
+id = &"app"
+i18n_key = &"contract.app"
+slot = 0
+act_min = 1
+duration_s = 120.0
+fraction = 0.6
+min_quality = 0.0
+min_reputation = 0.0
+max_reputation = 101.0
+min_hype = 0.0
+bonus_rate = 0.15
+hype_reward = 5.0
+reputation_success = 1.0
+reputation_failure = 3.0

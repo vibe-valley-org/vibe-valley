@@ -15,7 +15,7 @@ Projet Godot 4 de Vibe Valley, initialisé le jour 1 de la roadmap.
 
 Commandes en jeu : Q et E tournent la caméra isométrique par paliers de 90°.
 
-Le premier import génère `data/i18n/strings.en.translation`, ignoré par Git. L'éditeur peut afficher une erreur de chargement de ce fichier au tout premier lancement : elle disparaît ensuite.
+Le premier import génère `data/translations.fr.translation` et `data/translations.en.translation` depuis `data/translations.csv`. Ces deux fichiers sont ignorés par Git. L'éditeur peut afficher une erreur de chargement au tout premier lancement : elle disparaît ensuite.
 
 ## Création du projet
 

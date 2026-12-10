@@ -229,12 +229,15 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 
 ## 10. Sauvegarde
 
-- `version: int` dans chaque sauvegarde.
-- 3 slots, plus un backup du dernier slot.
-- Migration par version dans `SaveManager`.
-- Pas d'écrasement silencieux d'un fichier corrompu : proposer le backup.
-- R2 seul écrit et lit les fichiers.
-- R3 affiche l'état et les toasts.
+- `version: int` dans chaque sauvegarde. Version actuelle : 1.
+- 3 slots, un fichier `slot_N.json` par slot, plus un backup `slot_N.json.bak`.
+- Écriture dans `slot_N.json.tmp`, puis remplacement. Le backup est créé avant d'écraser un slot existant.
+- Migration par version dans `SaveManager`. Le stub v1 refuse les versions antérieures avec `migration_failed`.
+- Pas d'écrasement silencieux d'un fichier corrompu : `load_slot` renvoie `corrupted` et `backup_available`, `load_backup` recharge le backup.
+- API : `save(slot)`, `load_slot(slot)`, `load_backup(slot)`, `has_save(slot)`, `slot_info(slot)`.
+- Raisons : `invalid_slot`, `no_save`, `corrupted`, `version_too_recent`, `migration_failed`, `no_backup`, `io_error`.
+- `GameState.get_save_data()` et `GameState.load_save_data(data)` sérialisent et restaurent l'état.
+- R2 seul écrit et lit les fichiers. R3 affiche l'état et les toasts.
 
 ## 11. Qualité et conventions
 
@@ -256,6 +259,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 ## 13. Tests
 
 - R2 : tests headless `test_building_data`, `test_sim_state`, `test_game_state` et `test_economy`. Les cas ECO du pack économique servent de base.
+- R2 : test de sauvegarde `test_save_manager`, lancé comme scène headless.
 - R2 : overlay de debug `F3`, échantillon 3 bureaux, 1 rack, 1 hub et 1 studio, avec les taux et les multiplicateurs.
 - R1 : test manuel de la caméra, de la grille, du ghost, des placements et des refus.
 - R3 : test manuel du HUD, des panneaux, des toasts, de l'i18n et des raisons de refus.

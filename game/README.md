@@ -13,7 +13,12 @@ Projet Godot 4 de Vibe Valley, initialisé le jour 1 de la roadmap.
 1. Ouvrir `game/project.godot` dans Godot.
 2. Lancer avec F5, ou en ligne de commande : `godot --path game`.
 
-Commandes en jeu : Q et E tournent la caméra isométrique par paliers de 90°.
+Commandes en jeu :
+
+- Q et E tournent la caméra isométrique par paliers de 90°.
+- Les flèches déplacent la caméra sur la carte.
+- La molette zoome sur trois niveaux.
+- Le clic droit glissé déplace la caméra à la souris.
 
 Le premier import génère `data/translations.fr.translation` et `data/translations.en.translation` depuis `data/translations.csv`. Ces deux fichiers sont ignorés par Git. L'éditeur peut afficher une erreur de chargement au tout premier lancement : elle disparaît ensuite.
 

@@ -28,6 +28,7 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 | D-022 | 2026-12-09 | Classement local et codes de run, pas de serveur | Social entre joueurs sans backend | Validé |
 | D-023 | 2026-12-09 | Démo 3 actes, 30 à 45 minutes, acte 4 hors démo | Scope tenable en 3 semaines | Validé |
 | D-024 | 2026-12-09 | Protections de branche actives sur les deux dépôts | PR obligatoire, 1 review, pas de force-push | Validé |
+| D-027 | 2026-12-10 | Caméra déplacée aux flèches et au clic droit glissé, pas à ZQSD | Q sert déjà à la rotation à 90°, donc ZQSD entrerait en conflit sur un clavier AZERTY | Proposé |
 
 ## Modèle
 

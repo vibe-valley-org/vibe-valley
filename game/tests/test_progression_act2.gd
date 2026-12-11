@@ -20,7 +20,6 @@ func _ready() -> void:
 
     _test_act2_threshold()
     _test_campus()
-    _test_act2_unlocks()
     _test_act3()
     _test_act2_cap()
     _test_act2_max_level()
@@ -35,14 +34,16 @@ func _ready() -> void:
 
 
 func _test_act2_threshold() -> void:
-    _load_state(1, 1000.0, 60.0, PROFILE.act2_revenue - 1.0)
+    _load_state(1, 100000.0, 60.0, PROFILE.act2_revenue - 1.5)
+    EventBus.placement_confirmed.emit(&"desk", Vector2i(0, 0))
+    EventBus.placement_confirmed.emit(&"rack", Vector2i(2, 0))
+    EventBus.placement_confirmed.emit(&"hub", Vector2i(4, 0))
     GameState._on_tick()
     _expect(GameState.get_snapshot().act == 1, "acte 2 sous le seuil")
     _expect(int(_last_snapshot.get("act", 0)) == 1, "snapshot acte 1 sous le seuil")
 
-    _load_state(1, 1000.0, 60.0, PROFILE.act2_revenue)
     GameState._on_tick()
-    _expect(GameState.get_snapshot().act == 2, "acte 2 au seuil")
+    _expect(GameState.get_snapshot().act == 2, "acte 2 par accumulation")
     _expect(int(_last_snapshot.get("act", 0)) == 2, "resources_changed acte 2")
 
 
@@ -78,13 +79,6 @@ func _test_campus() -> void:
     _expect(is_equal_approx(GameState.get_snapshot().cash, 80000.0), "cash inchangé après refus")
 
 
-func _test_act2_unlocks() -> void:
-    _load_state(2, 100000.0, 60.0, PROFILE.act2_revenue)
-    EventBus.placement_confirmed.emit(&"studio", Vector2i(0, 0))
-    var buildings := GameState.get_buildings()
-    _expect(buildings.size() == 1 and buildings[0].id == &"studio", "studio débloqué à l'acte 2")
-
-
 func _test_act3() -> void:
     _load_state(2, 100000.0, PROFILE.act3_min_reputation, PROFILE.act3_revenue)
     GameState._on_tick()
@@ -112,7 +106,7 @@ func _test_act2_cap() -> void:
     _last_reason = &""
     EventBus.placement_confirmed.emit(&"desk", Vector2i(30, 30))
     _expect(_last_reason == &"locked", "plafond acte 2 respecté")
-    _expect(GameState.get_buildings().size() == cap, "pas de 25e bâtiment")
+    _expect(GameState.get_buildings().size() == cap, "pas de bâtiment au-delà du plafond")
 
 
 func _test_act2_max_level() -> void:

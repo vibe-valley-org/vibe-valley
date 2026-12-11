@@ -95,6 +95,10 @@ Notes :
 | `slop_per_min` | float | HUD et debug, slops/min produits |
 | `demand_per_min` | float | debug, slops/min demandés |
 | `sold_per_min` | float | HUD et debug, slops/min vendus |
+| `waste_per_min` | float | debug, slops/min détruits |
+| `price_per_unit` | float | debug, prix d'une unité |
+| `revenue_per_min` | float | debug, recettes par minute |
+| `upkeep_per_min` | float | debug, charges par minute |
 | `slop_meter` | int | HUD |
 | `speed` | float | HUD |
 | `seed` | int | carte d'empire |

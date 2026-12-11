@@ -22,6 +22,10 @@ var compute_consumed_per_min: float = 0.0
 var slop_per_min: float = 0.0
 var demand_per_min: float = 0.0
 var sold_per_min: float = 0.0
+var waste_per_min: float = 0.0
+var price_per_unit: float = 0.0
+var revenue_per_min: float = 0.0
+var upkeep_per_min: float = 0.0
 
 var slop_meter: int = 50
 var speed: float = 1.0
@@ -230,6 +234,10 @@ func get_snapshot() -> Dictionary:
         "slop_per_min": slop_per_min,
         "demand_per_min": demand_per_min,
         "sold_per_min": sold_per_min,
+        "waste_per_min": waste_per_min,
+        "price_per_unit": price_per_unit,
+        "revenue_per_min": revenue_per_min,
+        "upkeep_per_min": upkeep_per_min,
         "slop_meter": slop_meter,
         "speed": speed,
         "seed": run_seed,
@@ -251,15 +259,17 @@ func _step_economy(economy: Economy) -> void:
     var hub_capacity := economy.hub_capacity_per_min(hubs)
     var demand := economy.demand_per_min(act, hype, reputation)
     var sold := economy.sales_per_min(production, hub_capacity, demand)
-    var revenue := economy.revenue_per_min(sold, economy.price_per_unit(quality))
+    var price := economy.price_per_unit(quality)
+    var revenue := economy.revenue_per_min(sold, price)
     var upkeep := economy.upkeep_per_min(_upkeep_buildings())
     var net := economy.net_per_min(revenue, upkeep)
+    var waste := economy.waste_per_min(production, sold)
 
     var dt_min := DT_SECONDS / 60.0
     var sold_tick := sold * dt_min
     cash += net * dt_min
     compute = supply
-    hype = economy.hype_after_tick(hype, sold_tick)
+    hype = economy.hype_after_tick(hype, sold_tick, 0.0, DT_SECONDS)
     if sold_tick > 0.0:
         reputation = clampf(reputation + economy.reputation_drift_per_min(quality) * dt_min, 0.0, 100.0)
     var delivered := slopshare * economy.profile.market_size / 100.0
@@ -271,6 +281,10 @@ func _step_economy(economy: Economy) -> void:
     slop_per_min = production
     demand_per_min = demand
     sold_per_min = sold
+    waste_per_min = waste
+    price_per_unit = price
+    revenue_per_min = revenue
+    upkeep_per_min = upkeep
 
 
 func _reset_rates() -> void:
@@ -280,6 +294,10 @@ func _reset_rates() -> void:
     slop_per_min = 0.0
     demand_per_min = 0.0
     sold_per_min = 0.0
+    waste_per_min = 0.0
+    price_per_unit = 0.0
+    revenue_per_min = 0.0
+    upkeep_per_min = 0.0
 
 
 func _active_of(economy: Economy, id: StringName) -> Array[Dictionary]:

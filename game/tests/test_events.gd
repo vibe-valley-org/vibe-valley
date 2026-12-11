@@ -34,6 +34,7 @@ func _ready() -> void:
     _test_game_state_signals()
     _test_game_state_continuity()
     _test_game_state_suspension()
+    _test_burnout_sleep()
     _test_event_data_copy()
 
     if _failures > 0:
@@ -284,6 +285,32 @@ func _test_game_state_suspension() -> void:
             GameState._on_tick()
             _expect(GameState.get_snapshot().tick == tick_after + 1, "tick reprend après choix")
         GameState._events.choice_events_enabled = false
+
+
+func _test_burnout_sleep() -> void:
+    GameState.request_new_run(21)
+    EventBus.placement_confirmed.emit(&"desk", Vector2i(0, 0))
+    var buildings := GameState.get_buildings()
+    _expect(buildings.size() == 1, "bureau placé pour le burnout")
+    if buildings.is_empty():
+        return
+    var cell: Vector2i = buildings[0].cell
+    GameState._apply_event_result({ "type": "burnout_start", "cell": cell })
+    _expect(not buildings[0].active, "bureau inopérant pendant le burnout")
+    GameState.set_building_active(cell, false)
+    GameState._apply_event_result({ "type": "burnout_end", "cell": cell })
+    _expect(not buildings[0].active, "burnout ne réveille pas un bureau mis en veille")
+
+    GameState.request_new_run(22)
+    EventBus.placement_confirmed.emit(&"desk", Vector2i(0, 0))
+    buildings = GameState.get_buildings()
+    _expect(buildings.size() == 1, "bureau placé pour la fin normale")
+    if buildings.is_empty():
+        return
+    cell = buildings[0].cell
+    GameState._apply_event_result({ "type": "burnout_start", "cell": cell })
+    GameState._apply_event_result({ "type": "burnout_end", "cell": cell })
+    _expect(buildings[0].active, "burnout réveille le bureau intact")
 
 
 func _test_event_data_copy() -> void:

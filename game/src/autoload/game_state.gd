@@ -307,9 +307,9 @@ func _apply_event_result(result: Dictionary) -> void:
         "cash":
             _sim.cash += float(result.value)
         "burnout_start":
-            _sim.set_building_active(result.cell, false)
+            _sim.start_burnout(result.cell)
         "burnout_end":
-            _sim.set_building_active(result.cell, true)
+            _sim.end_burnout(result.cell)
 
 
 func _event_context() -> Dictionary:

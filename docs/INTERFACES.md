@@ -111,6 +111,8 @@ Aucun consommateur ne modifie le dictionnaire. R3 formate les nombres, R1 utilis
 
 `GameState.get_buildings()` renvoie une copie du tableau des `BuildingInstance` de la run pour R1 et R3, avec `id`, `cell`, `footprint`, `level` et `active`. Le tableau et les instances sont en lecture seule : R1 et R3 ne doivent ni ajouter, ni retirer, ni modifier un bâtiment. R1 recharge les vues sur `run_started` et les met à jour sur `building_placed` et `building_upgraded`.
 
+`GameState.get_purchase_cost(building_id)` renvoie le coût réel de la prochaine copie, inflation comprise. R1 l'affiche sur le ghost et R3 dans le panneau : ni l'un ni l'autre ne recalcule ce prix.
+
 `GameState.get_contract_offers()` renvoie une copie des dictionnaires d'offres de contrat, avec `contract_id`, `quota`, `prime`, `locked`, `reason` et `data` (Resource `ContractData` partagée en lecture seule). `GameState.get_active_contract()` renvoie une copie du dictionnaire du contrat actif, avec `contract_id`, `quota`, `prime`, `progress`, `deadline_tick`, `remaining_ticks`, `quality_min` et `data`. R3 utilise `remaining_ticks` pour le compte à rebours et lit le reste sans le modifier.
 
 ## 5. Flux de construction
@@ -298,6 +300,8 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - Pas de `print()` en production, `push_warning` ou logger.
 - La simulation tourne à 10 Hz. Le HUD se met à jour sur `resources_changed`, pas à chaque frame.
 - Pas de `_process()` inutile.
+- Grille de 2 m, `map_size` cases issues de `EconomyProfile`, centrées sur l'origine. La case (0, 0) est au nord-ouest, x vers l'est, y vers le sud. `GridMath` (R1) fait les conversions ; la simulation ne manipule que des `Vector2i`.
+- Le rendu pré-vérifie quatre raisons avant d'émettre `placement_confirmed` : `out_of_bounds`, `occupied`, `act_locked`, `not_enough_cash`. La simulation reste l'autorité et garde le dernier mot via `placement_rejected`.
 
 ## 12. Changement d'interface
 
@@ -314,5 +318,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - R2 : tests des contrats `test_contracts` et `test_contract_runtime`.
 - R2 : test de progression `test_progression_act2`.
 - R1 : test manuel de la caméra, de la grille, du ghost, des placements et des refus.
+- R1 : test headless `test_grid_placement`, conversions et bornes de la grille, règles de placement, chargement de la scène principale.
+- R1 : raccourci de debug temporaire, touches 1 à 9 pour entrer en mode placement en attendant le panneau bâtiments #17.
 - R3 : test manuel du HUD, des panneaux, des toasts, de l'i18n et des raisons de refus.
 - Test d'intégration : un bâtiment placé par R3 et R1 apparaît dans R2, débite le cash, puis met à jour le HUD et la vue sans appel direct.

@@ -174,7 +174,7 @@ func _on_tick() -> void:
 
     _was_paused = false
     for i in range(ticks):
-        _sim.advance_tick()
+        _sim.advance_tick(_economy)
 
     EventBus.tick_advanced.emit(_sim.tick)
     EventBus.resources_changed.emit(_sim.get_snapshot())

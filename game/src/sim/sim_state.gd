@@ -408,7 +408,9 @@ func _adjacency_bonus(target: BuildingInstance, economy: Economy) -> float:
         var data := economy.library.get_by_id(source_id)
         if data == null:
             continue
-        bonus += mini(int(counts[source_id]), data.synergy_max_count) * data.synergy_bonus
+        bonus += economy.capped_synergy_bonus(
+            int(counts[source_id]), data.synergy_bonus, data.synergy_max_count
+        )
     return bonus
 
 

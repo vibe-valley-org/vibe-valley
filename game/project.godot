@@ -59,6 +59,7 @@ camera_rotate_right={
 [internationalization]
 
 locale/fallback="en"
+locale/test="fr"
 locale/translations=PackedStringArray("res://data/translations.fr.translation", "res://data/translations.en.translation")
 
 [physics]

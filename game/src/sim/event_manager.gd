@@ -9,7 +9,6 @@ extends RefCounted
 const FIRST_EVENT_TICK := 1800
 const MIN_INTERVAL_TICKS := 1200
 const MAX_INTERVAL_TICKS := 1800
-const DT_TICKS := 10
 const FINE_BASE := 0.25
 const FINE_MIN := 100.0
 const FINE_MAX := 5000.0
@@ -21,14 +20,16 @@ var next_event_tick: int = FIRST_EVENT_TICK
 var active_event: Dictionary = {}
 var last_event_id: StringName = &""
 var waiting_for_choice: bool = false
+var choice_events_enabled: bool = false
 var modifiers: Array[Dictionary] = []
-var burnout: Dictionary = {}
+var burnouts: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 
 
 func _init(economy_profile: EconomyProfile, event_library: EventLibrary) -> void:
     profile = economy_profile
     library = event_library
+    choice_events_enabled = profile.choice_events_enabled
 
 
 func reset(seed_value: int) -> void:
@@ -37,8 +38,9 @@ func reset(seed_value: int) -> void:
     active_event.clear()
     last_event_id = &""
     waiting_for_choice = false
+    choice_events_enabled = profile.choice_events_enabled
     modifiers.clear()
-    burnout.clear()
+    burnouts.clear()
     _rng.seed = seed_value
 
 
@@ -139,7 +141,7 @@ func _pick_event() -> EventData:
     for event in library.events:
         if event.id == last_event_id:
             continue
-        if event.has_choices() and not profile.choice_events_enabled:
+        if event.has_choices() and not choice_events_enabled:
             continue
         candidates.append(event)
     if candidates.is_empty():
@@ -179,10 +181,10 @@ func _apply_effects(effects: Array[EventEffect], context: Dictionary) -> Array[D
             "burnout":
                 var cell := _pick_active_desk(context)
                 if cell.x >= 0:
-                    burnout = {
+                    burnouts.append({
                         "cell": cell,
-                        "until_tick": tick + int(effect.duration_s * DT_TICKS),
-                    }
+                        "until_tick": tick + int(effect.duration_s * SimState.TICKS_PER_SECOND),
+                    })
                     results.append({ "type": "burnout_start", "cell": cell })
     return results
 
@@ -213,6 +215,7 @@ func _fine_amount(context: Dictionary) -> int:
 
 
 func _round10(value: float) -> int:
+    # GDD : arrondi10(x) = 10 * ceil(x / 10).
     return int(ceil((value - 0.00000001) / 10.0) * 10.0)
 
 
@@ -222,7 +225,7 @@ func _add_modifier(kind: String, value: float, duration_s: float) -> void:
     modifiers.append({
         "kind": kind,
         "value": value,
-        "until_tick": tick + int(duration_s * DT_TICKS),
+        "until_tick": tick + int(duration_s * SimState.TICKS_PER_SECOND),
     })
 
 
@@ -235,11 +238,21 @@ func _expire_modifiers() -> void:
 
 
 func _expire_burnout(results: Array[Dictionary]) -> void:
-    if burnout.is_empty():
+    if burnouts.is_empty():
         return
-    if tick >= int(burnout.until_tick):
-        results.append({ "type": "burnout_end", "cell": burnout.cell })
-        burnout.clear()
+    var kept: Array[Dictionary] = []
+    for entry in burnouts:
+        if tick < int(entry.until_tick):
+            kept.append(entry)
+            continue
+        var still_burned := false
+        for other in burnouts:
+            if other != entry and other.cell == entry.cell and tick < int(other.until_tick):
+                still_burned = true
+                break
+        if not still_burned:
+            results.append({ "type": "burnout_end", "cell": entry.cell })
+    burnouts = kept
 
 
 func _pick_active_desk(context: Dictionary) -> Vector2i:

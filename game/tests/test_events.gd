@@ -34,6 +34,7 @@ func _ready() -> void:
     _test_game_state_signals()
     _test_game_state_continuity()
     _test_game_state_suspension()
+    _test_event_data_copy()
 
     if _failures > 0:
         push_error("test_events: %d erreur(s)" % _failures)
@@ -93,6 +94,16 @@ func _test_effects() -> void:
     manager = _new_manager(1)
     results = manager.trigger(&"regulator", _context)
     _expect(is_zero_approx(_sum(results, "cash")), "régulateur protégé")
+    manager = _new_manager(1)
+    var window_only := low_rep.duplicate()
+    window_only["commercial_revenue"] = 999999.0
+    results = manager.trigger(&"regulator", window_only)
+    _expect(is_equal_approx(_sum(results, "cash"), -130.0), "amende limitée à la fenêtre 60 s")
+    manager = _new_manager(1)
+    var ceil_fine := low_rep.duplicate()
+    ceil_fine["commercial_revenue_60s"] = 968.0
+    results = manager.trigger(&"regulator", ceil_fine)
+    _expect(is_equal_approx(_sum(results, "cash"), -130.0), "amende arrondie au supérieur (GDD)")
 
     manager = _new_manager(1)
     manager.trigger(&"rival_unicorn", _context)
@@ -131,6 +142,16 @@ func _test_effects() -> void:
         _expect(_context.active_desks.has(cell), "burnout sur un bureau actif")
         var end_results := manager.advance(300, _context)
         _expect(_filter(end_results, "burnout_end").size() == 1, "burnout terminé après 30 s")
+
+    manager = _new_manager(1)
+    var first_desk := _context.duplicate()
+    first_desk["active_desks"] = [Vector2i(0, 0)]
+    var second_desk := _context.duplicate()
+    second_desk["active_desks"] = [Vector2i(2, 0)]
+    manager.trigger(&"agent_burnout", first_desk)
+    manager.trigger(&"agent_burnout", second_desk)
+    var ends := _filter(manager.advance(300, _context), "burnout_end")
+    _expect(ends.size() == 2, "deux burnouts terminés")
 
 
 func _test_choice() -> void:
@@ -227,11 +248,11 @@ func _test_game_state_continuity() -> void:
 
 
 func _test_game_state_suspension() -> void:
-    var profile: EconomyProfile = PROFILE
-    profile.choice_events_enabled = true
+    var enabled: EconomyProfile = PROFILE.duplicate()
+    enabled.choice_events_enabled = true
     var seed_value := -1
     for candidate in range(1, 200):
-        var manager := EventManager.new(profile, EVENTS)
+        var manager := EventManager.new(enabled, EVENTS)
         manager.reset(candidate)
         manager.advance(1800, _context)
         if manager.is_waiting():
@@ -244,6 +265,7 @@ func _test_game_state_suspension() -> void:
         _resolved = 0
         _triggered_ids.clear()
         GameState.request_new_run(seed_value)
+        GameState._events.choice_events_enabled = true
         for i in range(1800):
             GameState._on_tick()
 
@@ -261,7 +283,17 @@ func _test_game_state_suspension() -> void:
             var tick_after: int = int(GameState.get_snapshot().tick)
             GameState._on_tick()
             _expect(GameState.get_snapshot().tick == tick_after + 1, "tick reprend après choix")
-    profile.choice_events_enabled = false
+        GameState._events.choice_events_enabled = false
+
+
+func _test_event_data_copy() -> void:
+    var data := GameState.get_event_data(&"data_leak")
+    _expect(data != null, "event data présent")
+    if data == null:
+        return
+    data.i18n_key = &"mutated"
+    var fresh := GameState.get_event_data(&"data_leak")
+    _expect(fresh != null and fresh.i18n_key != &"mutated", "event data renvoyé en copie")
 
 
 func _new_manager(seed_value: int = 42) -> EventManager:

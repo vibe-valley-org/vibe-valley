@@ -137,6 +137,8 @@ func from_save_data(data: Dictionary) -> bool:
         var event_data := library.get_by_id(event_id)
         if event_data == null or not _is_int_value(active_value.get("started_tick")):
             return false
+        if waiting and not event_data.has_choices():
+            return false
         var started_tick := int(active_value.started_tick)
         if started_tick < 0 or started_tick > int(data.tick):
             return false

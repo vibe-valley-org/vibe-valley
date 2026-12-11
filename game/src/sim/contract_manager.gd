@@ -136,9 +136,12 @@ func from_save_data(data: Dictionary) -> bool:
             "quality_min": quality_min,
         }
 
+    if loaded_offers.size() > 3:
+        return false
+
     var loaded_sales: Array[float] = []
     for value in data.recent_sales:
-        if not _is_finite_number(value):
+        if not _is_finite_number(value) or float(value) < 0.0:
             return false
         loaded_sales.append(float(value))
     if loaded_sales.size() > WINDOW_TICKS:

@@ -339,9 +339,9 @@ func _step_economy(economy: Economy) -> void:
     if not victory and not finished:
         var cash_limit := int(economy.profile.fail_negative_cash_seconds * TICKS_PER_SECOND)
         var reputation_limit := int(economy.profile.fail_zero_reputation_seconds * TICKS_PER_SECOND)
-        if cash_negative_ticks >= cash_limit:
+        if cash_limit > 0 and cash_negative_ticks >= cash_limit:
             finished = true
-        elif zero_reputation_ticks >= reputation_limit:
+        elif reputation_limit > 0 and zero_reputation_ticks >= reputation_limit:
             finished = true
 
 

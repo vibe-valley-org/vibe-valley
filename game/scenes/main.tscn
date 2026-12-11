@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/ui/game_menu.gd" id="4_menu"]
+[ext_resource type="Script" path="res://src/ui/onboarding.gd" id="5_onboarding"]
 [ext_resource type="Script" path="res://src/render/camera_rig.gd" id="1_camera_rig"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="2_hud"]
 [ext_resource type="PackedScene" path="res://scenes/debug/debug_overlay.tscn" id="3_debug"]
@@ -92,3 +93,6 @@ far = 200.0
 
 [node name="GameMenu" type="CanvasLayer" parent="."]
 script = ExtResource("4_menu")
+
+[node name="Onboarding" type="CanvasLayer" parent="."]
+script = ExtResource("5_onboarding")

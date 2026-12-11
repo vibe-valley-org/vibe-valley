@@ -12,6 +12,7 @@ var _value: Label
 var _previous_speed := 1.0
 var _started := false
 var _origin := "title"
+var _replay_button: Button
 
 func _ready() -> void:
     _build_ui()
@@ -44,6 +45,8 @@ func _build_ui() -> void:
     _label(options, "menu.options")
     _button(options, "menu.language_fr", _set_language.bind("fr"))
     _button(options, "menu.language_en", _set_language.bind("en"))
+    _button(options, "menu.replay_tutorial", _replay_tutorial)
+    _replay_button = options.get_child(options.get_child_count() - 1)
     _button(options, "menu.back", _back)
     _options_panel.visible = false
     _ranking_panel = _panel(root)
@@ -147,6 +150,7 @@ func _resume() -> void:
     EventBus.speed_changed.emit(_previous_speed)
 
 func _show_options() -> void:
+    _replay_button.disabled = not _started
     _origin = "pause" if _pause_panel.visible else "title"
     _pause_panel.visible = false
     _title_panel.visible = false
@@ -180,3 +184,9 @@ func _set_slop(value: float) -> void:
 func _snapshot_changed(snapshot: Dictionary) -> void:
     _slider.set_value_no_signal(float(snapshot.get("slop_meter", 50)))
     _value.text = str(int(_slider.value))
+
+func _replay_tutorial() -> void:
+    if _started:
+        _options_panel.visible = false
+        _resume()
+        EventBus.onboarding_replay_requested.emit()

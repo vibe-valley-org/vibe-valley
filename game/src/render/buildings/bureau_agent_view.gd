@@ -388,7 +388,7 @@ func _upgrade_geometry() -> Dictionary:
     var part := _new_part()
     _add_box(part, &"charcoal", Vector3(1.5, 0.41, -0.85), Vector3(0.38, 0.62, 0.4))
     for index in 3:
-        _add_box(part, &"charcoal", Vector3(1.5, 0.26 + float(index) * 0.07, -0.645), Vector3(0.26, 0.02, 0.02))
+        _add_box(part, &"wall", Vector3(1.5, 0.26 + float(index) * 0.07, -0.645), Vector3(0.26, 0.02, 0.02))
     _add_box(part, &"glow", Vector3(1.4, 0.6, -0.645), Vector3(0.03, 0.03, 0.02))
     _add_box(part, &"glow", Vector3(1.46, 0.6, -0.645), Vector3(0.03, 0.03, 0.02))
 

@@ -17,6 +17,8 @@ func _initialize() -> void:
     _test_no_hub()
     _test_sleep()
     _test_adjacency()
+    _test_reputation_drift()
+    _test_hype_decay()
 
     if _failures > 0:
         push_error("test_economy_loop: %d erreur(s)" % _failures)
@@ -119,6 +121,31 @@ func _test_adjacency() -> void:
     _expect(is_equal_approx(sim.waste_per_min, 32.0), "adjacence déchets")
     _expect(is_equal_approx(sim.revenue_per_min, 1000.0), "adjacence recettes")
     _expect(is_equal_approx(sim.upkeep_per_min, 80.0), "adjacence charges")
+
+
+func _test_reputation_drift() -> void:
+    var positive := _new_sim()
+    positive.slop_meter = 0
+    _place(positive, &"desk", Vector2i(0, 0))
+    _place(positive, &"rack", Vector2i(2, 0))
+    _place(positive, &"hub", Vector2i(4, 0))
+    _run(positive, 600)
+    _expect(is_equal_approx(positive.reputation, 62.0), "réputation positive")
+
+    var negative := _new_sim()
+    negative.slop_meter = 100
+    _place(negative, &"desk", Vector2i(0, 0))
+    _place(negative, &"rack", Vector2i(2, 0))
+    _place(negative, &"hub", Vector2i(4, 0))
+    _run(negative, 600)
+    _expect(is_equal_approx(negative.reputation, 58.0), "réputation négative")
+
+
+func _test_hype_decay() -> void:
+    var sim := _new_sim()
+    sim.hype = 100.0
+    _run(sim, 900)
+    _expect(is_equal_approx(sim.hype, 50.0), "hype demi-vie 90 s")
 
 
 func _new_sim() -> SimState:

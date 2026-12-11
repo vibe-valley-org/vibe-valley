@@ -52,7 +52,7 @@ Tous les signaux sont définis dans `EventBus`. Les identifiants sont en anglais
 | `building_upgraded` | `building_id: StringName, cell: Vector2i, level: int` | R2 | R1, R3 | après validation et débit |
 | `tick_advanced` | `tick: int` | R2 | R1, R3 | 10 Hz |
 | `resources_changed` | `snapshot: Dictionary` | R2 | R1, R3 | tick ou changement |
-| `contract_offered` | `contract_id: StringName` | R2 | R3 | offres initiales ou refresh |
+| `contract_offered` | `contract_id: StringName` | R2 | R3 | offres initiales, refresh ou fin de contrat |
 | `contract_accepted` | `contract_id: StringName` | R3 | R2 | clic accepter |
 | `contract_declined` | `contract_id: StringName` | R3 | R2 | clic refuser |
 | `contract_abandon_requested` | `contract_id: StringName` | R3 | R2 | clic abandonner |
@@ -110,7 +110,7 @@ Aucun consommateur ne modifie le dictionnaire. R3 formate les nombres, R1 utilis
 
 `GameState.get_buildings()` renvoie une copie du tableau des `BuildingInstance` de la run pour R1 et R3, avec `id`, `cell`, `footprint`, `level` et `active`. Le tableau et les instances sont en lecture seule : R1 et R3 ne doivent ni ajouter, ni retirer, ni modifier un bâtiment. R1 recharge les vues sur `run_started` et les met à jour sur `building_placed` et `building_upgraded`.
 
-`GameState.get_contract_offers()` renvoie une copie des offres de contrat, avec `contract_id`, `quota`, `prime`, `locked`, `reason` et `data` (Resource `ContractData` en lecture seule). `GameState.get_active_contract()` renvoie une copie du contrat actif, avec `contract_id`, `quota`, `prime`, `progress`, `deadline_tick`, `remaining_ticks`, `quality_min` et `data`. R3 utilise `remaining_ticks` pour le compte à rebours et lit le reste sans le modifier.
+`GameState.get_contract_offers()` renvoie une copie des dictionnaires d'offres de contrat, avec `contract_id`, `quota`, `prime`, `locked`, `reason` et `data` (Resource `ContractData` partagée en lecture seule). `GameState.get_active_contract()` renvoie une copie du dictionnaire du contrat actif, avec `contract_id`, `quota`, `prime`, `progress`, `deadline_tick`, `remaining_ticks`, `quality_min` et `data`. R3 utilise `remaining_ticks` pour le compte à rebours et lit le reste sans le modifier.
 
 ## 5. Flux de construction
 
@@ -139,7 +139,7 @@ Veille : `GameState.set_building_active(cell, active)` met le bâtiment en veill
 
 Contrats :
 
-1. R2 émet `contract_offered(contract_id)` pour chaque contrat disponible.
+1. R2 émet `contract_offered(contract_id)` pour chaque offre.
 2. R3 affiche les cartes avec `GameState.get_contract_offers()`.
 3. R3 émet `contract_accepted` ou `contract_declined`.
 4. R2 démarre ou retire le contrat.
@@ -147,6 +147,8 @@ Contrats :
 6. R3 affiche le toast et met à jour le HUD via `resources_changed`.
 
 Abandon : R3 émet `contract_abandon_requested(contract_id)`, R2 applique la pénalité et émet `contract_completed(contract_id, false)`.
+
+Après une réussite, un échec ou un abandon, R2 rafraîchit les trois offres et les réémet.
 
 Les contrats ne sont pas encore sauvegardés en v1. #45 les ajoute en v2.
 

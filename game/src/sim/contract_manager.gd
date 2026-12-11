@@ -3,7 +3,7 @@ extends RefCounted
 ## Cycle de vie des contrats du profil A.
 ##
 ## Aucun noeud Godot et aucun signal. `advance()` renvoie les résultats à
-## appliquer par la simulation.
+## appliquer par la simulation. Appeler `reset()` avant la première utilisation.
 
 const WINDOW_TICKS := 600
 const REFRESH_TICKS := 1200
@@ -22,15 +22,14 @@ var recent_sales: Array[float] = []
 func _init(economy_profile: EconomyProfile, contract_library: ContractLibrary) -> void:
     profile = economy_profile
     library = contract_library
-    reset()
 
 
-func reset() -> void:
+func reset(act: int = 1, reputation: float = 60.0, hype: float = 0.0) -> void:
     tick = 0
     offers.clear()
     active.clear()
     recent_sales.clear()
-    refresh_offers(1, 60.0, 0.0)
+    refresh_offers(act, reputation, hype)
 
 
 func reference_rate() -> float:
@@ -86,6 +85,7 @@ func accept(index: int, act: int, reputation: float, hype: float) -> Dictionary:
         "quality_min": data.min_quality,
     }
     offers.remove_at(index)
+    _lock_offers(&"already_active")
     return { "ok": true, "contract_id": data.id }
 
 
@@ -183,7 +183,7 @@ func _make_offer(data: ContractData, rate: float, act: int, reputation: float, h
     var locked := not data.is_available(act, reputation, hype)
     var reason := data.locked_reason(act, reputation, hype)
 
-    if not active.is_empty() and StringName(active.contract_id) == data.id:
+    if not active.is_empty():
         locked = true
         reason = &"already_active"
 
@@ -195,6 +195,12 @@ func _make_offer(data: ContractData, rate: float, act: int, reputation: float, h
         "locked": locked,
         "reason": reason,
     }
+
+
+func _lock_offers(reason: StringName) -> void:
+    for offer in offers:
+        offer["locked"] = true
+        offer["reason"] = reason
 
 
 func _round10(value: float) -> int:

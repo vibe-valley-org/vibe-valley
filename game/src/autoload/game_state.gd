@@ -19,7 +19,7 @@ var _contracts := ContractManager.new(PROFILE, CONTRACTS)
 
 func _ready() -> void:
     _sim.apply_config(DEFAULT_CONFIG)
-    _contracts.refresh_offers(_sim.act, _sim.reputation, _sim.hype)
+    _contracts.reset(_sim.act, _sim.reputation, _sim.hype)
 
     _timer = Timer.new()
     _timer.name = "TickTimer"
@@ -49,12 +49,13 @@ func get_buildings() -> Array[BuildingInstance]:
 
 func get_contract_offers() -> Array[Dictionary]:
     var copy: Array[Dictionary] = []
-    copy.assign(_contracts.offers)
+    for offer in _contracts.offers:
+        copy.append(offer.duplicate(true))
     return copy
 
 
 func get_active_contract() -> Dictionary:
-    var copy := _contracts.active.duplicate()
+    var copy := _contracts.active.duplicate(true)
     if not copy.is_empty():
         copy["remaining_ticks"] = maxi(0, int(copy.deadline_tick) - _contracts.tick)
     return copy
@@ -70,8 +71,7 @@ func load_save_data(data: Dictionary) -> bool:
 
     if not _contracts.active.is_empty():
         push_warning("GameState: contrat actif perdu au chargement, la sauvegarde v1 ne le contient pas.")
-    _contracts.reset()
-    _contracts.refresh_offers(_sim.act, _sim.reputation, _sim.hype)
+    _contracts.reset(_sim.act, _sim.reputation, _sim.hype)
     _was_paused = is_zero_approx(_sim.speed)
     EventBus.run_started.emit(_sim.run_seed)
     EventBus.speed_changed.emit(_sim.speed)
@@ -106,8 +106,7 @@ func set_building_active(cell: Vector2i, active: bool) -> bool:
 func request_new_run(seed_value: int) -> void:
     _sim.apply_config(DEFAULT_CONFIG)
     _sim.run_seed = seed_value
-    _contracts.reset()
-    _contracts.refresh_offers(_sim.act, _sim.reputation, _sim.hype)
+    _contracts.reset(_sim.act, _sim.reputation, _sim.hype)
     _was_paused = false
 
     EventBus.speed_changed.emit(_sim.speed)
@@ -211,9 +210,13 @@ func _on_tick() -> void:
             _sim.sold_per_min * SimState.DT_SECONDS / 60.0,
             _sim.quality
         )
+        var active_ended := not results.is_empty()
         for result in results:
             _apply_contract_result(result)
-        if _contracts.tick % ContractManager.REFRESH_TICKS == 0:
+        if active_ended:
+            _contracts.refresh_offers(_sim.act, _sim.reputation, _sim.hype)
+            _emit_contract_offers()
+        elif _contracts.tick % ContractManager.REFRESH_TICKS == 0:
             _emit_contract_offers()
 
     EventBus.tick_advanced.emit(_sim.tick)
@@ -234,20 +237,22 @@ func _on_contract_accepted(contract_id: StringName) -> void:
 func _on_contract_declined(contract_id: StringName) -> void:
     var index := _contracts.offer_index(contract_id)
     if index < 0:
+        push_warning("GameState: contrat inconnu %s" % contract_id)
         return
     _contracts.decline(index)
     EventBus.resources_changed.emit(_sim.get_snapshot())
 
 
 func _on_contract_abandon_requested(contract_id: StringName) -> void:
-    if _contracts.active.is_empty():
-        return
-    if _contracts.active.contract_id != contract_id:
+    if _contracts.active.is_empty() or _contracts.active.contract_id != contract_id:
+        push_warning("GameState: abandon sans contrat actif correspondant.")
         return
     var response := _contracts.abandon()
     if not response.ok:
         return
     _apply_contract_result(response.result)
+    _contracts.refresh_offers(_sim.act, _sim.reputation, _sim.hype)
+    _emit_contract_offers()
     EventBus.resources_changed.emit(_sim.get_snapshot())
 
 

@@ -77,6 +77,11 @@ func _test_effects() -> void:
     manager = _new_manager(1)
     manager.trigger(&"hallucination", _context)
     _expect(is_equal_approx(float(manager.get_modifiers().production), 0.95), "hallucination gravité")
+    manager.advance(449, _context)
+    _expect(is_equal_approx(float(manager.get_modifiers().production), 0.95), "hallucination encore active à 44,9 s")
+    manager.advance(1, _context)
+    _expect(is_equal_approx(float(manager.get_modifiers().production), 1.0), "hallucination expirée à 45 s")
+    _expect(manager.modifiers.is_empty(), "modificateurs 45 s nettoyés")
 
     manager = _new_manager(1)
     manager.trigger(&"power_outage", _context)
@@ -105,6 +110,22 @@ func _test_effects() -> void:
     ceil_fine["commercial_revenue_60s"] = 968.0
     results = manager.trigger(&"regulator", ceil_fine)
     _expect(is_equal_approx(_sum(results, "cash"), -130.0), "amende arrondie au supérieur (GDD)")
+    manager = _new_manager(1)
+    var floor_fine := low_rep.duplicate()
+    floor_fine["commercial_revenue_60s"] = 0.0
+    results = manager.trigger(&"regulator", floor_fine)
+    _expect(
+        is_equal_approx(_sum(results, "cash"), -EventManager.FINE_MIN * PROFILE.event_gravity),
+        "amende plancher"
+    )
+    manager = _new_manager(1)
+    var cap_fine := low_rep.duplicate()
+    cap_fine["commercial_revenue_60s"] = 1000000000.0
+    results = manager.trigger(&"regulator", cap_fine)
+    _expect(
+        is_equal_approx(_sum(results, "cash"), -EventManager.FINE_MAX * PROFILE.event_gravity),
+        "amende plafond"
+    )
 
     manager = _new_manager(1)
     manager.trigger(&"rival_unicorn", _context)
@@ -118,6 +139,13 @@ func _test_effects() -> void:
     manager.trigger(&"new_model", _context)
     _expect(is_equal_approx(float(manager.get_modifiers().production), 0.975), "nouveau modèle gravité")
     _expect(is_equal_approx(float(manager.get_modifiers().quality), 10.0), "nouveau modèle qualité")
+    manager.advance(599, _context)
+    _expect(is_equal_approx(float(manager.get_modifiers().production), 0.975), "nouveau modèle encore actif à 59,9 s")
+    _expect(is_equal_approx(float(manager.get_modifiers().quality), 10.0), "qualité encore active à 59,9 s")
+    manager.advance(1, _context)
+    _expect(is_equal_approx(float(manager.get_modifiers().production), 1.0), "nouveau modèle expiré à 60 s")
+    _expect(is_equal_approx(float(manager.get_modifiers().quality), 0.0), "qualité expirée à 60 s")
+    _expect(manager.modifiers.is_empty(), "modificateurs 60 s nettoyés")
 
     manager = _new_manager(1)
     var act_two := _context.duplicate()
@@ -161,6 +189,11 @@ func _test_choice() -> void:
     _expect(manager.is_waiting(), "fuite suspend la simulation")
     _expect(_filter(results, "event_triggered").size() == 1, "fuite déclenchée")
     _expect(not manager.get_active_event().is_empty(), "fuite active")
+
+    var active_copy := manager.get_active_event()
+    var active_data: EventData = active_copy.data
+    active_data.i18n_key = &"mutated"
+    _expect(StringName(manager.get_active_event().data.i18n_key) != &"mutated", "event actif renvoyé en copie")
 
     var choice_results := manager.choose(&"data_leak", &"pay_fine", _context)
     _expect(not manager.is_waiting(), "fuite reprise après choix")

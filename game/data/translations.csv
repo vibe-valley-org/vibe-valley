@@ -20,3 +20,20 @@ ui.hud.compute_hint,Compute fourni et besoin si disponible. Un flux par minute.,
 ui.hud.hype_hint,Notoriété temporaire qui augmente la demande.,Temporary attention that increases demand.
 ui.hud.reputation_hint,Confiance des clients sur 100.,Customer confidence out of 100.
 ui.hud.slopshare_hint,Progression fondée sur les contenus effectivement livrés.,Progress based on content actually delivered.
+contracts_panel.title,Contrats,Contracts
+contracts_panel.app,App douteuse,Shady app
+contracts_panel.meme,Mème sponsorisé,Sponsored meme
+contracts_panel.marque,Campagne de marque,Brand campaign
+contracts_panel.audit,Mission de remise à niveau,Recovery mission
+contracts_panel.licorne,Client licorne,Unicorn client
+contracts_panel.details,Quota : %d | Prime : %d $ | %d s,Quota: %d | Bonus: $%d | %d s
+contracts_panel.active,Contrat actif : %s,Active contract: %s
+contracts_panel.accept,Accepter,Accept
+contracts_panel.decline,Refuser,Decline
+contracts_panel.success,Contrat réussi !,Contract completed!
+contracts_panel.failure,Contrat échoué.,Contract failed.
+contracts_panel.reason.act_locked,Acte suivant requis,Later act required
+contracts_panel.reason.not_enough_reputation,Réputation insuffisante,Not enough reputation
+contracts_panel.reason.reputation_too_high,Réputation trop élevée,Reputation too high
+contracts_panel.reason.not_enough_hype,Hype insuffisante,Not enough hype
+contracts_panel.reason.already_active,Un contrat est déjà actif,A contract is already active

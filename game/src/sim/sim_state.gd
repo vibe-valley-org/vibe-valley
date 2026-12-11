@@ -26,6 +26,7 @@ var waste_per_min: float = 0.0
 var price_per_unit: float = 0.0
 var revenue_per_min: float = 0.0
 var upkeep_per_min: float = 0.0
+var quality: float = 0.0
 
 var slop_meter: int = 50
 var speed: float = 1.0
@@ -235,6 +236,7 @@ func get_snapshot() -> Dictionary:
         "price_per_unit": price_per_unit,
         "revenue_per_min": revenue_per_min,
         "upkeep_per_min": upkeep_per_min,
+        "quality": quality,
         "slop_meter": slop_meter,
         "speed": speed,
         "seed": run_seed,
@@ -251,7 +253,7 @@ func _step_economy(economy: Economy) -> void:
     var supply := economy.compute_supply_per_min(racks)
     var compute_need := economy.compute_demand_per_min(desks, studios)
     var ratio := economy.compute_ratio(supply, compute_need)
-    var quality := economy.quality(slop_meter, studios.size(), ratio)
+    quality = economy.quality(slop_meter, studios.size(), ratio)
     var production := economy.production_per_min(desks, ratio, slop_meter)
     var hub_capacity := economy.hub_capacity_per_min(hubs)
     var demand := economy.demand_per_min(act, hype, reputation)
@@ -295,6 +297,7 @@ func _reset_rates() -> void:
     price_per_unit = 0.0
     revenue_per_min = 0.0
     upkeep_per_min = 0.0
+    quality = 0.0
 
 
 func _active_of(economy: Economy, id: StringName) -> Array[Dictionary]:

@@ -124,13 +124,59 @@ func _test_scene() -> void:
     _check(placement != null and placement.get_node_or_null("Ghost") != null, "ghost présent")
 
     var bus := root.get_node_or_null("/root/EventBus")
+    var state := root.get_node_or_null("/root/GameState")
     _check(bus != null, "EventBus disponible")
-    if bus != null and placement != null:
+    _check(state != null, "GameState disponible")
+    if bus != null and state != null and placement != null:
         bus.emit_signal(&"build_mode_requested", &"desk")
         _check(placement.is_building(), "entrée en mode placement sur build_mode_requested")
         bus.emit_signal(&"build_mode_cancelled")
         _check(not placement.is_building(), "sortie du mode sur build_mode_cancelled")
         _check(not placement.get_node("Ghost").visible, "ghost masqué après annulation")
+        _check(not placement.has_cell(), "case oubliée après annulation")
+        await _test_preview(bus, state, placement)
 
     main.queue_free()
     await process_frame
+
+
+func _test_preview(bus: Node, state: Node, placement: Node) -> void:
+    state.request_new_run(1)
+    _check(state.get_purchase_cost(&"desk") == 300, "coût initial du bureau")
+    placement.begin(&"desk")
+
+    placement._set_hover_point(Vector3(1.0, 0.0, 1.0))
+    _check(placement.get_preview_cell() == Vector2i(16, 16), "case calculée sur une case libre")
+    _check(placement.is_valid(), "ghost valide sur une case libre")
+    _check(placement.get_cost() == 300, "coût affiché avant achat")
+
+    placement._set_hover_point(Vector3(100.0, 0.0, 100.0))
+    _check(placement.has_cell(), "case connue hors carte")
+    _check(not placement.is_valid(), "ghost rouge hors carte")
+    _check(placement.get_node("Ghost").visible, "ghost affiché hors carte")
+    _check(not placement.get_node("HoverCell").visible, "surbrillance masquée hors carte")
+    var placed_before: int = state.get_buildings().size()
+    placement._confirm()
+    _check(state.get_buildings().size() == placed_before, "aucun placement hors carte")
+
+    placement._clear_preview()
+    _check(not placement.has_cell(), "case oubliée sans point au sol")
+    _check(not placement.get_node("Ghost").visible, "ghost masqué sans point au sol")
+    placement._confirm()
+    _check(state.get_buildings().size() == placed_before, "aucun placement sans case courante")
+    bus.emit_signal(&"resources_changed", state.get_snapshot())
+    _check(not placement.get_node("Ghost").visible, "pas de résurrection du ghost après resources_changed")
+
+    placement._set_hover_point(Vector3(1.0, 0.0, 1.0))
+    placement._confirm()
+    _check(state.get_buildings().size() == placed_before + 1, "placement confirmé sur une case libre")
+    _check(not placement.is_valid(), "case devenue occupée refusée")
+    _check(placement.get_cost() == 350, "coût après une copie")
+
+    placement._set_hover_point(Vector3(5.0, 0.0, 5.0))
+    _check(placement.is_valid(), "case voisine libre acceptée")
+    placement._confirm()
+    _check(state.get_buildings().size() == placed_before + 2, "second placement confirmé")
+    _check(placement.get_cost() == 400, "coût après deux copies")
+
+    placement.cancel()

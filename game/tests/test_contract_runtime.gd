@@ -1,6 +1,8 @@
 extends Node
 ## Test headless du branchement des contrats dans GameState.
 
+const APP_ID := &"app"
+
 var _failures := 0
 var _offered := 0
 var _completed_id: StringName = &""
@@ -21,6 +23,7 @@ func _ready() -> void:
     _test_failure()
     _test_abandon()
     _test_decline()
+    _test_refresh_signal()
 
     if _failures > 0:
         push_error("test_contract_runtime: %d erreur(s)" % _failures)
@@ -37,6 +40,12 @@ func _test_initial_offers() -> void:
     _expect(GameState.get_contract_offers().size() == 3, "trois offres lisibles")
     _expect(GameState.get_active_contract().is_empty(), "aucun contrat actif")
 
+    var copy := GameState.get_contract_offers()
+    copy[0]["locked"] = true
+    copy[0]["reason"] = &"test"
+    var fresh := GameState.get_contract_offers()
+    _expect(not fresh[0].locked and fresh[0].reason != &"test", "get_contract_offers copie les dictionnaires")
+
 
 func _test_accept_and_one_active() -> void:
     GameState.request_new_run(2)
@@ -48,6 +57,11 @@ func _test_accept_and_one_active() -> void:
     _expect(not active.is_empty(), "contrat actif")
     _expect(StringName(active.contract_id) == first_id, "bon contrat actif")
     _expect(GameState.get_contract_offers().size() == 2, "offre acceptée retirée")
+    for offer in GameState.get_contract_offers():
+        _expect(offer.locked and offer.reason == &"already_active", "offres verrouillées pendant le contrat")
+    var active_copy := GameState.get_active_contract()
+    active_copy["progress"] = 999.0
+    _expect(float(GameState.get_active_contract().progress) == 0.0, "get_active_contract copie le dictionnaire")
 
     # Le second accept est refusé volontairement : un seul contrat actif.
     var second_id: StringName = GameState.get_contract_offers()[0].contract_id
@@ -62,8 +76,8 @@ func _test_success() -> void:
     EventBus.placement_confirmed.emit(&"rack", Vector2i(2, 0))
     EventBus.placement_confirmed.emit(&"hub", Vector2i(4, 0))
 
-    var offers := GameState.get_contract_offers()
-    var app_id: StringName = offers[0].contract_id
+    var app_id: StringName = APP_ID
+    _expect(not _offer_by_id(app_id).is_empty(), "offre app présente")
     EventBus.contract_accepted.emit(app_id)
     var active := GameState.get_active_contract()
     _expect(not active.is_empty(), "app active")
@@ -75,6 +89,7 @@ func _test_success() -> void:
 
     _completed_id = &""
     _completed_success = false
+    _offered = 0
     var cash_before := float(GameState.get_snapshot().cash)
     var hype_before := float(GameState.get_snapshot().hype)
     var reputation_before := float(GameState.get_snapshot().reputation)
@@ -90,12 +105,14 @@ func _test_success() -> void:
     _expect(is_equal_approx(float(snapshot.reputation), reputation_before + reputation_reward), "réputation de réussite")
     _expect(float(snapshot.hype) >= hype_before + hype_reward, "hype de réussite")
     _expect(float(snapshot.cash) >= cash_before + prime, "prime versée")
+    _expect(_offered == 3, "offres réémises après succès")
+    _expect(GameState.get_contract_offers().size() == 3, "trois offres après succès")
 
 
 func _test_failure() -> void:
     GameState.request_new_run(4)
-    var offers := GameState.get_contract_offers()
-    var app_id: StringName = offers[0].contract_id
+    var app_id: StringName = APP_ID
+    _expect(not _offer_by_id(app_id).is_empty(), "offre app présente pour échec")
     EventBus.contract_accepted.emit(app_id)
     var active := GameState.get_active_contract()
     _expect(not active.is_empty(), "app active pour échec")
@@ -104,6 +121,7 @@ func _test_failure() -> void:
 
     _completed_id = &""
     _completed_success = true
+    _offered = 0
     var reputation_before := float(GameState.get_snapshot().reputation)
     for i in range(deadline + 10):
         GameState._on_tick()
@@ -114,13 +132,14 @@ func _test_failure() -> void:
     _expect(not _completed_success, "échec signalé")
     _expect(GameState.get_active_contract().is_empty(), "contrat échoué vidé")
     _expect(is_equal_approx(float(GameState.get_snapshot().reputation), reputation_before - failure_penalty), "réputation d'échec")
+    _expect(_offered == 3, "offres réémises au refresh")
     _expect(GameState.get_contract_offers().size() == 3, "offres rafraîchies à 120 s")
 
 
 func _test_abandon() -> void:
     GameState.request_new_run(5)
-    var offers := GameState.get_contract_offers()
-    var app_id: StringName = offers[0].contract_id
+    var app_id: StringName = APP_ID
+    _expect(not _offer_by_id(app_id).is_empty(), "offre app présente pour abandon")
     EventBus.contract_accepted.emit(app_id)
     var active := GameState.get_active_contract()
     var failure_penalty := float(active.data.reputation_failure)
@@ -128,20 +147,39 @@ func _test_abandon() -> void:
 
     _completed_id = &""
     _completed_success = true
+    _offered = 0
     EventBus.contract_abandon_requested.emit(app_id)
     _expect(_completed_id == app_id, "abandon signalé")
     _expect(not _completed_success, "abandon en échec")
     _expect(GameState.get_active_contract().is_empty(), "abandon vide le contrat")
     _expect(is_equal_approx(float(GameState.get_snapshot().reputation), reputation_before - failure_penalty), "réputation d'abandon")
+    _expect(_offered == 3, "offres réémises après abandon")
+    _expect(GameState.get_contract_offers().size() == 3, "trois offres après abandon")
 
 
 func _test_decline() -> void:
     GameState.request_new_run(6)
-    var offers := GameState.get_contract_offers()
-    var app_id: StringName = offers[0].contract_id
+    var app_id: StringName = APP_ID
+    _expect(not _offer_by_id(app_id).is_empty(), "offre app présente pour refus")
     EventBus.contract_declined.emit(app_id)
     _expect(GameState.get_contract_offers().size() == 2, "offre refusée retirée")
     _expect(GameState.get_active_contract().is_empty(), "refus sans contrat actif")
+
+
+func _test_refresh_signal() -> void:
+    GameState.request_new_run(7)
+    _offered = 0
+    for i in range(1200):
+        GameState._on_tick()
+    _expect(_offered == 3, "offres réémises au refresh sans actif")
+    _expect(GameState.get_contract_offers().size() == 3, "trois offres au refresh sans actif")
+
+
+func _offer_by_id(contract_id: StringName) -> Dictionary:
+    for offer in GameState.get_contract_offers():
+        if offer.contract_id == contract_id:
+            return offer
+    return {}
 
 
 func _on_offered(_contract_id: StringName) -> void:

@@ -63,6 +63,8 @@ func _test_accept_and_success() -> void:
     var accepted := _manager.accept(0, 1, 60.0, 0.0)
     _expect(accepted.ok, "accepter app")
     _expect(_manager.offers.size() == 2, "carte app retirée")
+    for offer in _manager.offers:
+        _expect(offer.locked and offer.reason == &"already_active", "offres verrouillées pendant le contrat")
 
     var second := _manager.accept(0, 1, 60.0, 0.0)
     _expect(not second.ok, "un seul contrat actif")
@@ -187,6 +189,8 @@ func _test_refresh_keeps_active() -> void:
     _expect(_manager.tick == 1200, "120 secondes simulées")
     _expect(not _manager.active.is_empty(), "contrat actif conservé au refresh")
     _expect(_manager.offers.size() == 3, "trois offres après refresh")
+    for offer in _manager.offers:
+        _expect(offer.locked and offer.reason == &"already_active", "offres verrouillées au refresh avec actif")
 
 
 func _test_reference_rate() -> void:

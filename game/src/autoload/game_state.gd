@@ -92,6 +92,7 @@ func request_new_run(seed_value: int) -> void:
 func _on_placement_confirmed(building_id: StringName, cell: Vector2i) -> void:
     var data := BUILDINGS.get_by_id(building_id)
     if data == null:
+        push_error("GameState: bâtiment inconnu %s" % building_id)
         EventBus.placement_rejected.emit(&"locked")
         return
 
@@ -110,7 +111,7 @@ func _on_placement_confirmed(building_id: StringName, cell: Vector2i) -> void:
     if _sim.act < data.unlock_act:
         EventBus.placement_rejected.emit(&"act_locked")
         return
-    if _sim.get_buildings().size() >= PROFILE.building_caps[_sim.act - 1]:
+    if _sim.get_buildings().size() >= _building_cap():
         EventBus.placement_rejected.emit(&"locked")
         return
     if data.is_unique and _sim.has_building(data.id):
@@ -144,7 +145,7 @@ func _on_building_upgrade_requested(building_id: StringName, cell: Vector2i) -> 
         EventBus.upgrade_rejected.emit(&"locked")
         return
 
-    var max_level := mini(data.max_level, PROFILE.max_levels[_sim.act - 1])
+    var max_level := mini(data.max_level, _max_level_for_act())
     if building.level >= max_level:
         EventBus.upgrade_rejected.emit(&"max_level")
         return
@@ -154,8 +155,11 @@ func _on_building_upgrade_requested(building_id: StringName, cell: Vector2i) -> 
         EventBus.upgrade_rejected.emit(&"not_enough_cash")
         return
 
+    if not _sim.upgrade_building(cell):
+        EventBus.upgrade_rejected.emit(&"locked")
+        return
+
     _sim.cash -= float(cost)
-    building.level += 1
     EventBus.building_upgraded.emit(building.id, building.cell, building.level)
     EventBus.resources_changed.emit(_sim.get_snapshot())
 
@@ -174,6 +178,20 @@ func _on_tick() -> void:
 
     EventBus.tick_advanced.emit(_sim.tick)
     EventBus.resources_changed.emit(_sim.get_snapshot())
+
+
+func _act_index() -> int:
+    ## Borne l'index d'acte au profil. Un acte hors profil ne doit pas planter.
+    var last := mini(PROFILE.building_caps.size(), PROFILE.max_levels.size()) - 1
+    return clampi(_sim.act - 1, 0, last)
+
+
+func _building_cap() -> int:
+    return PROFILE.building_caps[_act_index()]
+
+
+func _max_level_for_act() -> int:
+    return PROFILE.max_levels[_act_index()]
 
 
 func _is_allowed_speed(value: float) -> bool:

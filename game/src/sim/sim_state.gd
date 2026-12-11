@@ -57,7 +57,9 @@ func add_building(id: StringName, cell: Vector2i, footprint: Vector2i, level: in
 
 
 func get_buildings() -> Array[BuildingInstance]:
-    return buildings
+    var copy: Array[BuildingInstance] = []
+    copy.assign(buildings)
+    return copy
 
 
 func get_building_at(cell: Vector2i) -> BuildingInstance:
@@ -86,6 +88,14 @@ func set_building_active(cell: Vector2i, active: bool) -> bool:
     if building == null:
         return false
     building.active = active
+    return true
+
+
+func upgrade_building(cell: Vector2i) -> bool:
+    var building := get_building_at(cell)
+    if building == null:
+        return false
+    building.level += 1
     return true
 
 

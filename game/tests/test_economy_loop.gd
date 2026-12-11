@@ -46,6 +46,7 @@ func _test_opening() -> void:
     _expect(is_equal_approx(sim.price_per_unit, 10.0), "ouverture prix")
     _expect(is_equal_approx(sim.revenue_per_min, 600.0), "ouverture recettes")
     _expect(is_equal_approx(sim.upkeep_per_min, 60.0), "ouverture charges")
+    _expect(is_equal_approx(sim.quality, 60.0), "ouverture qualité")
     _expect(is_equal_approx(sim.cash - cash_before, 540.0), "ouverture cash sur 60 s")
     _expect(is_equal_approx(sim.compute, 20.0), "ouverture compute")
     _expect(sim.hype > 0.0, "ouverture hype")
@@ -131,6 +132,7 @@ func _test_reputation_drift() -> void:
     _place(positive, &"hub", Vector2i(4, 0))
     _run(positive, 600)
     _expect(is_equal_approx(positive.reputation, 62.0), "réputation positive")
+    _expect(is_equal_approx(positive.quality, 90.0), "qualité positive")
 
     var negative := _new_sim()
     negative.slop_meter = 100
@@ -139,6 +141,7 @@ func _test_reputation_drift() -> void:
     _place(negative, &"hub", Vector2i(4, 0))
     _run(negative, 600)
     _expect(is_equal_approx(negative.reputation, 58.0), "réputation négative")
+    _expect(is_equal_approx(negative.quality, 30.0), "qualité négative")
 
 
 func _test_hype_decay() -> void:

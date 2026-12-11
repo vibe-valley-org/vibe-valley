@@ -99,6 +99,7 @@ Notes :
 | `price_per_unit` | float | debug, prix d'une unité |
 | `revenue_per_min` | float | debug, recettes par minute |
 | `upkeep_per_min` | float | debug, charges par minute |
+| `quality` | float | debug, qualité courante |
 | `slop_meter` | int | HUD |
 | `speed` | float | HUD |
 | `seed` | int | carte d'empire |

@@ -141,7 +141,7 @@ func _refresh(snapshot: Dictionary) -> void:
     var revenue := float(snapshot.get("revenue_per_min", 0.0))
     var upkeep := float(snapshot.get("upkeep_per_min", 0.0))
     var net := float(snapshot.get("cash_per_min", 0.0))
-    var quality_value := _quality_from_price(price)
+    var quality_value := float(snapshot.get("quality", 0.0))
     var synergy := _economy.capped_synergy_bonus(2, LIBRARY.get_by_id(&"desk").synergy_bonus)
 
     _set_label("tick", str(snapshot.get("tick", 0)))
@@ -164,12 +164,6 @@ func _refresh(snapshot: Dictionary) -> void:
     _set_label("slopshare", "%.1f %%" % float(snapshot.get("slopshare", 0.0)))
     _set_label("volume", "×%.2f" % _economy.volume_multiplier(meter))
     _set_label("synergy", "+%.0f %%" % (synergy * 100.0))
-
-
-func _quality_from_price(price: float) -> float:
-    if price <= 0.0 or PROFILE.price_base <= 0.0:
-        return 0.0
-    return (price / PROFILE.price_base - PROFILE.price_quality_intercept) * PROFILE.price_quality_divisor
 
 
 func _set_label(key: String, value: String) -> void:

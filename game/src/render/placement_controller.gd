@@ -24,6 +24,7 @@ var _snapshot: Dictionary = {}
 var _building: BuildingData
 var _cell := Vector2i.ZERO
 var _valid := false
+var _has_cell := false
 var _cost := 0
 var _mouse_position := Vector2.ZERO
 var _rejecting := false
@@ -99,15 +100,14 @@ func begin(building_id: StringName) -> void:
         return
     _building = data
     _rejecting = false
+    _clear_preview()
     _update_hover(_mouse_position)
 
 
 ## Quitte le mode placement et masque le ghost.
 func cancel() -> void:
     _building = null
-    _valid = false
-    _ghost.visible = false
-    _cost_label.visible = false
+    _clear_preview()
     if _event_bus != null:
         _event_bus.emit_signal(&"build_mode_cancelled")
     else:
@@ -118,24 +118,40 @@ func is_building() -> bool:
     return _building != null
 
 
+func is_valid() -> bool:
+    return _valid
+
+
+func has_cell() -> bool:
+    return _has_cell
+
+
 func get_preview_cell() -> Vector2i:
     return _cell
+
+
+func get_cost() -> int:
+    return _cost
 
 
 func _update_hover(screen_position: Vector2) -> void:
     _mouse_position = screen_position
     var point: Variant = _ground_point(screen_position)
     if point == null:
-        _hide_preview()
+        _clear_preview()
         return
-    var cell := _grid.cell_at(point)
-    if not _grid.is_in_bounds(cell):
-        _hide_preview()
-        return
-    _hover.visible = true
-    _hover.position = _grid.cell_center(cell) + Vector3(0.0, 0.03, 0.0)
+    _set_hover_point(point)
+
+
+## Place la prévisualisation sur une case, valide ou non.
+func _set_hover_point(point: Vector3) -> void:
+    _cell = _grid.cell_at(point)
+    _has_cell = true
+    var in_bounds := _grid.is_in_bounds(_cell)
+    _hover.visible = in_bounds
+    if in_bounds:
+        _hover.position = _grid.cell_center(_cell) + Vector3(0.0, 0.03, 0.0)
     if _building != null:
-        _cell = cell
         _refresh_ghost()
 
 
@@ -148,14 +164,17 @@ func _ground_point(screen_position: Vector2) -> Variant:
     return Plane(Vector3.UP, 0.0).intersects_ray(from, direction)
 
 
-func _hide_preview() -> void:
+## Masque tout et oublie la case courante : plus aucun placement n'est possible.
+func _clear_preview() -> void:
+    _has_cell = false
+    _valid = false
     _hover.visible = false
     _ghost.visible = false
     _cost_label.visible = false
 
 
 func _confirm() -> void:
-    if _building == null or not _valid:
+    if _building == null or not _valid or not _has_cell:
         return
     if get_viewport().gui_get_hovered_control() != null:
         return
@@ -166,7 +185,12 @@ func _confirm() -> void:
 
 
 func _refresh_ghost() -> void:
-    if _building == null or _grid.is_in_bounds(_cell) == false:
+    if _building == null:
+        return
+    if not _has_cell:
+        _valid = false
+        _ghost.visible = false
+        _cost_label.visible = false
         return
     _cost = _purchase_cost(_building.id)
     var reason := PlacementRules.validate(
@@ -237,8 +261,7 @@ func _on_build_mode_requested(building_id: StringName) -> void:
 
 func _on_build_mode_cancelled() -> void:
     _building = null
-    _valid = false
-    _hide_preview()
+    _clear_preview()
 
 
 func _on_resources_changed(snapshot: Dictionary) -> void:

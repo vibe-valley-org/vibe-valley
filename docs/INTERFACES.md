@@ -113,6 +113,8 @@ Aucun consommateur ne modifie le dictionnaire. R3 formate les nombres, R1 utilis
 
 `GameState.get_contract_offers()` renvoie une copie des dictionnaires d'offres de contrat, avec `contract_id`, `quota`, `prime`, `locked`, `reason` et `data` (Resource `ContractData` partagée en lecture seule). `GameState.get_active_contract()` renvoie une copie du dictionnaire du contrat actif, avec `contract_id`, `quota`, `prime`, `progress`, `deadline_tick`, `remaining_ticks`, `quality_min` et `data`. R3 utilise `remaining_ticks` pour le compte à rebours et lit le reste sans le modifier.
 
+`GameState.get_active_event()` renvoie une copie de l'event actif, avec `event_id`, `started_tick` et `data` (Resource `EventData` en lecture seule). `GameState.get_event_data(event_id)` renvoie l'`EventData` du catalogue, utile pour un event instantané déjà résolu. R3 lit les clés i18n et les choix sans modifier les Resources.
+
 ## 5. Flux de construction
 
 1. R3 émet `build_mode_requested(building_id)`.
@@ -156,10 +158,14 @@ Les contrats ne sont pas encore sauvegardés en v1. #45 les ajoute en v2.
 Events :
 
 1. R2 émet `event_triggered(event_id)`.
-2. R3 affiche la carte et les choix.
+2. R3 lit `GameState.get_active_event()` ou `GameState.get_event_data(event_id)` et affiche la carte et les choix.
 3. R3 émet `event_choice_made(event_id, choice_id)`.
 4. R2 applique les effets et émet `event_resolved`.
 5. R3 ferme la carte et met à jour le HUD via `resources_changed`.
+
+Un event sans choix est résolu dans le tick. Si l'event a des choix, R2 suspend le tick et les contrats jusqu'à `event_choice_made`.
+
+Les events ne sont pas encore sauvegardés en v1. #45 les ajoute en v2.
 
 ## 7. Flux sauvegarde et run
 
@@ -229,6 +235,7 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 - `building_caps: Array[int]`, `max_levels: Array[int]`
 - `act2_revenue`, `act3_revenue`, `act3_min_reputation`
 - `inflation`, `fail_negative_cash_seconds`, `fail_zero_reputation_seconds`
+- `event_gravity`, gravité des réductions et des amendes
 
 `Economy` :
 
@@ -259,9 +266,32 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 - `advance` renvoie les résultats de réussite ou d'échec ; `GameState` applique les effets et émet les signaux.
 - `abandon` renvoie le même type de résultat qu'un échec, avec `abandoned: true`.
 
+`EventEffect` :
+
+- `kind: String`, une valeur de `none`, `production_multiplier`, `compute_multiplier`, `demand_multiplier`, `quality_bonus`, `hype`, `reputation`, `fine`, `subsidy`, `burnout`.
+- `value: float`, `duration_s: float`.
+- `condition_kind: String`, une valeur de `none`, `reputation_below`, `reputation_below_without_pr2`, avec `condition_value: float`.
+
+`EventChoice` :
+
+- `id: StringName`, `i18n_key: StringName`, `effects: Array[EventEffect]`.
+
 `EventData` :
 
-- `id`, `i18n_key`, `choices`, `effects`.
+- `id: StringName`, `i18n_key: StringName`, `effects: Array[EventEffect]`, `choices: Array[EventChoice]`.
+- `has_choices() -> bool`.
+
+`EventLibrary` :
+
+- `events: Array[EventData]`, `get_by_id(id: StringName) -> EventData`.
+
+`EventManager` :
+
+- Cycle de vie pur, sans noeud ni signal.
+- Cadence : premier event à 180 s, puis un toutes les 120 à 180 s, jamais le même deux fois de suite.
+- Gravité : `EconomyProfile.event_gravity` s'applique aux multiplicateurs inférieurs à 1 et aux amendes, pas aux bonus.
+- `trigger`, `advance`, `choose`, `get_modifiers`, `get_active_event`, `is_waiting`.
+- `advance` et `choose` renvoient les résultats ; `GameState` applique les effets et émet les signaux.
 
 R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les modifie pas. R1 lit `view_id` pour choisir la scène visuelle. Les textes sont des clés i18n, jamais des phrases.
 
@@ -313,6 +343,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - R2 : overlay de debug `F3`, taux réels de la run et multiplicateurs.
 - R2 : tests des contrats `test_contracts` et `test_contract_runtime`.
 - R2 : test de progression `test_progression_act2`.
+- R2 : test des events `test_events`.
 - R1 : test manuel de la caméra, de la grille, du ghost, des placements et des refus.
 - R3 : test manuel du HUD, des panneaux, des toasts, de l'i18n et des raisons de refus.
 - Test d'intégration : un bâtiment placé par R3 et R1 apparaît dans R2, débite le cash, puis met à jour le HUD et la vue sans appel direct.

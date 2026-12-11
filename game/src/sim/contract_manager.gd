@@ -98,6 +98,13 @@ func decline(index: int) -> Dictionary:
     return { "ok": true, "contract_id": contract_id }
 
 
+func offer_index(contract_id: StringName) -> int:
+    for i in range(offers.size()):
+        if offers[i].contract_id == contract_id:
+            return i
+    return -1
+
+
 func abandon() -> Dictionary:
     if active.is_empty():
         return { "ok": false, "reason": &"no_active_contract" }

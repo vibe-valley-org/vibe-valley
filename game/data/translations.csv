@@ -35,3 +35,10 @@ menu.language_en,Anglais,English
 menu.slop,Slop Meter,Slop Meter
 menu.quality,Qualité,Quality
 menu.volume,Volume,Volume
+onboarding.skip,Passer le tutoriel,Skip tutorial
+onboarding.step.1,Place un bureau pour produire du contenu.,Place a desk to produce content.
+onboarding.step.2,Place un rack pour fournir du compute.,Place a rack to provide compute.
+onboarding.step.3,Place un hub pour livrer ta production.,Place a hub to deliver your production.
+onboarding.step.4,Réalise ta première vente.,Make your first sale.
+onboarding.step.5,Accepte ton premier contrat.,Accept your first contract.
+menu.replay_tutorial,Rejouer le tutoriel,Replay tutorial

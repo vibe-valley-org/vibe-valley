@@ -47,6 +47,7 @@ func _test_opening() -> void:
     _expect(is_equal_approx(sim.revenue_per_min, 600.0), "ouverture recettes")
     _expect(is_equal_approx(sim.upkeep_per_min, 60.0), "ouverture charges")
     _expect(is_equal_approx(sim.cash - cash_before, 540.0), "ouverture cash sur 60 s")
+    _expect(is_equal_approx(sim.commercial_revenue, 600.0), "ouverture recettes cumulées")
     _expect(is_equal_approx(sim.compute, 20.0), "ouverture compute")
     _expect(sim.hype > 0.0, "ouverture hype")
     _expect(is_equal_approx(sim.reputation, 60.0), "ouverture reputation stable")

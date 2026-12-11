@@ -40,7 +40,7 @@ func _initialize() -> void:
     var snapshot := sim.get_snapshot()
     _expect(snapshot.seed == 42, "snapshot.seed")
     for key in [
-        "tick", "act", "cash", "compute", "hype", "reputation", "slopshare",
+        "tick", "act", "cash", "commercial_revenue", "compute", "hype", "reputation", "slopshare",
         "cash_per_min", "compute_per_min", "compute_consumed_per_min",
         "slop_per_min", "demand_per_min", "sold_per_min", "waste_per_min",
         "price_per_unit", "revenue_per_min", "upkeep_per_min", "slop_meter",

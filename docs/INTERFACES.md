@@ -102,7 +102,7 @@ Notes :
 
 Aucun consommateur ne modifie le dictionnaire. R3 formate les nombres, R1 utilise `act`, `speed` et `tick` pour les effets.
 
-`GameState.get_buildings()` renvoie les `BuildingInstance` de la run pour R1 et R3, avec `id`, `cell`, `footprint`, `level` et `active`. R1 recharge les vues sur `run_started` et les met à jour sur `building_placed` et `building_upgraded`.
+`GameState.get_buildings()` renvoie une copie du tableau des `BuildingInstance` de la run pour R1 et R3, avec `id`, `cell`, `footprint`, `level` et `active`. Le tableau et les instances sont en lecture seule : R1 et R3 ne doivent ni ajouter, ni retirer, ni modifier un bâtiment. R1 recharge les vues sur `run_started` et les met à jour sur `building_placed` et `building_upgraded`.
 
 ## 5. Flux de construction
 
@@ -115,13 +115,14 @@ Aucun consommateur ne modifie le dictionnaire. R3 formate les nombres, R1 utilis
 7. Si R2 refuse, il émet `placement_rejected(reason)` et ne débite rien.
 
 Raisons : `occupied`, `out_of_bounds`, `not_enough_cash`, `act_locked`, `locked`.
+`locked` couvre un identifiant inconnu, le plafond de bâtiments de l'acte, l'unicité et la réputation insuffisante.
 R3 traduit la raison avec une clé i18n, par exemple `ui.reason.occupied`.
 
 Amélioration :
 
 1. R1 ou R3 émet `building_upgrade_requested`.
 2. R2 vérifie le niveau, le cash et le verrou.
-3. R2 débite, monte le niveau, émet `building_upgraded` ou `upgrade_rejected`.
+3. R2 débite, appelle `SimState.upgrade_building(cell)`, émet `building_upgraded` ou `upgrade_rejected`.
 4. R1 met à jour la vue. R3 met à jour le HUD.
 
 Veille : `GameState.set_building_active(cell, active)` met le bâtiment en veille ou le réveille et émet `resources_changed`. Le signal UI viendra avec le panneau bâtiments #17.

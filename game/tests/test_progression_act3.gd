@@ -61,6 +61,12 @@ func _test_ipo_victory() -> void:
     _expect(GameState.get_snapshot().tick == tick_after + 1, "continuation libre après IPO")
     _expect(_finished_count == 1, "pas de deuxième run_finished")
 
+    GameState.set_speed(4.0)
+    var tick_fast: int = int(GameState.get_snapshot().tick)
+    GameState._on_tick()
+    _expect(GameState.get_snapshot().tick == tick_fast + 4, "continuation libre en 4x")
+    _expect(_finished_count == 1, "pas de run_finished en mode libre")
+
 
 func _test_bankruptcy() -> void:
     _finished_count = 0
@@ -99,6 +105,7 @@ func _load_state(act: int, cash: float, reputation: float, revenue: float, share
     data["reputation"] = reputation
     data["commercial_revenue"] = revenue
     data["slopshare"] = share
+    data["speed"] = 1.0
     _expect(GameState.load_save_data(data), "chargement état")
 
 

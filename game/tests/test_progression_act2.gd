@@ -40,7 +40,7 @@ func _test_act2_threshold() -> void:
     var revenue_per_tick := float(GameState.get_snapshot().revenue_per_min) * SimState.DT_SECONDS / 60.0
     _expect(revenue_per_tick > 0.0, "revenu de test positif")
 
-    _load_state(1, 100000.0, 60.0, PROFILE.act2_revenue - revenue_per_tick * 2.0)
+    _load_state(1, 100000.0, 60.0, PROFILE.act2_revenue - revenue_per_tick * 1.5)
     _place_act2_setup()
     GameState._on_tick()
     _expect(GameState.get_snapshot().act == 1, "acte 2 sous le seuil")

@@ -113,6 +113,7 @@ func _test_success() -> void:
 func _test_prime_not_commercial() -> void:
     GameState.request_new_run(7)
     var before := GameState.get_snapshot()
+    # Appel direct : isole la prime des recettes commerciales produites par le tick.
     GameState._apply_contract_result({
         "contract_id": &"test_prime",
         "success": true,

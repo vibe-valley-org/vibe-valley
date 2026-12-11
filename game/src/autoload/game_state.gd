@@ -49,6 +49,14 @@ func get_buildings() -> Array[BuildingInstance]:
     return _sim.get_buildings()
 
 
+## Coût réel de la prochaine copie, inflation comprise. Lecture seule pour R1 et R3.
+func get_purchase_cost(building_id: StringName) -> int:
+    var data := BUILDINGS.get_by_id(building_id)
+    if data == null:
+        return 0
+    return _economy.purchase_cost(data, _sim.get_purchase_count(data.id))
+
+
 func get_contract_offers() -> Array[Dictionary]:
     var copy: Array[Dictionary] = []
     for offer in _contracts.offers:

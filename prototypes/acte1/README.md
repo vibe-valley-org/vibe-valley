@@ -1,11 +1,13 @@
-# Vibe Valley : prototypes 3D acte 1
+# Vibe Valley : prototypes 3D de l’acte 1
 
-4 assets constructibles : bureau agent, rack GPU, hub de distribution et bean bag. En complément : capsule agent et carton. Le garage existant n'est pas dupliqué.
+La collection Blender regroupe quatre bâtiments (bureau, rack, hub, bean bag), une capsule agent avec chapeau et un carton. Les bâtiments ont un socle de 3,8 × 3,8 m pour deux cases de 2 m. La capsule repose au sol. Les exports utilisent des couleurs de sommets (Cloud, beige, Ink, Gold et Lime) et un matériau mat par modèle.
 
-Chaque GLB est indépendant et centré au sol, les quatre éléments constructibles disposent d'un socle 3,8 x 3,8 m pour une emprise de deux cases de 2 m. Agent : 1,6 m environ. Les couleurs sont portées par les sommets, avec un matériau mat unique par objet. Le .blend rassemble les modèles pour la revue ; les formes ont été fusionnées dans chaque objet et les composants ne sont plus séparés. Voir statistiques.json pour les triangles.
+Le garage conserve l’ouverture sectionnelle du V2. Son emprise est de 3,78 × 3,78 m. Le GLB passe de 5 320 à 4 572 triangles, de 52 à 7 maillages et de cinq à un matériau. La structure est fusionnée et les sections mobiles sont synchronisées dans le clip garage_door.
 
-Sources : prototypes créés pour Vibe Valley, avec script Blender inclus. Aucune ressource externe. Inscrire les crédits dans le projet si ces modèles sont acceptés.
+## Vérification
 
-À vérifier avant intégration : import Godot et conservation des couleurs de sommets, orientation devant, placement et collisions, conformité visuelle et validation de Mattia (R1). Les modèles sont statiques ; caméra, ouverture, VFX et animations ne sont pas inclus. L'environnement complet, les icônes UI et le contenu du GDD ne sont pas fournis. Le garage V2 existe séparément et n'a pas été modifié.
+Les sept GLB s’importent sous Godot 4.7.2. Les données de couleur et le clip garage_door sont présents. Au moment de l’intégration, activer vertex_color_use_as_albedo sur le matériau et vérifier visuellement la palette, l’orientation et le placement dans la scène de jeu. Les aperçus PNG sont des rendus de contrôle Blender.
 
-Garage V2 : prototype séparé, 6 x 6 m, 5320 triangles et cinq matériaux : hors budgets de la charte ; caméra dans Blender seulement, animation et import Godot non vérifiés. À revoir avec R1 avant toute intégration. L'issue #14 prévoit actuellement des assets CC0 et aucun Blender : cette PR est une proposition à examiner, sans modification de ce périmètre.
+build_assets.py régénère la collection, ses exports et l’aperçu à partir de la scène par défaut. optimize_garage.py prend comme entrée le garage Blender V2 du commit ecb10ce et remplace ce fichier et son GLB dans le dossier de travail. Utiliser une copie du V2 pour relancer le script.
+
+Ces modèles originaux sont une proposition de direction artistique, sans ressources externes. L’intégration et le stockage des sources et GLB restent à valider avec Mattia. L’issue #14 prévoit un pack CC0 et doit être mise à jour par l’équipe si elle retient ce pipeline.

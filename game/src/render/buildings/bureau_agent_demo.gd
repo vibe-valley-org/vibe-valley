@@ -48,8 +48,9 @@ func _spawn(column: int, row: int, level: int, powered: bool) -> void:
 
 func _add_pips(origin: Vector3, level: int, powered: bool) -> void:
     var material := _pip_material if powered else _pip_off_material
+    _add_box(origin + Vector3(2.16, 0.025, 1.5), Vector3(0.34, 0.05, 0.34), _pad_material)
     for index in level:
-        var offset := Vector3(2.16, 0.08 + float(index) * 0.2, 1.5)
+        var offset := Vector3(2.16, 0.1 + float(index) * 0.2, 1.5)
         _add_box(origin + offset, Vector3(0.26, 0.12, 0.26), material)
 
 

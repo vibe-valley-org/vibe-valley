@@ -188,6 +188,7 @@ func from_save_data(data: Dictionary) -> bool:
         return false
 
     # La sauvegarde v1 ne contient pas les bâtiments. La v2 les ajoute (#45).
+    # Un acte 3 chargé sans campus reste acte 3 : l'invariant sera revérifié en v2.
     clear_buildings()
 
     tick = saved_tick

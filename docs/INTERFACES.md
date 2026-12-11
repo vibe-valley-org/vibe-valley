@@ -85,6 +85,8 @@ Notes :
 |---|---|---|
 | `tick` | int | debug, animations |
 | `act` | int | HUD, déblocages |
+| `victory` | bool | HUD et fin de run, IPO atteinte |
+| `finished` | bool | HUD et fin de run, défaite |
 | `cash` | float | HUD |
 | `commercial_revenue` | float | HUD et debug, recettes commerciales cumulées |
 | `compute` | float | HUD, UC/min fournis |
@@ -178,6 +180,10 @@ Run :
 4. R2 émet `run_finished(victory, stats)` à l'IPO, à la faillite ou au shutdown.
 5. R3 affiche la carte d'empire et le post-mortem.
 
+`stats` : `seed`, `act`, `cash`, `commercial_revenue`, `reputation`, `slopshare`, `run_time_s`, `buildings`, `agents`, `victory`.
+
+Après une victoire, la run continue en mode libre : `victory` reste vrai, `finished` reste faux, et `run_finished` n'est émis qu'une fois. Après une défaite, `finished` passe à vrai et le tick s'arrête.
+
 ## 8. Données de gameplay
 
 Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
@@ -233,7 +239,7 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 `Economy` :
 
 - `Economy.new(profile: EconomyProfile, library: BuildingLibrary)`.
-- Fonctions pures : compute, qualité, prix, demande, ventes, déchets, hype, réputation, slopshare, coûts et synergie. Aucun noeud Godot.
+- Fonctions pures : compute, qualité, prix, demande, ventes, déchets, hype, réputation, slopshare, IPO, coûts et synergie. Aucun noeud Godot.
 
 `ContractData` :
 
@@ -313,6 +319,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - R2 : overlay de debug `F3`, taux réels de la run et multiplicateurs.
 - R2 : tests des contrats `test_contracts` et `test_contract_runtime`.
 - R2 : test de progression `test_progression_act2`.
+- R2 : test de progression `test_progression_act3`.
 - R1 : test manuel de la caméra, de la grille, du ghost, des placements et des refus.
 - R3 : test manuel du HUD, des panneaux, des toasts, de l'i18n et des raisons de refus.
 - Test d'intégration : un bâtiment placé par R3 et R1 apparaît dans R2, débite le cash, puis met à jour le HUD et la vue sans appel direct.

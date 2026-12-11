@@ -13,12 +13,14 @@ const ALLOWED_SPEEDS := [0.0, 1.0, 2.0, 4.0]
 var _sim := SimState.new()
 var _timer: Timer
 var _was_paused := false
+var _run_finished_emitted := false
 var _economy := Economy.new(PROFILE, BUILDINGS)
 var _contracts := ContractManager.new(PROFILE, CONTRACTS)
 
 
 func _ready() -> void:
     _sim.apply_config(DEFAULT_CONFIG)
+    _run_finished_emitted = false
     _contracts.reset(_sim.act, _sim.reputation, _sim.hype)
 
     _timer = Timer.new()
@@ -69,6 +71,7 @@ func load_save_data(data: Dictionary) -> bool:
     if not _sim.from_save_data(data):
         return false
 
+    _run_finished_emitted = false
     if not _contracts.active.is_empty():
         push_warning("GameState: contrat actif perdu au chargement, la sauvegarde v1 ne le contient pas.")
     _contracts.reset(_sim.act, _sim.reputation, _sim.hype)
@@ -106,6 +109,7 @@ func set_building_active(cell: Vector2i, active: bool) -> bool:
 func request_new_run(seed_value: int) -> void:
     _sim.apply_config(DEFAULT_CONFIG)
     _sim.run_seed = seed_value
+    _run_finished_emitted = false
     _contracts.reset(_sim.act, _sim.reputation, _sim.hype)
     _was_paused = false
 
@@ -117,6 +121,10 @@ func request_new_run(seed_value: int) -> void:
 
 
 func _on_placement_confirmed(building_id: StringName, cell: Vector2i) -> void:
+    if _sim.finished:
+        EventBus.placement_rejected.emit(&"locked")
+        return
+
     var data := BUILDINGS.get_by_id(building_id)
     if data == null:
         push_error("GameState: bâtiment inconnu %s" % building_id)
@@ -164,6 +172,10 @@ func _on_placement_confirmed(building_id: StringName, cell: Vector2i) -> void:
 
 
 func _on_building_upgrade_requested(building_id: StringName, cell: Vector2i) -> void:
+    if _sim.finished:
+        EventBus.upgrade_rejected.emit(&"locked")
+        return
+
     var building := _sim.get_building_at(cell)
     if building == null or building.id != building_id:
         EventBus.upgrade_rejected.emit(&"locked")
@@ -194,6 +206,9 @@ func _on_building_upgrade_requested(building_id: StringName, cell: Vector2i) -> 
 
 
 func _on_tick() -> void:
+    if _sim.finished:
+        return
+
     var ticks := int(_sim.speed)
     if ticks <= 0:
         if not _was_paused:
@@ -220,12 +235,24 @@ func _on_tick() -> void:
             _emit_contract_offers()
         elif _contracts.tick % ContractManager.REFRESH_TICKS == 0:
             _emit_contract_offers()
+        if _sim.finished or (_sim.victory and not _run_finished_emitted):
+            break
+
+    if not _run_finished_emitted:
+        if _sim.victory:
+            _run_finished_emitted = true
+            EventBus.run_finished.emit(true, _run_stats())
+        elif _sim.finished:
+            _run_finished_emitted = true
+            EventBus.run_finished.emit(false, _run_stats())
 
     EventBus.tick_advanced.emit(_sim.tick)
     EventBus.resources_changed.emit(_sim.get_snapshot())
 
 
 func _on_contract_accepted(contract_id: StringName) -> void:
+    if _sim.finished:
+        return
     var index := _contracts.offer_index(contract_id)
     if index < 0:
         push_warning("GameState: contrat inconnu %s" % contract_id)
@@ -237,6 +264,8 @@ func _on_contract_accepted(contract_id: StringName) -> void:
 
 
 func _on_contract_declined(contract_id: StringName) -> void:
+    if _sim.finished:
+        return
     var index := _contracts.offer_index(contract_id)
     if index < 0:
         push_warning("GameState: contrat inconnu %s" % contract_id)
@@ -246,6 +275,8 @@ func _on_contract_declined(contract_id: StringName) -> void:
 
 
 func _on_contract_abandon_requested(contract_id: StringName) -> void:
+    if _sim.finished:
+        return
     if _contracts.active.is_empty() or _contracts.active.contract_id != contract_id:
         push_warning("GameState: abandon sans contrat actif correspondant.")
         return
@@ -268,6 +299,21 @@ func _apply_contract_result(result: Dictionary) -> void:
 func _emit_contract_offers() -> void:
     for offer in _contracts.offers:
         EventBus.contract_offered.emit(offer.contract_id)
+
+
+func _run_stats() -> Dictionary:
+    return {
+        "seed": _sim.run_seed,
+        "act": _sim.act,
+        "cash": _sim.cash,
+        "commercial_revenue": _sim.commercial_revenue,
+        "reputation": _sim.reputation,
+        "slopshare": _sim.slopshare,
+        "run_time_s": _sim.run_time_s,
+        "buildings": _sim.get_buildings().size(),
+        "agents": _sim.count_buildings(&"desk"),
+        "victory": _sim.victory,
+    }
 
 
 func _act_index() -> int:

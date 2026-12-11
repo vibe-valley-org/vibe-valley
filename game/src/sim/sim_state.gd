@@ -52,14 +52,10 @@ func apply_config(config: SimConfig) -> void:
     clear_buildings()
 
 
-func advance_tick(economy: Economy = null) -> void:
+func advance_tick(economy: Economy) -> void:
+    assert(economy != null, "Economy manquante pour le tick.")
     tick += 1
     run_time_s = tick * DT_SECONDS
-
-    if economy == null:
-        _reset_rates()
-        return
-
     _step_economy(economy)
 
 
@@ -126,6 +122,7 @@ func increment_purchase_count(id: StringName) -> void:
 
 
 func to_save_data() -> Dictionary:
+    # `compute` est un flux : sa valeur sauvegardée sera retirée en v2 (#45).
     return {
         "tick": tick,
         "run_time_s": run_time_s,

@@ -7,6 +7,7 @@ const TEST_DIR := "user://test_saves_v2"
 
 var _manager: Node
 var _failures := 0
+var _finished_signals := 0
 
 
 func _ready() -> void:
@@ -14,6 +15,7 @@ func _ready() -> void:
     if timer != null:
         timer.stop()
 
+    EventBus.run_finished.connect(_on_run_finished)
     _manager = SAVE_MANAGER_SCRIPT.new()
     _manager.base_dir = TEST_DIR
     add_child(_manager)
@@ -84,6 +86,7 @@ func _test_full_roundtrip() -> void:
 
     var loaded: Dictionary = _manager.load_slot(1)
     _expect(loaded.ok, "chargement v2 complet")
+    _expect(_finished_signals == 0, "pas de run_finished au chargement")
 
     var snapshot := GameState.get_snapshot()
     _expect(snapshot.seed == 123, "seed v2 restauré")
@@ -268,6 +271,10 @@ func _test_invalid_sections() -> void:
 func _apply_event_results(results: Array[Dictionary]) -> void:
     for result in results:
         GameState._apply_event_result(result)
+
+
+func _on_run_finished(_victory: bool, _stats: Dictionary) -> void:
+    _finished_signals += 1
 
 
 func _slot_path(slot: int) -> String:

@@ -141,6 +141,22 @@ func slot_info(slot: int) -> Dictionary:
     }
 
 
+func delete_slot(slot: int) -> Dictionary:
+    ## Suppression explicite du slot et de son backup après confirmation UI.
+    if not _valid_slot(slot):
+        return { "ok": false, "reason": &"invalid_slot" }
+    var path := _slot_path(slot)
+    var found := false
+    for candidate in [path, path + BACKUP_SUFFIX]:
+        if FileAccess.file_exists(candidate):
+            found = true
+            if DirAccess.remove_absolute(candidate) != OK:
+                return { "ok": false, "reason": &"io_error" }
+    if not found:
+        return { "ok": false, "reason": &"no_save" }
+    return { "ok": true }
+
+
 func _on_save_requested(slot: int) -> void:
     save(slot)
 

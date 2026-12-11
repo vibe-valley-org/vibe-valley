@@ -10,11 +10,12 @@ extends Node3D
 const FOOTPRINT := Vector2i(2, 2)
 const MAX_LEVEL := 5
 const PLINTH_HEIGHT := 0.10
+const WALL_TOP := 1.90
 
 ## Palette unique du bâtiment : cinq couleurs, aucune texture.
 const COLOR_CONCRETE := Color("3a4152")
 const COLOR_WALL := Color("e4ddc9")
-const COLOR_WOOD := Color("b97a4b")
+const COLOR_WOOD := Color("a96b3f")
 const COLOR_CHARCOAL := Color("1b1e29")
 const COLOR_GLOW := Color("c6ff00")
 const COLOR_OFF := Color("232838")
@@ -92,7 +93,7 @@ func _glow_material() -> StandardMaterial3D:
     var material := _matte_material(COLOR_GLOW)
     material.emission_enabled = true
     material.emission = COLOR_GLOW
-    material.emission_energy_multiplier = 1.4
+    material.emission_energy_multiplier = 0.9
     return material
 
 
@@ -137,6 +138,25 @@ func _add_box(
     var box := BoxMesh.new()
     box.size = size
     _add_mesh(part, material_key, box, center, basis)
+
+
+func _add_cylinder(
+    part: Dictionary,
+    material_key: StringName,
+    center: Vector3,
+    top_radius: float,
+    bottom_radius: float,
+    height: float,
+    segments: int,
+    basis := Basis.IDENTITY
+) -> void:
+    var cylinder := CylinderMesh.new()
+    cylinder.top_radius = top_radius
+    cylinder.bottom_radius = bottom_radius
+    cylinder.height = height
+    cylinder.radial_segments = segments
+    cylinder.rings = 1
+    _add_mesh(part, material_key, cylinder, center, basis)
 
 
 func _add_mesh(
@@ -191,106 +211,192 @@ func _mesh_triangles(mesh: Mesh) -> int:
     return total
 
 
-# --- Géométrie -------------------------------------------------------------
+# --- Niveau 1 --------------------------------------------------------------
 
-## Niveau 1 : dalle, deux murs, bureau, écran, chaise et câbles.
 func _static_geometry() -> Dictionary:
     var part := _new_part()
-    var slab := Vector3(0.0, PLINTH_HEIGHT * 0.5, 0.0)
-    _add_box(part, &"concrete", slab, Vector3(4.0, PLINTH_HEIGHT, 4.0))
-    _add_box(part, &"wall", Vector3(0.0, 1.0, -1.95), Vector3(3.9, 1.8, 0.1))
-    _add_box(part, &"wall", Vector3(-1.95, 0.65, 0.0), Vector3(0.1, 1.1, 3.9))
-    _add_box(part, &"charcoal", Vector3(0.0, 0.2, -1.89), Vector3(3.86, 0.2, 0.04))
-    _add_box(part, &"charcoal", Vector3(-1.89, 0.2, 0.0), Vector3(0.04, 0.2, 3.86))
-
-    _add_box(part, &"wood", Vector3(0.0, 0.86, -1.25), Vector3(2.3, 0.08, 0.9))
-    _add_box(part, &"charcoal", Vector3(-1.05, 0.48, -1.25), Vector3(0.08, 0.68, 0.84))
-    _add_box(part, &"charcoal", Vector3(1.05, 0.48, -1.25), Vector3(0.08, 0.68, 0.84))
-    _add_box(part, &"charcoal", Vector3(0.0, 0.925, -0.98), Vector3(0.7, 0.03, 0.24))
-    _add_box(part, &"charcoal", Vector3(0.5, 0.925, -1.0), Vector3(0.08, 0.03, 0.12))
-
-    _add_box(part, &"charcoal", Vector3(-0.35, 1.28, -1.48), Vector3(1.0, 0.58, 0.07))
-    _add_box(part, &"glow", Vector3(-0.35, 1.28, -1.435), Vector3(0.88, 0.46, 0.02))
-    _add_box(part, &"charcoal", Vector3(-0.35, 1.0, -1.52), Vector3(0.08, 0.16, 0.08))
-    _add_box(part, &"charcoal", Vector3(-0.35, 0.925, -1.47), Vector3(0.4, 0.03, 0.18))
-
-    _add_box(part, &"charcoal", Vector3(0.0, 0.14, -0.05), Vector3(0.5, 0.08, 0.5))
-    _add_box(part, &"charcoal", Vector3(0.0, 0.30, -0.05), Vector3(0.1, 0.28, 0.1))
-    _add_box(part, &"wood", Vector3(0.0, 0.47, -0.05), Vector3(0.62, 0.1, 0.6))
-    _add_box(part, &"charcoal", Vector3(0.0, 0.82, -0.38), Vector3(0.58, 0.62, 0.1))
-
-    _add_box(part, &"charcoal", Vector3(-0.62, 0.6, -1.62), Vector3(0.05, 0.56, 0.05))
-    _add_box(part, &"charcoal", Vector3(-0.62, 0.13, -1.35), Vector3(0.05, 0.05, 0.55))
-    _add_box(part, &"charcoal", Vector3(0.95, 0.55, -1.62), Vector3(0.05, 0.46, 0.05))
-    _add_box(part, &"charcoal", Vector3(0.95, 0.13, -1.45), Vector3(0.35, 0.05, 0.05))
+    _add_base(part)
+    _add_walls(part)
+    _add_wall_details(part)
+    _add_desk(part)
+    _add_main_screen(part)
+    _add_peripherals(part)
+    _add_chair(part)
+    _add_cables(part)
+    _add_clutter(part)
     return part
 
+
+## Dalle, rebord des côtés ouverts et tapis de sol.
+func _add_base(part: Dictionary) -> void:
+    _add_box(part, &"concrete", Vector3(0.0, 0.05, 0.0), Vector3(4.0, 0.10, 4.0))
+    _add_box(part, &"charcoal", Vector3(0.0, 0.135, 1.96), Vector3(4.0, 0.05, 0.08))
+    _add_box(part, &"charcoal", Vector3(1.96, 0.135, 0.0), Vector3(0.08, 0.05, 4.0))
+
+
+## Deux murs ouverts vers la caméra, avec chapeau et plinthe.
+func _add_walls(part: Dictionary) -> void:
+    _add_box(part, &"wall", Vector3(0.0, 1.0, -1.95), Vector3(3.9, 1.8, 0.1))
+    _add_box(part, &"wall", Vector3(-1.95, 0.65, 0.0), Vector3(0.1, 1.1, 3.9))
+    _add_box(part, &"charcoal", Vector3(0.0, WALL_TOP + 0.025, -1.95), Vector3(3.9, 0.05, 0.1))
+    _add_box(part, &"charcoal", Vector3(-1.95, 1.225, 0.0), Vector3(0.1, 0.05, 3.9))
+    _add_box(part, &"charcoal", Vector3(0.0, 0.22, -1.88), Vector3(3.86, 0.22, 0.05))
+    _add_box(part, &"charcoal", Vector3(-1.88, 0.22, 0.0), Vector3(0.05, 0.22, 3.86))
+
+
+## Pegboard, outils, post-it et affiche : la personnalité du garage.
+func _add_wall_details(part: Dictionary) -> void:
+    _add_box(part, &"wood", Vector3(-1.25, 1.35, -1.885), Vector3(0.9, 0.7, 0.03))
+    _add_box(part, &"charcoal", Vector3(-1.25, 1.72, -1.875), Vector3(0.98, 0.045, 0.04))
+    _add_box(part, &"charcoal", Vector3(-1.25, 0.98, -1.875), Vector3(0.98, 0.045, 0.04))
+    _add_box(part, &"charcoal", Vector3(-1.72, 1.35, -1.875), Vector3(0.045, 0.78, 0.04))
+    _add_box(part, &"charcoal", Vector3(-0.78, 1.35, -1.875), Vector3(0.045, 0.78, 0.04))
+
+    _add_box(part, &"charcoal", Vector3(-1.5, 1.38, -1.855), Vector3(0.04, 0.26, 0.04))
+    _add_box(part, &"charcoal", Vector3(-1.5, 1.52, -1.855), Vector3(0.12, 0.06, 0.04))
+    _add_box(part, &"glow", Vector3(-1.06, 1.46, -1.855), Vector3(0.06, 0.12, 0.04))
+    _add_box(part, &"charcoal", Vector3(-1.06, 1.3, -1.855), Vector3(0.03, 0.18, 0.03))
+
+    _add_box(part, &"wall", Vector3(-1.6, 1.58, -1.855), Vector3(0.13, 0.13, 0.02))
+    _add_box(part, &"wall", Vector3(-1.4, 1.62, -1.855), Vector3(0.13, 0.13, 0.02))
+    _add_box(part, &"accent", Vector3(-1.22, 1.57, -1.855), Vector3(0.13, 0.13, 0.02))
+
+    _add_box(part, &"charcoal", Vector3(-1.885, 0.85, 0.9), Vector3(0.04, 0.52, 0.4))
+    _add_box(part, &"accent", Vector3(-1.86, 0.85, 0.9), Vector3(0.02, 0.44, 0.32))
+
+    _add_cylinder(part, &"charcoal", Vector3(1.55, 1.62, -1.88), 0.16, 0.16, 0.03, 6, Basis(Vector3.RIGHT, deg_to_rad(90.0)))
+    _add_box(part, &"accent", Vector3(1.55, 1.65, -1.86), Vector3(0.018, 0.11, 0.015))
+    _add_box(part, &"accent", Vector3(1.58, 1.62, -1.86), Vector3(0.09, 0.018, 0.015))
+
+
+## Bureau : plateau, caisson à tiroirs, pied métal, passe-câble.
+func _add_desk(part: Dictionary) -> void:
+    _add_box(part, &"wood", Vector3(0.0, 0.88, -1.15), Vector3(2.3, 0.07, 0.9))
+    _add_box(part, &"charcoal", Vector3(0.0, 0.825, -0.72), Vector3(2.3, 0.08, 0.05))
+    _add_box(part, &"charcoal", Vector3(-1.08, 0.49, -1.15), Vector3(0.06, 0.71, 0.84))
+    _add_box(part, &"wood", Vector3(1.0, 0.49, -1.15), Vector3(0.28, 0.71, 0.84))
+    _add_box(part, &"charcoal", Vector3(1.0, 0.67, -0.715), Vector3(0.24, 0.22, 0.025))
+    _add_box(part, &"charcoal", Vector3(1.0, 0.40, -0.715), Vector3(0.24, 0.22, 0.025))
+    _add_box(part, &"wall", Vector3(1.0, 0.67, -0.735), Vector3(0.14, 0.03, 0.03))
+    _add_box(part, &"wall", Vector3(1.0, 0.40, -0.735), Vector3(0.14, 0.03, 0.03))
+    _add_box(part, &"charcoal", Vector3(0.0, 0.80, -1.42), Vector3(1.7, 0.05, 0.12))
+
+
+## Écran principal : dalle éteignable, lignes de terminal, pied et webcam.
+func _add_main_screen(part: Dictionary) -> void:
+    _add_box(part, &"charcoal", Vector3(-0.4, 1.29, -1.46), Vector3(1.0, 0.6, 0.07))
+    _add_box(part, &"glow", Vector3(-0.4, 1.29, -1.415), Vector3(0.9, 0.5, 0.02))
+    _add_box(part, &"charcoal", Vector3(-0.62, 1.40, -1.402), Vector3(0.34, 0.035, 0.012))
+    _add_box(part, &"charcoal", Vector3(-0.56, 1.315, -1.402), Vector3(0.44, 0.03, 0.012))
+    _add_box(part, &"charcoal", Vector3(-0.66, 1.23, -1.402), Vector3(0.24, 0.03, 0.012))
+    _add_box(part, &"charcoal", Vector3(-0.4, 1.02, -1.5), Vector3(0.1, 0.18, 0.06))
+    _add_box(part, &"charcoal", Vector3(-0.4, 0.93, -1.46), Vector3(0.42, 0.025, 0.22))
+    _add_box(part, &"charcoal", Vector3(-0.4, 1.61, -1.46), Vector3(0.12, 0.07, 0.07))
+    _add_box(part, &"glow", Vector3(-0.4, 1.61, -1.415), Vector3(0.03, 0.03, 0.015))
+
+
+## Clavier à touches, souris : les détails qui font lire le poste de travail.
+func _add_peripherals(part: Dictionary) -> void:
+    _add_box(part, &"charcoal", Vector3(0.0, 0.925, -0.98), Vector3(0.72, 0.025, 0.26))
+    for column in [-0.24, 0.0, 0.24]:
+        for row in [-1.03, -0.92]:
+            _add_box(part, &"wall", Vector3(column, 0.945, row), Vector3(0.09, 0.018, 0.07))
+    _add_box(part, &"charcoal", Vector3(0.5, 0.94, -1.0), Vector3(0.09, 0.04, 0.13))
+    _add_box(part, &"wall", Vector3(0.5, 0.962, -1.02), Vector3(0.02, 0.01, 0.05))
+
+
+## Chaise de bureau : assise, dossier incliné, logo, accoudoirs, étoile.
+func _add_chair(part: Dictionary) -> void:
+    _add_box(part, &"wood", Vector3(0.0, 0.55, -0.05), Vector3(0.62, 0.08, 0.6))
+    _add_box(part, &"charcoal", Vector3(0.0, 0.605, -0.03), Vector3(0.54, 0.04, 0.52))
+    var tilt := Basis(Vector3.RIGHT, deg_to_rad(-8.0))
+    _add_box(part, &"charcoal", Vector3(0.0, 0.89, -0.37), Vector3(0.54, 0.52, 0.09), tilt)
+    _add_box(part, &"accent", Vector3(0.0, 0.92, -0.37) + tilt * Vector3(0.0, 0.0, 0.055), Vector3(0.14, 0.14, 0.02), tilt)
+    _add_box(part, &"charcoal", Vector3(0.0, 0.33, -0.05), Vector3(0.1, 0.26, 0.1))
+    _add_box(part, &"charcoal", Vector3(0.0, 0.17, -0.05), Vector3(0.72, 0.05, 0.08))
+    _add_box(part, &"charcoal", Vector3(0.0, 0.17, -0.05), Vector3(0.08, 0.05, 0.62))
+    _add_box(part, &"charcoal", Vector3(0.33, 0.65, -0.05), Vector3(0.05, 0.16, 0.05))
+    _add_box(part, &"charcoal", Vector3(-0.33, 0.65, -0.05), Vector3(0.05, 0.16, 0.05))
+    _add_box(part, &"charcoal", Vector3(0.33, 0.74, -0.05), Vector3(0.08, 0.04, 0.32))
+    _add_box(part, &"charcoal", Vector3(-0.33, 0.74, -0.05), Vector3(0.08, 0.04, 0.32))
+
+
+## Câbles au sol et multiprise sous le bureau.
+func _add_cables(part: Dictionary) -> void:
+    _add_box(part, &"charcoal", Vector3(-0.45, 0.72, -1.55), Vector3(0.04, 0.56, 0.04))
+    _add_box(part, &"charcoal", Vector3(0.05, 0.14, -1.55), Vector3(1.0, 0.04, 0.04))
+    _add_box(part, &"charcoal", Vector3(0.55, 0.14, -1.35), Vector3(0.04, 0.04, 0.44))
+    _add_box(part, &"charcoal", Vector3(0.9, 0.14, -1.13), Vector3(0.75, 0.04, 0.04))
+    _add_box(part, &"charcoal", Vector3(0.95, 0.68, -1.55), Vector3(0.04, 0.48, 0.04))
+    _add_box(part, &"charcoal", Vector3(1.3, 0.14, -1.0), Vector3(0.4, 0.06, 0.12))
+    _add_box(part, &"glow", Vector3(1.2, 0.175, -1.0), Vector3(0.03, 0.015, 0.03))
+    _add_box(part, &"glow", Vector3(1.3, 0.175, -1.0), Vector3(0.03, 0.015, 0.03))
+
+
+## Poubelle et paperasse : le désordre d'un garage qui produit du slop.
+func _add_clutter(part: Dictionary) -> void:
+    _add_cylinder(part, &"concrete", Vector3(1.6, 0.25, 0.35), 0.18, 0.15, 0.3, 8)
+    _add_box(part, &"wall", Vector3(1.58, 0.43, 0.35), Vector3(0.14, 0.18, 0.14), Basis(Vector3.UP, deg_to_rad(20.0)))
+    _add_box(part, &"wall", Vector3(1.66, 0.4, 0.3), Vector3(0.1, 0.12, 0.1), Basis(Vector3.UP, deg_to_rad(-15.0)))
+
+
+# --- Props de niveau -------------------------------------------------------
 
 ## Niveau 2 : second écran, légèrement de biais.
 func _second_screen_geometry() -> Dictionary:
     var part := _new_part()
     var basis := Basis(Vector3.UP, deg_to_rad(-14.0))
-    var bezel := Vector3(0.62, 1.22, -1.46)
-    _add_box(part, &"charcoal", bezel, Vector3(0.78, 0.44, 0.06), basis)
-    _add_box(part, &"glow", bezel + basis * Vector3(0.0, 0.0, 0.04), Vector3(0.68, 0.34, 0.02), basis)
-    _add_box(part, &"charcoal", Vector3(0.62, 1.0, -1.5), Vector3(0.06, 0.18, 0.06))
-    _add_box(part, &"charcoal", Vector3(0.62, 0.925, -1.47), Vector3(0.32, 0.03, 0.16))
+    var bezel := Vector3(0.62, 1.24, -1.44)
+    _add_box(part, &"charcoal", bezel, Vector3(0.8, 0.46, 0.06), basis)
+    _add_box(part, &"glow", bezel + basis * Vector3(0.0, 0.0, 0.04), Vector3(0.7, 0.36, 0.02), basis)
+    _add_box(part, &"charcoal", bezel + basis * Vector3(-0.1, 0.06, 0.054), Vector3(0.3, 0.03, 0.012), basis)
+    _add_box(part, &"charcoal", Vector3(0.62, 1.01, -1.5), Vector3(0.06, 0.2, 0.06))
+    _add_box(part, &"charcoal", Vector3(0.62, 0.925, -1.46), Vector3(0.34, 0.03, 0.17))
     return part
 
 
-## Niveau 3 : plante de bureau, trois feuilles coniques.
+## Niveau 3 : plante en pot, feuilles coniques.
 func _plant_geometry() -> Dictionary:
     var part := _new_part()
-    _add_box(part, &"concrete", Vector3(-1.5, 0.28, 1.3), Vector3(0.36, 0.36, 0.36))
-    _add_leaf(part, Vector3(-1.5, 0.76, 1.3), Basis.IDENTITY)
-    _add_leaf(part, Vector3(-1.34, 0.7, 1.3), Basis(Vector3.BACK, deg_to_rad(-22.0)))
-    _add_leaf(part, Vector3(-1.5, 0.66, 1.44), Basis(Vector3.RIGHT, deg_to_rad(22.0)))
+    _add_cylinder(part, &"concrete", Vector3(-1.5, 0.28, 1.3), 0.2, 0.15, 0.36, 6)
+    _add_cylinder(part, &"concrete", Vector3(-1.5, 0.47, 1.3), 0.22, 0.22, 0.05, 6)
+    _add_cylinder(part, &"charcoal", Vector3(-1.5, 0.485, 1.3), 0.17, 0.17, 0.03, 6)
+    _add_leaf(part, Vector3(-1.5, 0.78, 1.3), 0.62, Basis.IDENTITY)
+    _add_leaf(part, Vector3(-1.36, 0.74, 1.3), 0.55, Basis(Vector3.BACK, deg_to_rad(-22.0)))
+    _add_leaf(part, Vector3(-1.5, 0.71, 1.44), 0.5, Basis(Vector3.RIGHT, deg_to_rad(22.0)))
+    _add_leaf(part, Vector3(-1.62, 0.7, 1.44), 0.45, Basis(Vector3.RIGHT, deg_to_rad(-20.0)))
     return part
 
 
-func _add_leaf(part: Dictionary, center: Vector3, basis: Basis) -> void:
-    var leaf := CylinderMesh.new()
-    leaf.top_radius = 0.0
-    leaf.bottom_radius = 0.16
-    leaf.height = 0.6
-    leaf.radial_segments = 5
-    leaf.rings = 1
-    _add_mesh(part, &"accent", leaf, center, basis)
+func _add_leaf(part: Dictionary, center: Vector3, height: float, basis: Basis) -> void:
+    _add_cylinder(part, &"accent", center, 0.0, 0.14, height, 4, basis)
 
 
-## Niveau 4 : néon mural en équerre, deux fixations.
+## Niveau 4 : néon en chevron sur plaque, avec entretoises.
 func _neon_geometry() -> Dictionary:
     var part := _new_part()
-    _add_box(part, &"glow", Vector3(0.0, 1.76, -1.84), Vector3(1.3, 0.09, 0.05))
-    _add_box(part, &"glow", Vector3(-0.65, 1.64, -1.84), Vector3(0.09, 0.33, 0.05))
-    _add_box(part, &"glow", Vector3(0.65, 1.64, -1.84), Vector3(0.09, 0.33, 0.05))
-    _add_box(part, &"charcoal", Vector3(-0.45, 1.76, -1.885), Vector3(0.05, 0.12, 0.05))
-    _add_box(part, &"charcoal", Vector3(0.45, 1.76, -1.885), Vector3(0.05, 0.12, 0.05))
+    _add_box(part, &"charcoal", Vector3(0.75, 1.70, -1.88), Vector3(1.0, 0.3, 0.04))
+    _add_box(part, &"glow", Vector3(0.7, 1.745, -1.85), Vector3(0.2, 0.06, 0.05), Basis(Vector3.BACK, deg_to_rad(-30.0)))
+    _add_box(part, &"glow", Vector3(0.7, 1.655, -1.85), Vector3(0.2, 0.06, 0.05), Basis(Vector3.BACK, deg_to_rad(30.0)))
+    _add_box(part, &"charcoal", Vector3(0.45, 1.7, -1.875), Vector3(0.05, 0.06, 0.05))
+    _add_box(part, &"charcoal", Vector3(1.05, 1.7, -1.875), Vector3(0.05, 0.06, 0.05))
     return part
 
 
-## Niveau 5 : tour GPU sous le bureau, mug, cartons empilés.
+## Niveau 5 : tour GPU, mug, cartons.
 func _upgrade_geometry() -> Dictionary:
     var part := _new_part()
-    _add_box(part, &"charcoal", Vector3(0.82, 0.42, -1.52), Vector3(0.34, 0.6, 0.34))
+    _add_box(part, &"charcoal", Vector3(1.5, 0.41, -0.85), Vector3(0.38, 0.62, 0.4))
     for index in 3:
-        var y := 0.32 + float(index) * 0.1
-        _add_box(part, &"glow", Vector3(0.82, y, -1.34), Vector3(0.2, 0.03, 0.02))
+        _add_box(part, &"charcoal", Vector3(1.5, 0.26 + float(index) * 0.07, -0.645), Vector3(0.26, 0.02, 0.02))
+    _add_box(part, &"glow", Vector3(1.4, 0.6, -0.645), Vector3(0.03, 0.03, 0.02))
+    _add_box(part, &"glow", Vector3(1.46, 0.6, -0.645), Vector3(0.03, 0.03, 0.02))
 
-    var mug := CylinderMesh.new()
-    mug.top_radius = 0.075
-    mug.bottom_radius = 0.065
-    mug.height = 0.11
-    mug.radial_segments = 8
-    mug.rings = 1
-    _add_mesh(part, &"wall", mug, Vector3(0.65, 0.955, -1.5))
+    _add_cylinder(part, &"wall", Vector3(-0.78, 0.98, -1.05), 0.075, 0.065, 0.13, 8)
+    _add_box(part, &"wall", Vector3(-0.7, 0.98, -1.05), Vector3(0.06, 0.07, 0.03))
 
-    _add_box(part, &"wood", Vector3(1.15, 0.26, 0.9), Vector3(0.5, 0.32, 0.5))
-    _add_box(
-        part,
-        &"wood",
-        Vector3(1.17, 0.52, 0.88),
-        Vector3(0.36, 0.22, 0.36),
-        Basis(Vector3.UP, deg_to_rad(15.0))
-    )
+    _add_box(part, &"wood", Vector3(1.15, 0.27, 0.9), Vector3(0.55, 0.34, 0.5))
+    var tilt := Basis(Vector3.UP, deg_to_rad(15.0))
+    _add_box(part, &"wood", Vector3(1.17, 0.53, 0.88), Vector3(0.4, 0.24, 0.4), tilt)
+    _add_box(part, &"wall", Vector3(1.17, 0.66, 0.88), Vector3(0.08, 0.012, 0.42), tilt)
     return part

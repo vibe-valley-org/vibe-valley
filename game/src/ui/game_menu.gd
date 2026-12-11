@@ -54,7 +54,10 @@ func _build_ui() -> void:
     _ranking_panel.visible = false
     _hud = HBoxContainer.new()
     _hud.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-    _hud.position = Vector2(24, -64)
+    _hud.offset_left = 24
+    _hud.offset_top = -64
+    _hud.offset_right = 600
+    _hud.offset_bottom = -24
     _hud.add_theme_constant_override("separation", 8)
     root.add_child(_hud)
     _label(_hud, "menu.slop")

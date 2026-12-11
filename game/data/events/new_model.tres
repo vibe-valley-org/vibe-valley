@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/sim/event_data.gd" id="1_event"]
+[ext_resource type="Script" path="res://src/sim/event_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2_effect")
+kind = "production_multiplier"
+value = 0.95
+duration_s = 60.0
+condition_kind = "none"
+condition_value = 0.0
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2_effect")
+kind = "quality_bonus"
+value = 10.0
+duration_s = 60.0
+condition_kind = "none"
+condition_value = 0.0
+
+[resource]
+script = ExtResource("1_event")
+id = &"new_model"
+i18n_key = &"event.new_model"
+effects = Array[EventEffect]([SubResource("effect_1"), SubResource("effect_2")])
+choices = Array[EventChoice]([])

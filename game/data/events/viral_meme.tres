@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/sim/event_data.gd" id="1_event"]
+[ext_resource type="Script" path="res://src/sim/event_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2_effect")
+kind = "hype"
+value = 25.0
+duration_s = 0.0
+condition_kind = "none"
+condition_value = 0.0
+
+[resource]
+script = ExtResource("1_event")
+id = &"viral_meme"
+i18n_key = &"event.viral_meme"
+effects = Array[EventEffect]([SubResource("effect_1")])
+choices = Array[EventChoice]([])

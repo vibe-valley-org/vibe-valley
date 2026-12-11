@@ -48,3 +48,4 @@ extends Resource
 @export var inflation: float = 1.15
 @export var fail_negative_cash_seconds: float = 60.0
 @export var fail_zero_reputation_seconds: float = 120.0
+@export var event_gravity: float = 0.5

@@ -314,18 +314,19 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 
 ## 10. Sauvegarde
 
-- `version: int` dans chaque sauvegarde. Version actuelle : 1.
+- `version: int` dans chaque sauvegarde. Version actuelle : 2.
 - 3 slots, un fichier `slot_N.json` par slot, plus un backup `slot_N.json.bak`.
 - Écriture dans `slot_N.json.tmp`, puis renommage sur le principal. Le principal n'est pas supprimé avant le renommage : si celui-ci échoue, l'ancien principal reste en place. Un `.tmp` orphelin est supprimé avant une nouvelle écriture.
 - Le backup n'est remplacé que si le principal est valide. Un principal corrompu ne remplace jamais le backup sain.
-- Migration par version dans `SaveManager`. Le stub v1 refuse les versions antérieures avec `migration_failed`.
+- Migration par version dans `SaveManager`. Une v1 devient une v2 avec bâtiments, contrats et events vides. Les versions inconnues renvoient `migration_failed`.
 - Chaque sauvegarde porte `profile` et `economy_version`. Un profil ou une version économique différente renvoie `economy_mismatch`.
 - Pas d'écrasement silencieux d'un fichier corrompu : `load_slot` renvoie `corrupted` et `backup_available`, `load_backup` recharge le backup.
 - Si le principal manque mais qu'un backup existe, `load_slot` renvoie `no_save` avec `backup_available`. `slot_info` expose aussi `backup_available`.
 - API : `save(slot)`, `load_slot(slot)`, `load_backup(slot)`, `has_save(slot)`, `slot_info(slot)`.
 - Raisons : `invalid_slot`, `no_save`, `corrupted`, `version_too_recent`, `economy_mismatch`, `migration_failed`, `no_backup`, `io_error`.
-- `GameState.get_save_data()` et `GameState.load_save_data(data)` sérialisent et restaurent l'état.
-- La sauvegarde v1 ne conserve pas les bâtiments, contrats ni events. La v2 (#45) les ajoute.
+- La v2 contient `state` (simulation), `buildings` (instances et compteurs d'achat), `contracts` (tick, offres, actif et ventes récentes) et `events` (tick, prochain event, event actif, modificateurs, burnouts et état RNG).
+- `GameState.get_full_save_data()` et `GameState.load_full_save_data(data)` sérialisent et restaurent la run complète. `get_save_data()` et `load_save_data(data)` restent l'API de la simulation seule pour les tests et la compatibilité v1.
+- La v1 ne conserve que la simulation. La v2 (#45) ajoute les bâtiments, contrats et events.
 - R2 seul écrit et lit les fichiers. R3 affiche l'état et les toasts.
 
 ## 11. Qualité et conventions
@@ -350,7 +351,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 ## 13. Tests
 
 - R2 : tests headless `test_building_data`, `test_sim_state`, `test_game_state`, `test_building_inventory`, `test_economy` et `test_economy_loop`. Les cas ECO du pack économique servent de base.
-- R2 : test de sauvegarde `test_save_manager`, lancé comme scène headless.
+- R2 : tests de sauvegarde `test_save_manager` et `test_save_manager_v2`, lancés comme scènes headless.
 - R2 : overlay de debug `F3`, taux réels de la run et multiplicateurs.
 - R2 : tests des contrats `test_contracts` et `test_contract_runtime`.
 - R2 : test de progression `test_progression_act2`.

@@ -190,7 +190,7 @@ Run :
 
 `stats` : `seed`, `act`, `cash`, `commercial_revenue`, `reputation`, `slopshare`, `run_time_s`, `buildings`, `agents`, `victory`.
 
-Après une victoire, la run continue en mode libre : `victory` reste vrai, `finished` reste faux, et `run_finished` n'est émis qu'une fois. Après une défaite, `finished` passe à vrai, le tick s'arrête et toutes les entrées joueur sont ignorées, y compris le slop meter.
+Après une victoire, la run continue en mode libre : `victory` reste vrai, `finished` reste faux, et `run_finished` n'est émis qu'une fois. Après une défaite, `finished` passe à vrai, le tick s'arrête et toutes les entrées joueur sont ignorées, y compris le slop meter. Au chargement d'une sauvegarde terminée, R2 ne réémet pas `run_finished` : `snapshot.victory` et `snapshot.finished` portent l'état, et R3 affiche l'écran de fin correspondant.
 
 ## 8. Données de gameplay
 

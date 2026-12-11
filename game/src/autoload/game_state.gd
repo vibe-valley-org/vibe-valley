@@ -54,7 +54,10 @@ func get_contract_offers() -> Array[Dictionary]:
 
 
 func get_active_contract() -> Dictionary:
-    return _contracts.active.duplicate()
+    var copy := _contracts.active.duplicate()
+    if not copy.is_empty():
+        copy["remaining_ticks"] = maxi(0, int(copy.deadline_tick) - _contracts.tick)
+    return copy
 
 
 func get_save_data() -> Dictionary:

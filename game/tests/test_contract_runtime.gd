@@ -68,6 +68,7 @@ func _test_success() -> void:
     var active := GameState.get_active_contract()
     _expect(not active.is_empty(), "app active")
     var deadline := int(active.deadline_tick)
+    _expect(int(active.remaining_ticks) == deadline, "temps restant initial")
     var prime := float(active.prime)
     var hype_reward := float(active.data.hype_reward)
     var reputation_reward := float(active.data.reputation_success)

@@ -20,3 +20,15 @@ ui.hud.compute_hint,Compute fourni et besoin si disponible. Un flux par minute.,
 ui.hud.hype_hint,Notoriété temporaire qui augmente la demande.,Temporary attention that increases demand.
 ui.hud.reputation_hint,Confiance des clients sur 100.,Customer confidence out of 100.
 ui.hud.slopshare_hint,Progression fondée sur les contenus effectivement livrés.,Progress based on content actually delivered.
+build_panel.open,Construire,Build
+build_panel.desk,Bureau,Desk
+build_panel.rack,Rack GPU,GPU rack
+build_panel.hub,Hub de vente,Sales hub
+build_panel.bean,Bean bag,Bean bag
+build_panel.cost,%d $,$%d
+build_panel.locked,Verrouillé,Locked
+build_panel.not_enough_cash,Trésorerie insuffisante,Not enough cash
+build_panel.effect.desk,Production : %d slops/min,Production: %d slops/min
+build_panel.effect.rack,Compute : %d UC/min,Compute: %d CU/min
+build_panel.effect.hub,Livraison : %d slops/min,Delivery: %d slops/min
+build_panel.effect.bean,Bureau voisin : +%d %%,Adjacent desk: +%d %%

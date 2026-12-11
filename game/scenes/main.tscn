@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="2_hud"]
 [ext_resource type="PackedScene" path="res://scenes/debug/debug_overlay.tscn" id="3_debug"]
 [ext_resource type="Script" path="res://src/render/grid_view.gd" id="4_grid"]
+[ext_resource type="Script" path="res://src/ui/building_panel.gd" id="6_buildings"]
 [ext_resource type="Script" path="res://src/render/placement_controller.gd" id="5_placement"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
@@ -96,3 +97,6 @@ far = 200.0
 
 [node name="Placement" type="Node3D" parent="."]
 script = ExtResource("5_placement")
+
+[node name="BuildingPanel" type="CanvasLayer" parent="."]
+script = ExtResource("6_buildings")

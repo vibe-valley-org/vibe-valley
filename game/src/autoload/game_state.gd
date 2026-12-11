@@ -223,12 +223,6 @@ func _on_tick() -> void:
     _was_paused = false
     for i in range(ticks):
         _sim.advance_tick(_economy, _events.get_modifiers())
-        var event_results := _events.advance(1, _event_context())
-        for event_result in event_results:
-            _apply_event_result(event_result)
-        if _events.is_waiting():
-            break
-
         var results := _contracts.advance(
             1,
             _sim.act,
@@ -245,6 +239,12 @@ func _on_tick() -> void:
             _emit_contract_offers()
         elif _contracts.tick % ContractManager.REFRESH_TICKS == 0:
             _emit_contract_offers()
+
+        var event_results := _events.advance(1, _event_context())
+        for event_result in event_results:
+            _apply_event_result(event_result)
+        if _events.is_waiting():
+            break
 
     EventBus.tick_advanced.emit(_sim.tick)
     EventBus.resources_changed.emit(_sim.get_snapshot())

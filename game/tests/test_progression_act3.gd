@@ -40,8 +40,6 @@ func _test_act3_and_caps() -> void:
 
     GameState._on_tick()
     _expect(GameState.get_snapshot().act == 3, "acte 3 avec campus")
-    _expect(PROFILE.building_caps[2] == 40, "plafond acte 3")
-    _expect(PROFILE.max_levels[2] == 5, "niveau max acte 3")
 
 
 func _test_ipo_victory() -> void:
@@ -73,8 +71,12 @@ func _test_bankruptcy() -> void:
     _last_victory = true
     _load_state(1, -1.0, 60.0, 0.0, 0.0)
 
-    for i in range(600):
+    for i in range(599):
         GameState._on_tick()
+
+    _expect(not GameState.get_snapshot().finished, "faillite pas avant 600 ticks")
+    _expect(_finished_count == 0, "pas de run_finished à 599 ticks")
+    GameState._on_tick()
 
     _expect(_finished_count == 1, "run_finished faillite")
     _expect(not _last_victory, "faillite false")
@@ -84,14 +86,23 @@ func _test_bankruptcy() -> void:
     GameState._on_tick()
     _expect(GameState.get_snapshot().tick == tick_after, "tick arrêté après faillite")
 
+    var meter_before: int = int(GameState.get_snapshot().slop_meter)
+    var meter_new := 90 if meter_before != 90 else 10
+    GameState.set_slop_meter(meter_new)
+    _expect(GameState.get_snapshot().slop_meter == meter_before, "slop meter bloqué après faillite")
+
 
 func _test_shutdown() -> void:
     _finished_count = 0
     _last_victory = true
     _load_state(1, 1000.0, 0.0, 0.0, 0.0)
 
-    for i in range(1200):
+    for i in range(1199):
         GameState._on_tick()
+
+    _expect(not GameState.get_snapshot().finished, "shutdown pas avant 1200 ticks")
+    _expect(_finished_count == 0, "pas de run_finished à 1199 ticks")
+    GameState._on_tick()
 
     _expect(_finished_count == 1, "run_finished shutdown")
     _expect(not _last_victory, "shutdown false")

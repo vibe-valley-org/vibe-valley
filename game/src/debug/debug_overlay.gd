@@ -7,11 +7,6 @@
 const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 const LIBRARY: BuildingLibrary = preload("res://data/buildings/building_library.tres")
 
-const SAMPLE_DESKS := 3
-const SAMPLE_RACKS := 1
-const SAMPLE_HUBS := 1
-const SAMPLE_STUDIOS := 1
-
 var _economy := Economy.new(PROFILE, LIBRARY)
 var _labels: Dictionary = {}
 
@@ -70,7 +65,7 @@ func _build_ui() -> void:
     box.add_child(title)
 
     var subtitle := Label.new()
-    subtitle.text = "Échantillon : 3 bureaux, 1 rack, 1 hub, 1 studio. F3 pour masquer."
+    subtitle.text = "Taux réels de la run. F3 pour masquer."
     subtitle.add_theme_font_size_override("font_size", 11)
     subtitle.add_theme_color_override("font_color", Color("#9CA3AF"))
     subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -127,36 +122,30 @@ func _label_for(key: String) -> String:
         "reputation": "Réputation",
         "slopshare": "Slopshare",
         "volume": "Multiplicateur volume",
-        "synergy": "Synergie bureau (2 max)",
+        "synergy": "Synergie bureau (2 voisins)",
     }.get(key, key)
 
 
 func _refresh(snapshot: Dictionary) -> void:
     var meter := int(snapshot.get("slop_meter", 50))
-    var act := int(snapshot.get("act", 1))
     var hype := float(snapshot.get("hype", 0.0))
     var reputation := float(snapshot.get("reputation", 60.0))
-
-    var desks := _make_buildings(&"desk", SAMPLE_DESKS)
-    var racks := _make_buildings(&"rack", SAMPLE_RACKS)
-    var studios := _make_buildings(&"studio", SAMPLE_STUDIOS)
-    var supply := _economy.compute_supply_per_min(racks)
-    var compute_demand := _economy.compute_demand_per_min(desks, studios)
-    var ratio := _economy.compute_ratio(supply, compute_demand)
-    var production := _economy.production_per_min(desks, ratio, meter)
-    var demand := _economy.demand_per_min(act, hype, reputation)
-    var hub_capacity := LIBRARY.get_by_id(&"hub").base_production * SAMPLE_HUBS
-    var sold := _economy.sales_per_min(production, hub_capacity, demand)
-    var waste := _economy.waste_per_min(production, sold)
-    var quality_value := _economy.quality(meter, SAMPLE_STUDIOS, ratio)
-    var price := _economy.price_per_unit(quality_value)
-    var revenue := _economy.revenue_per_min(sold, price)
-    var upkeep := _economy.upkeep_per_min(_sample_buildings())
-    var net := _economy.net_per_min(revenue, upkeep)
-    var synergy := _economy.capped_synergy_bonus(SAMPLE_DESKS - 1, LIBRARY.get_by_id(&"desk").synergy_bonus)
+    var supply := float(snapshot.get("compute_per_min", 0.0))
+    var compute_demand := float(snapshot.get("compute_consumed_per_min", 0.0))
+    var ratio := 1.0 if compute_demand <= 0.0 else minf(1.0, supply / compute_demand)
+    var production := float(snapshot.get("slop_per_min", 0.0))
+    var demand := float(snapshot.get("demand_per_min", 0.0))
+    var sold := float(snapshot.get("sold_per_min", 0.0))
+    var waste := float(snapshot.get("waste_per_min", 0.0))
+    var price := float(snapshot.get("price_per_unit", 0.0))
+    var revenue := float(snapshot.get("revenue_per_min", 0.0))
+    var upkeep := float(snapshot.get("upkeep_per_min", 0.0))
+    var net := float(snapshot.get("cash_per_min", 0.0))
+    var quality_value := _quality_from_price(price)
+    var synergy := _economy.capped_synergy_bonus(2, LIBRARY.get_by_id(&"desk").synergy_bonus)
 
     _set_label("tick", str(snapshot.get("tick", 0)))
-    _set_label("act", str(act))
+    _set_label("act", str(snapshot.get("act", 1)))
     _set_label("cash", _money(float(snapshot.get("cash", 0.0))))
     _set_label("compute_supply", _rate(supply, "UC/min"))
     _set_label("compute_demand", _rate(compute_demand, "UC/min"))
@@ -177,22 +166,10 @@ func _refresh(snapshot: Dictionary) -> void:
     _set_label("synergy", "+%.0f %%" % (synergy * 100.0))
 
 
-func _sample_buildings() -> Array[Dictionary]:
-    return [
-        { "id": &"desk", "level": 1 },
-        { "id": &"desk", "level": 1 },
-        { "id": &"desk", "level": 1 },
-        { "id": &"rack", "level": 1 },
-        { "id": &"hub", "level": 1 },
-        { "id": &"studio", "level": 1 },
-    ]
-
-
-func _make_buildings(id: StringName, count: int) -> Array[Dictionary]:
-    var result: Array[Dictionary] = []
-    for i in range(count):
-        result.append({ "id": id, "level": 1 })
-    return result
+func _quality_from_price(price: float) -> float:
+    if price <= 0.0 or PROFILE.price_base <= 0.0:
+        return 0.0
+    return (price / PROFILE.price_base - PROFILE.price_quality_intercept) * PROFILE.price_quality_divisor
 
 
 func _set_label(key: String, value: String) -> void:

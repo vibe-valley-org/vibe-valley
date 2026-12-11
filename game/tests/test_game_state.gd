@@ -40,6 +40,7 @@ func _ready() -> void:
     _expect(GameState.get_snapshot().tick == 1, "1x avance 1 tick")
     _expect(_tick_events == 1, "tick_advanced 1x")
     _expect(_resource_events == 1, "resources_changed 1x")
+    _expect(GameState.get_snapshot().demand_per_min > 0.0, "demande publiée au tick")
 
     GameState.set_speed(2.0)
     _reset_counts()

@@ -85,16 +85,20 @@ Notes :
 | `tick` | int | debug, animations |
 | `act` | int | HUD, déblocages |
 | `cash` | float | HUD |
-| `compute` | float | HUD |
+| `compute` | float | HUD, UC/min fournis |
 | `hype` | float | HUD |
 | `reputation` | float | HUD |
 | `slopshare` | float | HUD et objectif |
-| `cash_per_min` | float | HUD et debug |
-| `compute_per_min` | float | HUD et debug |
-| `compute_consumed_per_min` | float | debug |
-| `slop_per_min` | float | HUD et debug |
-| `demand_per_min` | float | debug |
-| `sold_per_min` | float | HUD et debug |
+| `cash_per_min` | float | HUD et debug, net par minute |
+| `compute_per_min` | float | HUD et debug, UC/min fournis |
+| `compute_consumed_per_min` | float | debug, UC/min consommés |
+| `slop_per_min` | float | HUD et debug, slops/min produits |
+| `demand_per_min` | float | debug, slops/min demandés |
+| `sold_per_min` | float | HUD et debug, slops/min vendus |
+| `waste_per_min` | float | debug, slops/min détruits |
+| `price_per_unit` | float | debug, prix d'une unité |
+| `revenue_per_min` | float | debug, recettes par minute |
+| `upkeep_per_min` | float | debug, charges par minute |
 | `slop_meter` | int | HUD |
 | `speed` | float | HUD |
 | `seed` | int | carte d'empire |
@@ -293,7 +297,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 
 ## 13. Tests
 
-- R2 : tests headless `test_building_data`, `test_sim_state`, `test_game_state` et `test_economy`. Les cas ECO du pack économique servent de base.
+- R2 : tests headless `test_building_data`, `test_sim_state`, `test_game_state`, `test_building_inventory`, `test_economy` et `test_economy_loop`. Les cas ECO du pack économique servent de base.
 - R2 : test de sauvegarde `test_save_manager`, lancé comme scène headless.
 - R2 : overlay de debug `F3`, échantillon 3 bureaux, 1 rack, 1 hub et 1 studio, avec les taux et les multiplicateurs.
 - R2 : test des contrats `test_contracts`.

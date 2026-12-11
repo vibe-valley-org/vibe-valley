@@ -16,6 +16,17 @@ var hype: float = 0.0
 var reputation: float = 0.0
 var slopshare: float = 0.0
 
+var cash_per_min: float = 0.0
+var compute_per_min: float = 0.0
+var compute_consumed_per_min: float = 0.0
+var slop_per_min: float = 0.0
+var demand_per_min: float = 0.0
+var sold_per_min: float = 0.0
+var waste_per_min: float = 0.0
+var price_per_unit: float = 0.0
+var revenue_per_min: float = 0.0
+var upkeep_per_min: float = 0.0
+
 var slop_meter: int = 50
 var speed: float = 1.0
 var run_seed: int = 0
@@ -33,6 +44,7 @@ func apply_config(config: SimConfig) -> void:
     hype = config.start_hype
     reputation = config.start_reputation
     slopshare = 0.0
+    _reset_rates()
     slop_meter = config.start_slop_meter
     speed = 1.0
     run_seed = config.run_seed
@@ -40,9 +52,11 @@ func apply_config(config: SimConfig) -> void:
     clear_buildings()
 
 
-func advance_tick() -> void:
+func advance_tick(economy: Economy) -> void:
+    assert(economy != null, "Economy manquante pour le tick.")
     tick += 1
     run_time_s = tick * DT_SECONDS
+    _step_economy(economy)
 
 
 func clear_buildings() -> void:
@@ -108,6 +122,7 @@ func increment_purchase_count(id: StringName) -> void:
 
 
 func to_save_data() -> Dictionary:
+    # `compute` est un flux : sa valeur sauvegardée sera retirée en v2 (#45).
     return {
         "tick": tick,
         "run_time_s": run_time_s,
@@ -174,6 +189,7 @@ func from_save_data(data: Dictionary) -> bool:
     speed = saved_speed
     run_seed = saved_seed
     act = saved_act
+    _reset_rates()
     return true
 
 
@@ -209,14 +225,131 @@ func get_snapshot() -> Dictionary:
         "hype": hype,
         "reputation": reputation,
         "slopshare": slopshare,
-        "cash_per_min": 0.0,
-        "compute_per_min": 0.0,
-        "compute_consumed_per_min": 0.0,
-        "slop_per_min": 0.0,
-        "demand_per_min": 0.0,
-        "sold_per_min": 0.0,
+        "cash_per_min": cash_per_min,
+        "compute_per_min": compute_per_min,
+        "compute_consumed_per_min": compute_consumed_per_min,
+        "slop_per_min": slop_per_min,
+        "demand_per_min": demand_per_min,
+        "sold_per_min": sold_per_min,
+        "waste_per_min": waste_per_min,
+        "price_per_unit": price_per_unit,
+        "revenue_per_min": revenue_per_min,
+        "upkeep_per_min": upkeep_per_min,
         "slop_meter": slop_meter,
         "speed": speed,
         "seed": run_seed,
         "run_time_s": run_time_s,
     }
+
+
+func _step_economy(economy: Economy) -> void:
+    var desks := _active_of(economy, &"desk")
+    var racks := _active_of(economy, &"rack")
+    var hubs := _active_of(economy, &"hub")
+    var studios := _active_of(economy, &"studio")
+
+    var supply := economy.compute_supply_per_min(racks)
+    var compute_need := economy.compute_demand_per_min(desks, studios)
+    var ratio := economy.compute_ratio(supply, compute_need)
+    var quality := economy.quality(slop_meter, studios.size(), ratio)
+    var production := economy.production_per_min(desks, ratio, slop_meter)
+    var hub_capacity := economy.hub_capacity_per_min(hubs)
+    var demand := economy.demand_per_min(act, hype, reputation)
+    var sold := economy.sales_per_min(production, hub_capacity, demand)
+    var price := economy.price_per_unit(quality)
+    var revenue := economy.revenue_per_min(sold, price)
+    var upkeep := economy.upkeep_per_min(_upkeep_buildings())
+    var net := economy.net_per_min(revenue, upkeep)
+    var waste := economy.waste_per_min(production, sold)
+
+    var dt_min := DT_SECONDS / 60.0
+    var sold_tick := sold * dt_min
+    cash += net * dt_min
+    compute = supply
+    hype = economy.hype_after_tick(hype, sold_tick, 0.0, DT_SECONDS)
+    if sold_tick > 0.0:
+        reputation = clampf(reputation + economy.reputation_drift_per_min(quality) * dt_min, 0.0, 100.0)
+    var delivered := slopshare * economy.profile.market_size / 100.0
+    slopshare = economy.slopshare(delivered + sold_tick)
+
+    cash_per_min = net
+    compute_per_min = supply
+    compute_consumed_per_min = compute_need
+    slop_per_min = production
+    demand_per_min = demand
+    sold_per_min = sold
+    waste_per_min = waste
+    price_per_unit = price
+    revenue_per_min = revenue
+    upkeep_per_min = upkeep
+
+
+func _reset_rates() -> void:
+    cash_per_min = 0.0
+    compute_per_min = 0.0
+    compute_consumed_per_min = 0.0
+    slop_per_min = 0.0
+    demand_per_min = 0.0
+    sold_per_min = 0.0
+    waste_per_min = 0.0
+    price_per_unit = 0.0
+    revenue_per_min = 0.0
+    upkeep_per_min = 0.0
+
+
+func _active_of(economy: Economy, id: StringName) -> Array[Dictionary]:
+    var result: Array[Dictionary] = []
+    for building in buildings:
+        if not building.active or building.id != id:
+            continue
+        result.append({
+            "level": building.level,
+            "adjacency_bonus": _adjacency_bonus(building, economy),
+        })
+    return result
+
+
+func _upkeep_buildings() -> Array[Dictionary]:
+    var result: Array[Dictionary] = []
+    for building in buildings:
+        result.append({
+            "id": building.id,
+            "level": building.level,
+            "sleeping": not building.active,
+        })
+    return result
+
+
+func _adjacency_bonus(target: BuildingInstance, economy: Economy) -> float:
+    var counts := {}
+    for source in buildings:
+        if source == target or not source.active:
+            continue
+        var data := economy.library.get_by_id(source.id)
+        if data == null or data.synergy_target != target.id:
+            continue
+        if data.synergy_bonus <= 0.0 or data.synergy_max_count <= 0:
+            continue
+        if not _shares_edge(target, source):
+            continue
+        counts[source.id] = int(counts.get(source.id, 0)) + 1
+
+    var bonus := 0.0
+    for source_id in counts:
+        var data := economy.library.get_by_id(source_id)
+        if data == null:
+            continue
+        bonus += mini(int(counts[source_id]), data.synergy_max_count) * data.synergy_bonus
+    return bonus
+
+
+func _shares_edge(a: BuildingInstance, b: BuildingInstance) -> bool:
+    var a_right := a.cell.x + a.footprint.x
+    var b_right := b.cell.x + b.footprint.x
+    var a_bottom := a.cell.y + a.footprint.y
+    var b_bottom := b.cell.y + b.footprint.y
+    var overlap_x := mini(a_right, b_right) - maxi(a.cell.x, b.cell.x)
+    var overlap_y := mini(a_bottom, b_bottom) - maxi(a.cell.y, b.cell.y)
+    var touch_x := a_right == b.cell.x or b_right == a.cell.x
+    var touch_y := a_bottom == b.cell.y or b_bottom == a.cell.y
+    return (touch_x and overlap_y > 0) or (touch_y and overlap_x > 0)

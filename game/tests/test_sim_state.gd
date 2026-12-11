@@ -2,6 +2,8 @@ extends SceneTree
 ## Test headless du tick de simulation et de l'absence de dérive.
 
 const TICKS := 600
+const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
+const LIBRARY: BuildingLibrary = preload("res://data/buildings/building_library.tres")
 
 var _failures := 0
 
@@ -16,6 +18,7 @@ func _initialize() -> void:
 
     var sim := SimState.new()
     sim.apply_config(config)
+    var economy := Economy.new(PROFILE, LIBRARY)
 
     _expect(sim.tick == 0, "tick initial")
     _expect(is_equal_approx(sim.cash, 1800.0), "cash initial")
@@ -24,7 +27,7 @@ func _initialize() -> void:
     _expect(sim.run_seed == 42, "seed initial")
 
     for i in range(TICKS):
-        sim.advance_tick()
+        sim.advance_tick(economy)
 
     _expect(sim.tick == TICKS, "600 ticks")
     _expect(is_equal_approx(sim.run_time_s, 60.0), "60 secondes simulées")
@@ -39,7 +42,8 @@ func _initialize() -> void:
     for key in [
         "tick", "act", "cash", "compute", "hype", "reputation", "slopshare",
         "cash_per_min", "compute_per_min", "compute_consumed_per_min",
-        "slop_per_min", "demand_per_min", "sold_per_min", "slop_meter",
+        "slop_per_min", "demand_per_min", "sold_per_min", "waste_per_min",
+        "price_per_unit", "revenue_per_min", "upkeep_per_min", "slop_meter",
         "speed", "seed", "run_time_s",
     ]:
         _expect(snapshot.has(key), "snapshot.%s" % key)

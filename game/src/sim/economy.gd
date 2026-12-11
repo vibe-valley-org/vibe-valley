@@ -60,6 +60,15 @@ func compute_demand_per_min(desks: Array[Dictionary], studios: Array[Dictionary]
     return total
 
 
+func hub_capacity_per_min(hubs: Array[Dictionary]) -> float:
+    var total := 0.0
+    var data := _data(&"hub")
+    for hub in hubs:
+        var level := int(hub.get("level", 1))
+        total += data.base_production * pow(profile.production_growth, level - 1)
+    return total
+
+
 func compute_ratio(supply: float, demand: float) -> float:
     if demand <= 0.0:
         return 1.0

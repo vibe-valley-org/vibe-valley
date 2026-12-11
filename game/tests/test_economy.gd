@@ -16,6 +16,7 @@ func _initialize() -> void:
     _test_demand_cap()
     _test_slopshare()
     _test_sales_and_waste()
+    _test_hub_capacity()
     _test_quality_and_price()
     _test_synergy_cap()
     _test_costs()
@@ -76,6 +77,11 @@ func _test_sales_and_waste() -> void:
     _expect(is_equal_approx(_economy.sales_per_min(200.0, 100.0, 1200.0), 100.0), "vente limitée par le hub")
     _expect(is_equal_approx(_economy.sales_per_min(200.0, 200.0, 50.0), 50.0), "vente limitée par la demande")
     _expect(is_equal_approx(_economy.waste_per_min(200.0, 50.0), 150.0), "production non distribuée")
+
+
+func _test_hub_capacity() -> void:
+    var hubs: Array[Dictionary] = [{ "level": 1 }, { "level": 2 }]
+    _expect(is_equal_approx(_economy.hub_capacity_per_min(hubs), 260.0), "debit des hubs")
 
 
 func _test_quality_and_price() -> void:

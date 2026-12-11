@@ -20,3 +20,18 @@ ui.hud.compute_hint,Compute fourni et besoin si disponible. Un flux par minute.,
 ui.hud.hype_hint,Notoriété temporaire qui augmente la demande.,Temporary attention that increases demand.
 ui.hud.reputation_hint,Confiance des clients sur 100.,Customer confidence out of 100.
 ui.hud.slopshare_hint,Progression fondée sur les contenus effectivement livrés.,Progress based on content actually delivered.
+menu.title,Vibe Valley,Vibe Valley
+menu.new,Nouvelle partie,New game
+menu.continue,Continuer (emplacement 1),Continue (slot 1)
+menu.ranking,Classement local,Local leaderboard
+menu.ranking_pending,Classement à venir.,Leaderboard coming soon.
+menu.options,Options,Options
+menu.pause,Pause,Paused
+menu.resume,Reprendre,Resume
+menu.title_return,Retour au titre,Return to title
+menu.back,Retour,Back
+menu.language_fr,Français,French
+menu.language_en,Anglais,English
+menu.slop,Slop Meter,Slop Meter
+menu.quality,Qualité,Quality
+menu.volume,Volume,Volume

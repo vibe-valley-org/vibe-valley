@@ -11,6 +11,7 @@ var tick: int = 0
 var run_time_s: float = 0.0
 
 var cash: float = 0.0
+var commercial_revenue: float = 0.0
 var compute: float = 0.0
 var hype: float = 0.0
 var reputation: float = 0.0
@@ -41,6 +42,7 @@ func apply_config(config: SimConfig) -> void:
     tick = 0
     run_time_s = 0.0
     cash = config.start_cash
+    commercial_revenue = 0.0
     compute = 0.0
     hype = config.start_hype
     reputation = config.start_reputation
@@ -128,6 +130,7 @@ func to_save_data() -> Dictionary:
         "tick": tick,
         "run_time_s": run_time_s,
         "cash": cash,
+        "commercial_revenue": commercial_revenue,
         "compute": compute,
         "hype": hype,
         "reputation": reputation,
@@ -145,6 +148,14 @@ func from_save_data(data: Dictionary) -> bool:
             return false
     for key in ["run_time_s", "cash", "compute", "hype", "reputation", "slopshare", "speed"]:
         if not data.has(key) or not _is_finite_number(data[key]):
+            return false
+
+    var saved_revenue := 0.0
+    if data.has("commercial_revenue"):
+        if not _is_finite_number(data["commercial_revenue"]):
+            return false
+        saved_revenue = float(data["commercial_revenue"])
+        if saved_revenue < 0.0:
             return false
 
     var saved_tick := int(data.tick)
@@ -177,11 +188,13 @@ func from_save_data(data: Dictionary) -> bool:
         return false
 
     # La sauvegarde v1 ne contient pas les bâtiments. La v2 les ajoute (#45).
+    # Un acte 3 chargé sans campus reste acte 3 : l'invariant sera revérifié en v2.
     clear_buildings()
 
     tick = saved_tick
     run_time_s = tick * DT_SECONDS
     cash = saved_cash
+    commercial_revenue = saved_revenue
     compute = saved_compute
     hype = saved_hype
     reputation = saved_reputation
@@ -222,6 +235,7 @@ func get_snapshot() -> Dictionary:
         "tick": tick,
         "act": act,
         "cash": cash,
+        "commercial_revenue": commercial_revenue,
         "compute": compute,
         "hype": hype,
         "reputation": reputation,
@@ -266,6 +280,7 @@ func _step_economy(economy: Economy) -> void:
 
     var dt_min := DT_SECONDS / 60.0
     var sold_tick := sold * dt_min
+    commercial_revenue += revenue * dt_min
     cash += net * dt_min
     compute = supply
     hype = economy.hype_after_tick(hype, sold_tick, 0.0, DT_SECONDS)
@@ -284,6 +299,14 @@ func _step_economy(economy: Economy) -> void:
     price_per_unit = price
     revenue_per_min = revenue
     upkeep_per_min = upkeep
+    _update_act(economy.profile)
+
+
+func _update_act(profile: EconomyProfile) -> void:
+    if act == 1 and commercial_revenue >= profile.act2_revenue:
+        act = 2
+    if act == 2 and commercial_revenue >= profile.act3_revenue and reputation >= profile.act3_min_reputation and has_building(&"campus"):
+        act = 3
 
 
 func _reset_rates() -> void:

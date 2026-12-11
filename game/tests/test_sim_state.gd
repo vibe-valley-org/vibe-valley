@@ -40,13 +40,15 @@ func _initialize() -> void:
     var snapshot := sim.get_snapshot()
     _expect(snapshot.seed == 42, "snapshot.seed")
     for key in [
-        "tick", "act", "cash", "compute", "hype", "reputation", "slopshare",
+        "tick", "act", "cash", "commercial_revenue", "compute", "hype", "reputation", "slopshare",
         "cash_per_min", "compute_per_min", "compute_consumed_per_min",
         "slop_per_min", "demand_per_min", "sold_per_min", "waste_per_min",
         "price_per_unit", "revenue_per_min", "upkeep_per_min", "quality", "slop_meter",
         "speed", "seed", "run_time_s",
     ]:
         _expect(snapshot.has(key), "snapshot.%s" % key)
+
+    _test_commercial_revenue_fallback()
 
     if _failures > 0:
         push_error("test_sim_state: %d erreur(s)" % _failures)
@@ -55,6 +57,20 @@ func _initialize() -> void:
 
     print("test_sim_state: 600 ticks OK")
     quit(0)
+
+
+func _test_commercial_revenue_fallback() -> void:
+    var source := SimState.new()
+    source.apply_config(SimConfig.new())
+    var data := source.to_save_data()
+    data.erase("commercial_revenue")
+
+    var loaded := SimState.new()
+    _expect(loaded.from_save_data(data), "sauvegarde sans commercial_revenue acceptée")
+    _expect(is_equal_approx(loaded.commercial_revenue, 0.0), "repli commercial_revenue à zéro")
+
+    data["commercial_revenue"] = -1.0
+    _expect(not loaded.from_save_data(data), "commercial_revenue négatif refusé")
 
 
 func _expect(condition: bool, label: String) -> void:

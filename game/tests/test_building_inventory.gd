@@ -251,6 +251,7 @@ func _load_act_two(cash: float, reputation: float) -> void:
     data["act"] = 2
     data["cash"] = cash
     data["reputation"] = reputation
+    data["commercial_revenue"] = LIBRARY.get_by_id(&"campus").unlock_revenue
     _expect(GameState.load_save_data(data), "chargement acte 2")
 
 

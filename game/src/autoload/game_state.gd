@@ -147,8 +147,10 @@ func _on_placement_confirmed(building_id: StringName, cell: Vector2i) -> void:
     if data.unlock_reputation > 0.0 and _sim.reputation < data.unlock_reputation:
         EventBus.placement_rejected.emit(&"locked")
         return
+    if data.unlock_revenue > 0.0 and _sim.commercial_revenue < data.unlock_revenue:
+        EventBus.placement_rejected.emit(&"locked")
+        return
 
-    # La condition de revenu du campus (G >= 80 000) arrive avec #42.
     var cost := _economy.purchase_cost(data, _sim.get_purchase_count(data.id))
     if _sim.cash < float(cost):
         EventBus.placement_rejected.emit(&"not_enough_cash")

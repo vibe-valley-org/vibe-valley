@@ -86,6 +86,7 @@ Notes :
 | `tick` | int | debug, animations |
 | `act` | int | HUD, déblocages |
 | `cash` | float | HUD |
+| `commercial_revenue` | float | HUD et debug, recettes commerciales cumulées |
 | `compute` | float | HUD, UC/min fournis |
 | `hype` | float | HUD |
 | `reputation` | float | HUD |
@@ -311,6 +312,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - R2 : test de sauvegarde `test_save_manager`, lancé comme scène headless.
 - R2 : overlay de debug `F3`, taux réels de la run et multiplicateurs.
 - R2 : tests des contrats `test_contracts` et `test_contract_runtime`.
+- R2 : test de progression `test_progression_act2`.
 - R1 : test manuel de la caméra, de la grille, du ghost, des placements et des refus.
 - R3 : test manuel du HUD, des panneaux, des toasts, de l'i18n et des raisons de refus.
 - Test d'intégration : un bâtiment placé par R3 et R1 apparaît dans R2, débite le cash, puis met à jour le HUD et la vue sans appel direct.

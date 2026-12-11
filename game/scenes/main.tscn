@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://src/ui/contract_panel.gd" id="4_contracts"]
 [ext_resource type="Script" path="res://src/render/camera_rig.gd" id="1_camera_rig"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="2_hud"]
 [ext_resource type="PackedScene" path="res://scenes/debug/debug_overlay.tscn" id="3_debug"]
@@ -88,3 +89,6 @@ far = 200.0
 [node name="HUD" parent="." instance=ExtResource("2_hud")]
 
 [node name="DebugOverlay" parent="." instance=ExtResource("3_debug")]
+
+[node name="ContractPanel" type="CanvasLayer" parent="."]
+script = ExtResource("4_contracts")

@@ -30,6 +30,7 @@ func _ready() -> void:
     _test_choice()
     _test_no_duplicate()
     _test_game_state_signals()
+    _test_game_state_suspension()
 
     if _failures > 0:
         push_error("test_events: %d erreur(s)" % _failures)
@@ -178,6 +179,43 @@ func _test_game_state_signals() -> void:
         if data != null and not data.choices.is_empty():
             EventBus.event_choice_made.emit(event_id, data.choices[0].id)
     _expect(_resolved >= 1, "event_resolved émis par GameState")
+
+
+func _test_game_state_suspension() -> void:
+    var seed_value := -1
+    for candidate in range(1, 200):
+        var manager := EventManager.new(PROFILE, EVENTS)
+        manager.reset(candidate)
+        manager.advance(1800, _context)
+        if manager.is_waiting():
+            seed_value = candidate
+            break
+    _expect(seed_value > 0, "seed avec choix au premier event")
+    if seed_value < 0:
+        return
+
+    _triggered = 0
+    _resolved = 0
+    GameState.request_new_run(seed_value)
+    for i in range(1800):
+        GameState._on_tick()
+
+    _expect(_triggered == 1, "event choisi déclenché")
+    var active := GameState.get_active_event()
+    _expect(not active.is_empty(), "event actif")
+    if active.is_empty():
+        return
+
+    var tick_before: int = int(GameState.get_snapshot().tick)
+    GameState._on_tick()
+    _expect(GameState.get_snapshot().tick == tick_before, "choix suspend le tick")
+
+    var data: EventData = active.data
+    EventBus.event_choice_made.emit(active.event_id, data.choices[0].id)
+    _expect(_resolved == 1, "event résolu après choix")
+    var tick_after: int = int(GameState.get_snapshot().tick)
+    GameState._on_tick()
+    _expect(GameState.get_snapshot().tick == tick_after + 1, "tick reprend après choix")
 
 
 func _new_manager(seed_value: int = 42) -> EventManager:

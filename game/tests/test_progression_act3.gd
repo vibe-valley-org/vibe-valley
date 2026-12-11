@@ -1,0 +1,118 @@
+extends Node
+## Test headless de l'acte 3, de l'IPO et des défaites douces.
+
+const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
+
+var _failures := 0
+var _last_reason: StringName = &""
+var _finished_count := 0
+var _last_victory := false
+var _last_stats: Dictionary = {}
+
+
+func _ready() -> void:
+    var timer := GameState.get_node_or_null("TickTimer") as Timer
+    if timer != null:
+        timer.stop()
+
+    EventBus.placement_rejected.connect(_on_rejected)
+    EventBus.run_finished.connect(_on_run_finished)
+
+    _test_act3_and_caps()
+    _test_ipo_victory()
+    _test_bankruptcy()
+    _test_shutdown()
+
+    if _failures > 0:
+        push_error("test_progression_act3: %d erreur(s)" % _failures)
+        get_tree().quit(1)
+        return
+    print("test_progression_act3: progression OK")
+    get_tree().quit(0)
+
+
+func _test_act3_and_caps() -> void:
+    _load_state(2, 100000.0, 40.0, PROFILE.act3_revenue, 0.0)
+    _last_reason = &""
+    EventBus.placement_confirmed.emit(&"campus", Vector2i(0, 0))
+    _expect(_last_reason == &"", "campus accepté")
+    _expect(GameState.get_buildings().size() == 1, "campus construit")
+
+    GameState._on_tick()
+    _expect(GameState.get_snapshot().act == 3, "acte 3 avec campus")
+    _expect(PROFILE.building_caps[2] == 40, "plafond acte 3")
+    _expect(PROFILE.max_levels[2] == 5, "niveau max acte 3")
+
+
+func _test_ipo_victory() -> void:
+    _finished_count = 0
+    _last_victory = false
+    _last_stats.clear()
+    _load_state(3, 1000.0, 10.0, PROFILE.act3_revenue, 50.0)
+
+    GameState._on_tick()
+    _expect(_finished_count == 1, "run_finished victoire")
+    _expect(_last_victory, "victoire true")
+    _expect(int(_last_stats.get("act", 0)) == 3, "stats acte 3")
+    _expect(is_equal_approx(float(_last_stats.get("slopshare", 0.0)), 50.0), "stats slopshare")
+
+    var tick_after: int = int(GameState.get_snapshot().tick)
+    GameState._on_tick()
+    _expect(GameState.get_snapshot().tick == tick_after + 1, "continuation libre après IPO")
+    _expect(_finished_count == 1, "pas de deuxième run_finished")
+
+
+func _test_bankruptcy() -> void:
+    _finished_count = 0
+    _last_victory = true
+    _load_state(1, -1.0, 60.0, 0.0, 0.0)
+
+    for i in range(600):
+        GameState._on_tick()
+
+    _expect(_finished_count == 1, "run_finished faillite")
+    _expect(not _last_victory, "faillite false")
+    _expect(GameState.get_snapshot().finished, "faillite terminée")
+
+    var tick_after: int = int(GameState.get_snapshot().tick)
+    GameState._on_tick()
+    _expect(GameState.get_snapshot().tick == tick_after, "tick arrêté après faillite")
+
+
+func _test_shutdown() -> void:
+    _finished_count = 0
+    _last_victory = true
+    _load_state(1, 1000.0, 0.0, 0.0, 0.0)
+
+    for i in range(1200):
+        GameState._on_tick()
+
+    _expect(_finished_count == 1, "run_finished shutdown")
+    _expect(not _last_victory, "shutdown false")
+    _expect(GameState.get_snapshot().finished, "shutdown terminé")
+
+
+func _load_state(act: int, cash: float, reputation: float, revenue: float, share: float) -> void:
+    var data := GameState.get_save_data()
+    data["act"] = act
+    data["cash"] = cash
+    data["reputation"] = reputation
+    data["commercial_revenue"] = revenue
+    data["slopshare"] = share
+    _expect(GameState.load_save_data(data), "chargement état")
+
+
+func _on_rejected(reason: StringName) -> void:
+    _last_reason = reason
+
+
+func _on_run_finished(victory: bool, stats: Dictionary) -> void:
+    _finished_count += 1
+    _last_victory = victory
+    _last_stats = stats.duplicate(true)
+
+
+func _expect(condition: bool, label: String) -> void:
+    if not condition:
+        _failures += 1
+        push_error("test_progression_act3: %s" % label)

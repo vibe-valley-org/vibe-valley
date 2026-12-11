@@ -66,11 +66,15 @@ func _test_full_roundtrip() -> void:
 
     var expected_snapshot := GameState.get_snapshot()
     var expected_window := GameState._sim.commercial_revenue_60s
+    var expected_buildings := GameState.get_buildings()
     var expected_contract := GameState.get_active_contract()
+    var expected_event := GameState.get_active_event()
+    var expected_offers := GameState.get_contract_offers()
     var expected_event_tick: int = GameState._events.tick
     var expected_next_tick: int = GameState._events.next_event_tick
-    var expected_burnouts: int = GameState._events.burnouts.size()
-    var expected_modifier := float(GameState._events.get_modifiers().production)
+    var expected_last_event: StringName = GameState._events.last_event_id
+    var expected_modifiers := GameState._events.modifiers.duplicate(true)
+    var expected_burnouts := GameState._events.burnouts.duplicate(true)
 
     var saved: Dictionary = _manager.save(1)
     _expect(saved.ok, "sauvegarde v2 complète")
@@ -94,11 +98,16 @@ func _test_full_roundtrip() -> void:
     _expect(not GameState.get_full_save_data().state.has("compute"), "compute absent de la v2")
 
     var buildings := GameState.get_buildings()
-    _expect(buildings.size() == 4, "quatre bâtiments restaurés")
+    _expect(buildings.size() == expected_buildings.size(), "bâtiments restaurés")
     _expect(GameState._sim.get_purchase_count(&"desk") == 2, "compteur d'achat restauré")
-    if buildings.size() == 4:
-        _expect(buildings[0].burnout and not buildings[0].active, "burnout manuel restauré")
-        _expect(buildings[1].burnout and not buildings[1].active, "burnout d'event restauré")
+    if buildings.size() == expected_buildings.size():
+        for i in range(buildings.size()):
+            _expect(buildings[i].id == expected_buildings[i].id, "identifiant du bâtiment %d restauré" % i)
+            _expect(buildings[i].cell == expected_buildings[i].cell, "cellule du bâtiment %d restaurée" % i)
+            _expect(buildings[i].footprint == expected_buildings[i].footprint, "empreinte du bâtiment %d restaurée" % i)
+            _expect(buildings[i].level == expected_buildings[i].level, "niveau du bâtiment %d restauré" % i)
+            _expect(buildings[i].active == expected_buildings[i].active, "activité du bâtiment %d restaurée" % i)
+            _expect(buildings[i].burnout == expected_buildings[i].burnout, "burnout du bâtiment %d restauré" % i)
 
     var active := GameState.get_active_contract()
     _expect(not active.is_empty(), "contrat actif restauré")
@@ -106,17 +115,37 @@ func _test_full_roundtrip() -> void:
         _expect(StringName(active.contract_id) == StringName(expected_contract.contract_id), "identifiant du contrat restauré")
         _expect(is_equal_approx(float(active.progress), float(expected_contract.progress)), "progression du contrat restaurée")
         _expect(int(active.deadline_tick) == int(expected_contract.deadline_tick), "échéance du contrat restaurée")
-    _expect(GameState.get_contract_offers().size() == 2, "deux offres restaurées")
+        _expect(is_equal_approx(float(active.quota), float(expected_contract.quota)), "quota du contrat restauré")
+        _expect(is_equal_approx(float(active.prime), float(expected_contract.prime)), "prime du contrat restaurée")
+    var offers := GameState.get_contract_offers()
+    _expect(offers.size() == expected_offers.size(), "offres restaurées")
+    if offers.size() == expected_offers.size():
+        for i in range(offers.size()):
+            _expect(StringName(offers[i].contract_id) == StringName(expected_offers[i].contract_id), "identifiant de l'offre %d restauré" % i)
+            _expect(is_equal_approx(float(offers[i].quota), float(expected_offers[i].quota)), "quota de l'offre %d restauré" % i)
+            _expect(is_equal_approx(float(offers[i].prime), float(expected_offers[i].prime)), "prime de l'offre %d restaurée" % i)
+            _expect(bool(offers[i].locked) == bool(expected_offers[i].locked), "verrou de l'offre %d restauré" % i)
 
     _expect(GameState._events.is_waiting(), "event à choix restauré")
     var event := GameState.get_active_event()
     _expect(not event.is_empty(), "event actif restauré")
     if not event.is_empty():
         _expect(StringName(event.event_id) == &"data_leak", "identifiant de l'event restauré")
+        _expect(int(event.started_tick) == int(expected_event.started_tick), "tick de départ de l'event restauré")
     _expect(GameState._events.tick == expected_event_tick, "tick des events restauré")
     _expect(GameState._events.next_event_tick == expected_next_tick, "prochain event restauré")
-    _expect(GameState._events.burnouts.size() == expected_burnouts, "burnouts restaurés")
-    _expect(is_equal_approx(float(GameState._events.get_modifiers().production), expected_modifier), "modificateur restauré")
+    _expect(GameState._events.last_event_id == expected_last_event, "dernier event restauré")
+    _expect(GameState._events.modifiers.size() == expected_modifiers.size(), "modificateurs restaurés")
+    if GameState._events.modifiers.size() == expected_modifiers.size():
+        for i in range(expected_modifiers.size()):
+            _expect(String(GameState._events.modifiers[i].kind) == String(expected_modifiers[i].kind), "type du modificateur %d restauré" % i)
+            _expect(is_equal_approx(float(GameState._events.modifiers[i].value), float(expected_modifiers[i].value)), "valeur du modificateur %d restaurée" % i)
+            _expect(int(GameState._events.modifiers[i].until_tick) == int(expected_modifiers[i].until_tick), "fin du modificateur %d restaurée" % i)
+    _expect(GameState._events.burnouts.size() == expected_burnouts.size(), "burnouts restaurés")
+    if GameState._events.burnouts.size() == expected_burnouts.size():
+        for i in range(expected_burnouts.size()):
+            _expect(GameState._events.burnouts[i].cell == expected_burnouts[i].cell, "cellule du burnout %d restaurée" % i)
+            _expect(int(GameState._events.burnouts[i].until_tick) == int(expected_burnouts[i].until_tick), "fin du burnout %d restaurée" % i)
     _expect(GameState._events.choice_events_enabled, "drapeau des choix restauré")
 
 
@@ -224,6 +253,16 @@ func _test_invalid_sections() -> void:
     broken_events["events"] = { "tick": -1 }
     _write_text(_slot_path(2), JSON.stringify(broken_events))
     _expect(not _manager.load_slot(2).ok, "event invalide refusé")
+
+    var broken_sales := reference.duplicate(true)
+    broken_sales["contracts"] = {
+        "tick": 0,
+        "offers": [],
+        "active": {},
+        "recent_sales": [-1.0],
+    }
+    _write_text(_slot_path(2), JSON.stringify(broken_sales))
+    _expect(not _manager.load_slot(2).ok, "ventes récentes négatives refusées")
 
 
 func _apply_event_results(results: Array[Dictionary]) -> void:

@@ -71,9 +71,16 @@ func get_modifiers() -> Dictionary:
 
 
 func get_active_event() -> Dictionary:
-    return active_event.duplicate(true)
+    var copy := active_event.duplicate(true)
+    if not copy.is_empty():
+        var data: EventData = copy.data
+        if data != null:
+            copy["data"] = data.duplicate(true)
+    return copy
 
 
+## `context` est un instantané pris avant la boucle. Pour des effets instantanés
+## exacts (amendes, bureaux actifs), avancer d'un tick à la fois.
 func advance(delta_tick: int, context: Dictionary) -> Array[Dictionary]:
     var results: Array[Dictionary] = []
     if delta_tick <= 0:

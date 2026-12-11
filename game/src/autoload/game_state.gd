@@ -100,6 +100,8 @@ func set_slop_meter(value: int) -> void:
 
 
 func set_building_active(cell: Vector2i, active: bool) -> bool:
+    if _sim.finished:
+        return false
     if not _sim.set_building_active(cell, active):
         return false
     EventBus.resources_changed.emit(_sim.get_snapshot())

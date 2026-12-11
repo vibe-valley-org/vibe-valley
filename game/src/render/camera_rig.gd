@@ -22,10 +22,28 @@ var _turn_tween: Tween
 var _zoom_tween: Tween
 var _zoom_index := DEFAULT_ZOOM_INDEX
 var _dragging := false
+var _build_mode := false
 
 
 func _ready() -> void:
     _camera.size = ZOOM_LEVELS[_zoom_index]
+    var bus := get_node_or_null("/root/EventBus")
+    if bus == null:
+        return
+    if bus.has_signal(&"build_mode_requested"):
+        bus.connect(&"build_mode_requested", _on_build_mode_requested)
+    if bus.has_signal(&"build_mode_cancelled"):
+        bus.connect(&"build_mode_cancelled", _on_build_mode_cancelled)
+
+
+func _on_build_mode_requested(_building_id: StringName) -> void:
+    _build_mode = true
+    _dragging = false
+
+
+func _on_build_mode_cancelled() -> void:
+    _build_mode = false
+    _dragging = false
 
 
 func _process(delta: float) -> void:
@@ -43,6 +61,8 @@ func _unhandled_input(event: InputEvent) -> void:
     elif event.is_action_pressed(&"camera_rotate_right"):
         _turn(1.0)
     elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+        if _build_mode:
+            return
         _dragging = event.pressed
     elif event is InputEventMouseMotion and _dragging:
         _drag(event.relative)

@@ -9,10 +9,10 @@ const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 const LIBRARY: BuildingLibrary = preload("res://data/buildings/building_library.tres")
 
 const GHOST_HEIGHT := 1.4
-const VALID_COLOR := Color(0.42, 0.86, 0.52, 0.42)
-const INVALID_COLOR := Color(0.94, 0.36, 0.36, 0.42)
-const REJECT_COLOR := Color(1.0, 0.2, 0.2, 0.7)
-const HOVER_COLOR := Color(0.94, 0.97, 1.0, 0.1)
+const VALID_COLOR := Color(0.32, 0.95, 0.44, 0.6)
+const INVALID_COLOR := Color(1.0, 0.24, 0.24, 0.6)
+const REJECT_COLOR := Color(1.0, 0.1, 0.1, 0.9)
+const HOVER_COLOR := Color(1.0, 1.0, 1.0, 0.16)
 const REJECT_SECONDS := 0.25
 const COST_LABEL_HEIGHT := 0.6
 
@@ -341,11 +341,12 @@ func _build_cost_label() -> void:
     _cost_label.name = "Cost"
     _cost_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     _cost_label.no_depth_test = true
-    _cost_label.font_size = 48
-    _cost_label.pixel_size = 0.01
-    _cost_label.outline_size = 14
-    _cost_label.modulate = Color(0.96, 0.96, 0.92)
-    _cost_label.outline_modulate = Color(0.05, 0.07, 0.12)
+    _cost_label.render_priority = 2
+    _cost_label.font_size = 64
+    _cost_label.pixel_size = 0.012
+    _cost_label.outline_size = 20
+    _cost_label.modulate = Color(1.0, 1.0, 1.0)
+    _cost_label.outline_modulate = Color(0.03, 0.05, 0.09)
     _cost_label.visible = false
     add_child(_cost_label)
 

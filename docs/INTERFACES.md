@@ -85,6 +85,8 @@ Notes :
 |---|---|---|
 | `tick` | int | debug, animations |
 | `act` | int | HUD, déblocages |
+| `victory` | bool | HUD et fin de run, IPO atteinte |
+| `finished` | bool | HUD et fin de run, défaite |
 | `cash` | float | HUD |
 | `commercial_revenue` | float | HUD et debug, recettes commerciales cumulées |
 | `compute` | float | HUD, UC/min fournis |
@@ -111,9 +113,11 @@ Aucun consommateur ne modifie le dictionnaire. R3 formate les nombres, R1 utilis
 
 `GameState.get_buildings()` renvoie une copie du tableau des `BuildingInstance` de la run pour R1 et R3, avec `id`, `cell`, `footprint`, `level` et `active`. Le tableau et les instances sont en lecture seule : R1 et R3 ne doivent ni ajouter, ni retirer, ni modifier un bâtiment. R1 recharge les vues sur `run_started` et les met à jour sur `building_placed` et `building_upgraded`.
 
+`GameState.get_purchase_cost(building_id)` renvoie le coût réel de la prochaine copie, inflation comprise. R1 l'affiche sur le ghost et R3 dans le panneau : ni l'un ni l'autre ne recalcule ce prix.
+
 `GameState.get_contract_offers()` renvoie une copie des dictionnaires d'offres de contrat, avec `contract_id`, `quota`, `prime`, `locked`, `reason` et `data` (Resource `ContractData` partagée en lecture seule). `GameState.get_active_contract()` renvoie une copie du dictionnaire du contrat actif, avec `contract_id`, `quota`, `prime`, `progress`, `deadline_tick`, `remaining_ticks`, `quality_min` et `data`. R3 utilise `remaining_ticks` pour le compte à rebours et lit le reste sans le modifier.
 
-`GameState.get_active_event()` renvoie une copie de l'event actif, avec `event_id`, `started_tick` et `data` (Resource `EventData` en lecture seule). `GameState.get_event_data(event_id)` renvoie l'`EventData` du catalogue, utile pour un event instantané déjà résolu. R3 lit les clés i18n et les choix sans modifier les Resources.
+`GameState.get_active_event()` renvoie une copie de l'event actif, avec `event_id`, `started_tick` et `data` (Resource `EventData` en lecture seule). `GameState.get_event_data(event_id)` renvoie une copie de l'`EventData` du catalogue, utile pour un event instantané déjà résolu. R3 lit les clés i18n et les choix sans modifier les Resources.
 
 ## 5. Flux de construction
 
@@ -184,6 +188,10 @@ Run :
 4. R2 émet `run_finished(victory, stats)` à l'IPO, à la faillite ou au shutdown.
 5. R3 affiche la carte d'empire et le post-mortem.
 
+`stats` : `seed`, `act`, `cash`, `commercial_revenue`, `reputation`, `slopshare`, `run_time_s`, `buildings`, `agents`, `victory`.
+
+Après une victoire, la run continue en mode libre : `victory` reste vrai, `finished` reste faux, et `run_finished` n'est émis qu'une fois. Après une défaite, `finished` passe à vrai, le tick s'arrête et toutes les entrées joueur sont ignorées, y compris le slop meter.
+
 ## 8. Données de gameplay
 
 Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
@@ -241,7 +249,7 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 `Economy` :
 
 - `Economy.new(profile: EconomyProfile, library: BuildingLibrary)`.
-- Fonctions pures : compute, qualité, prix, demande, ventes, déchets, hype, réputation, slopshare, coûts et synergie. Aucun noeud Godot.
+- Fonctions pures : compute, qualité, prix, demande, ventes, déchets, hype, réputation, slopshare, IPO, coûts et synergie. Aucun noeud Godot.
 
 `ContractData` :
 
@@ -329,6 +337,8 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - Pas de `print()` en production, `push_warning` ou logger.
 - La simulation tourne à 10 Hz. Le HUD se met à jour sur `resources_changed`, pas à chaque frame.
 - Pas de `_process()` inutile.
+- Grille de 2 m, `map_size` cases issues de `EconomyProfile`, centrées sur l'origine. La case (0, 0) est au nord-ouest, x vers l'est, y vers le sud. `GridMath` (R1) fait les conversions ; la simulation ne manipule que des `Vector2i`.
+- Le rendu pré-vérifie quatre raisons avant d'émettre `placement_confirmed` : `out_of_bounds`, `occupied`, `act_locked`, `not_enough_cash`. La simulation reste l'autorité et garde le dernier mot via `placement_rejected`.
 
 ## 12. Changement d'interface
 
@@ -345,6 +355,10 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - R2 : tests des contrats `test_contracts` et `test_contract_runtime`.
 - R2 : test de progression `test_progression_act2`.
 - R2 : test des events `test_events`.
+- R2 : test de progression `test_progression_act3`.
+- R2 : les tests qui étendent `Node` ne se lancent pas avec `--script` direct. Les exécuter via `godot4 --headless --path game --script res://tests/run_node_test.gd -- res://tests/test_building_inventory.gd`.
 - R1 : test manuel de la caméra, de la grille, du ghost, des placements et des refus.
+- R1 : test headless `test_grid_placement`, conversions et bornes de la grille, règles de placement, chargement de la scène principale.
+- R1 : raccourci de debug temporaire, touches 1 à 9 pour entrer en mode placement en attendant le panneau bâtiments #17.
 - R3 : test manuel du HUD, des panneaux, des toasts, de l'i18n et des raisons de refus.
 - Test d'intégration : un bâtiment placé par R3 et R1 apparaît dans R2, débite le cash, puis met à jour le HUD et la vue sans appel direct.

@@ -39,7 +39,8 @@ func _initialize() -> void:
     for key in [
         "tick", "act", "cash", "compute", "hype", "reputation", "slopshare",
         "cash_per_min", "compute_per_min", "compute_consumed_per_min",
-        "slop_per_min", "demand_per_min", "sold_per_min", "slop_meter",
+        "slop_per_min", "demand_per_min", "sold_per_min", "waste_per_min",
+        "price_per_unit", "revenue_per_min", "upkeep_per_min", "slop_meter",
         "speed", "seed", "run_time_s",
     ]:
         _expect(snapshot.has(key), "snapshot.%s" % key)

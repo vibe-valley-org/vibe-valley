@@ -40,6 +40,10 @@ func _test_opening() -> void:
     _expect(is_equal_approx(sim.slop_per_min, 60.0), "ouverture production")
     _expect(is_equal_approx(sim.sold_per_min, 60.0), "ouverture ventes")
     _expect(is_equal_approx(sim.cash_per_min, 540.0), "ouverture net")
+    _expect(is_equal_approx(sim.waste_per_min, 0.0), "ouverture déchets nuls")
+    _expect(is_equal_approx(sim.price_per_unit, 10.0), "ouverture prix")
+    _expect(is_equal_approx(sim.revenue_per_min, 600.0), "ouverture recettes")
+    _expect(is_equal_approx(sim.upkeep_per_min, 60.0), "ouverture charges")
     _expect(is_equal_approx(sim.cash - cash_before, 540.0), "ouverture cash sur 60 s")
     _expect(is_equal_approx(sim.compute, 20.0), "ouverture compute")
     _expect(sim.hype > 0.0, "ouverture hype")
@@ -64,6 +68,9 @@ func _test_compute_shortage() -> void:
     _expect(is_equal_approx(sim.slop_per_min, 300.0), "pénurie production")
     _expect(is_equal_approx(sim.sold_per_min, 100.0), "pénurie ventes limitées au hub")
     _expect(is_equal_approx(sim.cash_per_min, 840.0), "pénurie net")
+    _expect(is_equal_approx(sim.waste_per_min, 200.0), "pénurie déchets")
+    _expect(is_equal_approx(sim.revenue_per_min, 1000.0), "pénurie recettes")
+    _expect(is_equal_approx(sim.upkeep_per_min, 160.0), "pénurie charges")
 
 
 func _test_no_hub() -> void:
@@ -75,6 +82,9 @@ func _test_no_hub() -> void:
     _expect(is_equal_approx(sim.slop_per_min, 60.0), "sans hub production")
     _expect(is_equal_approx(sim.sold_per_min, 0.0), "sans hub ventes nulles")
     _expect(is_equal_approx(sim.cash_per_min, -50.0), "sans hub net négatif")
+    _expect(is_equal_approx(sim.waste_per_min, 60.0), "sans hub déchets")
+    _expect(is_equal_approx(sim.revenue_per_min, 0.0), "sans hub recettes nulles")
+    _expect(is_equal_approx(sim.upkeep_per_min, 50.0), "sans hub charges")
 
 
 func _test_sleep() -> void:
@@ -89,6 +99,9 @@ func _test_sleep() -> void:
     _expect(is_equal_approx(sim.slop_per_min, 0.0), "veille production nulle")
     _expect(is_equal_approx(sim.sold_per_min, 0.0), "veille ventes nulles")
     _expect(is_equal_approx(sim.cash_per_min, -45.0), "veille charges à 25 %")
+    _expect(is_equal_approx(sim.waste_per_min, 0.0), "veille déchets nuls")
+    _expect(is_equal_approx(sim.revenue_per_min, 0.0), "veille recettes nulles")
+    _expect(is_equal_approx(sim.upkeep_per_min, 45.0), "veille charges")
 
 
 func _test_adjacency() -> void:
@@ -103,6 +116,9 @@ func _test_adjacency() -> void:
     _expect(is_equal_approx(sim.slop_per_min, 132.0), "adjacence production")
     _expect(is_equal_approx(sim.sold_per_min, 100.0), "adjacence ventes limitées au hub")
     _expect(is_equal_approx(sim.cash_per_min, 920.0), "adjacence net")
+    _expect(is_equal_approx(sim.waste_per_min, 32.0), "adjacence déchets")
+    _expect(is_equal_approx(sim.revenue_per_min, 1000.0), "adjacence recettes")
+    _expect(is_equal_approx(sim.upkeep_per_min, 80.0), "adjacence charges")
 
 
 func _new_sim() -> SimState:

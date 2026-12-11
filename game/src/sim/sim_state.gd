@@ -34,6 +34,11 @@ var speed: float = 1.0
 var run_seed: int = 0
 var act: int = 1
 
+var victory: bool = false
+var finished: bool = false
+var cash_negative_ticks: int = 0
+var zero_reputation_ticks: int = 0
+
 var buildings: Array[BuildingInstance] = []
 var purchase_counts: Dictionary = {}
 
@@ -52,6 +57,10 @@ func apply_config(config: SimConfig) -> void:
     speed = 1.0
     run_seed = config.run_seed
     act = 1
+    victory = false
+    finished = false
+    cash_negative_ticks = 0
+    zero_reputation_ticks = 0
     clear_buildings()
 
 
@@ -98,6 +107,14 @@ func has_building(id: StringName) -> bool:
         if building.id == id:
             return true
     return false
+
+
+func count_buildings(id: StringName) -> int:
+    var count := 0
+    for building in buildings:
+        if building.id == id:
+            count += 1
+    return count
 
 
 func set_building_active(cell: Vector2i, active: bool) -> bool:
@@ -203,6 +220,11 @@ func from_save_data(data: Dictionary) -> bool:
     speed = saved_speed
     run_seed = saved_seed
     act = saved_act
+    # L'état de fin de run n'est pas sauvegardé en v1. #45 v2.
+    victory = false
+    finished = false
+    cash_negative_ticks = 0
+    zero_reputation_ticks = 0
     _reset_rates()
     return true
 
@@ -255,6 +277,8 @@ func get_snapshot() -> Dictionary:
         "speed": speed,
         "seed": run_seed,
         "run_time_s": run_time_s,
+        "victory": victory,
+        "finished": finished,
     }
 
 
@@ -300,6 +324,25 @@ func _step_economy(economy: Economy) -> void:
     revenue_per_min = revenue
     upkeep_per_min = upkeep
     _update_act(economy.profile)
+
+    if cash < 0.0:
+        cash_negative_ticks += 1
+    else:
+        cash_negative_ticks = 0
+    if reputation <= 0.0:
+        zero_reputation_ticks += 1
+    else:
+        zero_reputation_ticks = 0
+
+    if not victory and economy.ipo_reached(act, slopshare, reputation):
+        victory = true
+    if not victory and not finished:
+        var cash_limit := int(economy.profile.fail_negative_cash_seconds * TICKS_PER_SECOND)
+        var reputation_limit := int(economy.profile.fail_zero_reputation_seconds * TICKS_PER_SECOND)
+        if cash_limit > 0 and cash_negative_ticks >= cash_limit:
+            finished = true
+        elif reputation_limit > 0 and zero_reputation_ticks >= reputation_limit:
+            finished = true
 
 
 func _update_act(profile: EconomyProfile) -> void:

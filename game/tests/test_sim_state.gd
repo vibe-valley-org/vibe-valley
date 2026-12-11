@@ -44,11 +44,12 @@ func _initialize() -> void:
         "cash_per_min", "compute_per_min", "compute_consumed_per_min",
         "slop_per_min", "demand_per_min", "sold_per_min", "waste_per_min",
         "price_per_unit", "revenue_per_min", "upkeep_per_min", "quality", "slop_meter",
-        "speed", "seed", "run_time_s",
+        "speed", "seed", "run_time_s", "victory", "finished",
     ]:
         _expect(snapshot.has(key), "snapshot.%s" % key)
 
     _test_commercial_revenue_fallback()
+    _test_zero_fail_limits()
 
     if _failures > 0:
         push_error("test_sim_state: %d erreur(s)" % _failures)
@@ -71,6 +72,21 @@ func _test_commercial_revenue_fallback() -> void:
 
     data["commercial_revenue"] = -1.0
     _expect(not loaded.from_save_data(data), "commercial_revenue négatif refusé")
+
+
+func _test_zero_fail_limits() -> void:
+    var profile: EconomyProfile = PROFILE.duplicate()
+    profile.fail_negative_cash_seconds = 0.05
+    profile.fail_zero_reputation_seconds = 0.05
+    var config := SimConfig.new()
+    config.start_cash = 1000.0
+    config.start_reputation = 60.0
+    var sim := SimState.new()
+    sim.apply_config(config)
+    var economy := Economy.new(profile, LIBRARY)
+    sim.advance_tick(economy)
+    _expect(not sim.finished, "limite de défaite nulle ignorée")
+    _expect(is_equal_approx(sim.cash, 1000.0), "cash positif conservé")
 
 
 func _expect(condition: bool, label: String) -> void:

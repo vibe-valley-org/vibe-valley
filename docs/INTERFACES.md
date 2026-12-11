@@ -85,6 +85,8 @@ Notes :
 |---|---|---|
 | `tick` | int | debug, animations |
 | `act` | int | HUD, déblocages |
+| `victory` | bool | HUD et fin de run, IPO atteinte |
+| `finished` | bool | HUD et fin de run, défaite |
 | `cash` | float | HUD |
 | `commercial_revenue` | float | HUD et debug, recettes commerciales cumulées |
 | `compute` | float | HUD, UC/min fournis |
@@ -180,6 +182,10 @@ Run :
 4. R2 émet `run_finished(victory, stats)` à l'IPO, à la faillite ou au shutdown.
 5. R3 affiche la carte d'empire et le post-mortem.
 
+`stats` : `seed`, `act`, `cash`, `commercial_revenue`, `reputation`, `slopshare`, `run_time_s`, `buildings`, `agents`, `victory`.
+
+Après une victoire, la run continue en mode libre : `victory` reste vrai, `finished` reste faux, et `run_finished` n'est émis qu'une fois. Après une défaite, `finished` passe à vrai, le tick s'arrête et toutes les entrées joueur sont ignorées, y compris le slop meter.
+
 ## 8. Données de gameplay
 
 Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
@@ -235,7 +241,7 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 `Economy` :
 
 - `Economy.new(profile: EconomyProfile, library: BuildingLibrary)`.
-- Fonctions pures : compute, qualité, prix, demande, ventes, déchets, hype, réputation, slopshare, coûts et synergie. Aucun noeud Godot.
+- Fonctions pures : compute, qualité, prix, demande, ventes, déchets, hype, réputation, slopshare, IPO, coûts et synergie. Aucun noeud Godot.
 
 `ContractData` :
 
@@ -317,6 +323,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - R2 : overlay de debug `F3`, taux réels de la run et multiplicateurs.
 - R2 : tests des contrats `test_contracts` et `test_contract_runtime`.
 - R2 : test de progression `test_progression_act2`.
+- R2 : test de progression `test_progression_act3`.
 - R2 : les tests qui étendent `Node` ne se lancent pas avec `--script` direct. Les exécuter via `godot4 --headless --path game --script res://tests/run_node_test.gd -- res://tests/test_building_inventory.gd`.
 - R1 : test manuel de la caméra, de la grille, du ghost, des placements et des refus.
 - R1 : test headless `test_grid_placement`, conversions et bornes de la grille, règles de placement, chargement de la scène principale.

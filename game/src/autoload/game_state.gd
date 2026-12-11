@@ -95,6 +95,8 @@ func set_speed(value: float) -> void:
 
 
 func set_slop_meter(value: int) -> void:
+    if _sim.finished:
+        return
     _sim.slop_meter = clampi(value, 0, 100)
     EventBus.resources_changed.emit(_sim.get_snapshot())
 

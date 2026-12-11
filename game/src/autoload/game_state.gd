@@ -1,5 +1,5 @@
 extends Node
-## Wrapper mince autour de SimState.
+## Wrapper mince autour de SimState et ContractManager.
 ##
 ## Écrit par R2, lu par R1 et R3 via EventBus. Le tick tourne à 10 Hz et
 ## avance 1, 2 ou 4 ticks par période selon la vitesse choisie.
@@ -7,16 +7,19 @@ extends Node
 const DEFAULT_CONFIG: SimConfig = preload("res://data/sim_config.tres")
 const BUILDINGS: BuildingLibrary = preload("res://data/buildings/building_library.tres")
 const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
+const CONTRACTS: ContractLibrary = preload("res://data/contracts/contract_library.tres")
 const ALLOWED_SPEEDS := [0.0, 1.0, 2.0, 4.0]
 
 var _sim := SimState.new()
 var _timer: Timer
 var _was_paused := false
 var _economy := Economy.new(PROFILE, BUILDINGS)
+var _contracts := ContractManager.new(PROFILE, CONTRACTS)
 
 
 func _ready() -> void:
     _sim.apply_config(DEFAULT_CONFIG)
+    _contracts.reset(_sim.act, _sim.reputation, _sim.hype)
 
     _timer = Timer.new()
     _timer.name = "TickTimer"
@@ -30,6 +33,10 @@ func _ready() -> void:
     EventBus.new_run_requested.connect(request_new_run)
     EventBus.placement_confirmed.connect(_on_placement_confirmed)
     EventBus.building_upgrade_requested.connect(_on_building_upgrade_requested)
+    EventBus.contract_accepted.connect(_on_contract_accepted)
+    EventBus.contract_declined.connect(_on_contract_declined)
+    EventBus.contract_abandon_requested.connect(_on_contract_abandon_requested)
+    call_deferred("_emit_contract_offers")
 
 
 func get_snapshot() -> Dictionary:
@@ -40,6 +47,20 @@ func get_buildings() -> Array[BuildingInstance]:
     return _sim.get_buildings()
 
 
+func get_contract_offers() -> Array[Dictionary]:
+    var copy: Array[Dictionary] = []
+    for offer in _contracts.offers:
+        copy.append(offer.duplicate(true))
+    return copy
+
+
+func get_active_contract() -> Dictionary:
+    var copy := _contracts.active.duplicate(true)
+    if not copy.is_empty():
+        copy["remaining_ticks"] = maxi(0, int(copy.deadline_tick) - _contracts.tick)
+    return copy
+
+
 func get_save_data() -> Dictionary:
     return _sim.to_save_data()
 
@@ -48,11 +69,15 @@ func load_save_data(data: Dictionary) -> bool:
     if not _sim.from_save_data(data):
         return false
 
+    if not _contracts.active.is_empty():
+        push_warning("GameState: contrat actif perdu au chargement, la sauvegarde v1 ne le contient pas.")
+    _contracts.reset(_sim.act, _sim.reputation, _sim.hype)
     _was_paused = is_zero_approx(_sim.speed)
     EventBus.run_started.emit(_sim.run_seed)
     EventBus.speed_changed.emit(_sim.speed)
     EventBus.slop_meter_changed.emit(_sim.slop_meter)
     EventBus.resources_changed.emit(_sim.get_snapshot())
+    _emit_contract_offers()
     return true
 
 
@@ -81,12 +106,14 @@ func set_building_active(cell: Vector2i, active: bool) -> bool:
 func request_new_run(seed_value: int) -> void:
     _sim.apply_config(DEFAULT_CONFIG)
     _sim.run_seed = seed_value
+    _contracts.reset(_sim.act, _sim.reputation, _sim.hype)
     _was_paused = false
 
     EventBus.speed_changed.emit(_sim.speed)
     EventBus.slop_meter_changed.emit(_sim.slop_meter)
     EventBus.run_started.emit(seed_value)
     EventBus.resources_changed.emit(_sim.get_snapshot())
+    _emit_contract_offers()
 
 
 func _on_placement_confirmed(building_id: StringName, cell: Vector2i) -> void:
@@ -177,9 +204,70 @@ func _on_tick() -> void:
     _was_paused = false
     for i in range(ticks):
         _sim.advance_tick(_economy)
+        var results := _contracts.advance(
+            1,
+            _sim.act,
+            _sim.reputation,
+            _sim.hype,
+            _sim.sold_per_min * SimState.DT_SECONDS / 60.0,
+            _sim.quality
+        )
+        var active_ended := not results.is_empty()
+        for result in results:
+            _apply_contract_result(result)
+        if active_ended:
+            _contracts.refresh_offers(_sim.act, _sim.reputation, _sim.hype)
+            _emit_contract_offers()
+        elif _contracts.tick % ContractManager.REFRESH_TICKS == 0:
+            _emit_contract_offers()
 
     EventBus.tick_advanced.emit(_sim.tick)
     EventBus.resources_changed.emit(_sim.get_snapshot())
+
+
+func _on_contract_accepted(contract_id: StringName) -> void:
+    var index := _contracts.offer_index(contract_id)
+    if index < 0:
+        push_warning("GameState: contrat inconnu %s" % contract_id)
+        return
+    var result := _contracts.accept(index, _sim.act, _sim.reputation, _sim.hype)
+    if not result.ok:
+        push_warning("GameState: contrat refusé %s (%s)" % [contract_id, result.reason])
+    EventBus.resources_changed.emit(_sim.get_snapshot())
+
+
+func _on_contract_declined(contract_id: StringName) -> void:
+    var index := _contracts.offer_index(contract_id)
+    if index < 0:
+        push_warning("GameState: contrat inconnu %s" % contract_id)
+        return
+    _contracts.decline(index)
+    EventBus.resources_changed.emit(_sim.get_snapshot())
+
+
+func _on_contract_abandon_requested(contract_id: StringName) -> void:
+    if _contracts.active.is_empty() or _contracts.active.contract_id != contract_id:
+        push_warning("GameState: abandon sans contrat actif correspondant.")
+        return
+    var response := _contracts.abandon()
+    if not response.ok:
+        return
+    _apply_contract_result(response.result)
+    _contracts.refresh_offers(_sim.act, _sim.reputation, _sim.hype)
+    _emit_contract_offers()
+    EventBus.resources_changed.emit(_sim.get_snapshot())
+
+
+func _apply_contract_result(result: Dictionary) -> void:
+    _sim.cash += float(result.get("cash_prime", 0.0))
+    _sim.hype = clampf(_sim.hype + float(result.get("hype_delta", 0.0)), 0.0, 100.0)
+    _sim.reputation = clampf(_sim.reputation + float(result.get("reputation_delta", 0.0)), 0.0, 100.0)
+    EventBus.contract_completed.emit(result.contract_id, bool(result.success))
+
+
+func _emit_contract_offers() -> void:
+    for offer in _contracts.offers:
+        EventBus.contract_offered.emit(offer.contract_id)
 
 
 func _act_index() -> int:

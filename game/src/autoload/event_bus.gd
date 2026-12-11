@@ -21,6 +21,7 @@ signal resources_changed(snapshot: Dictionary)
 signal contract_offered(contract_id: StringName)
 signal contract_accepted(contract_id: StringName)
 signal contract_declined(contract_id: StringName)
+signal contract_abandon_requested(contract_id: StringName)
 signal contract_completed(contract_id: StringName, success: bool)
 
 signal event_triggered(event_id: StringName)

@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://src/render/camera_rig.gd" id="1_camera_rig"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="2_hud"]
 [ext_resource type="PackedScene" path="res://scenes/debug/debug_overlay.tscn" id="3_debug"]
+[ext_resource type="Script" path="res://src/render/grid_view.gd" id="4_grid"]
+[ext_resource type="Script" path="res://src/render/placement_controller.gd" id="5_placement"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.27, 0.47, 0.72, 1)
@@ -58,6 +60,9 @@ surface_material_override/0 = SubResource("Material_ground")
 
 [node name="Props" type="Node3D" parent="."]
 
+[node name="GridView" type="Node3D" parent="."]
+script = ExtResource("4_grid")
+
 [node name="BlockLow" type="MeshInstance3D" parent="Props"]
 position = Vector3(0, 0.5, 0)
 mesh = SubResource("BoxMesh_low")
@@ -88,3 +93,6 @@ far = 200.0
 [node name="HUD" parent="." instance=ExtResource("2_hud")]
 
 [node name="DebugOverlay" parent="." instance=ExtResource("3_debug")]
+
+[node name="Placement" type="Node3D" parent="."]
+script = ExtResource("5_placement")

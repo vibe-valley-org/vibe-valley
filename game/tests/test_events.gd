@@ -7,6 +7,7 @@ const EVENTS: EventLibrary = preload("res://data/events/event_library.tres")
 var _failures := 0
 var _triggered := 0
 var _resolved := 0
+var _triggered_ids: Array[StringName] = []
 var _context := {
     "act": 1,
     "reputation": 60.0,
@@ -28,8 +29,10 @@ func _ready() -> void:
     _test_cadence()
     _test_effects()
     _test_choice()
+    _test_choice_gating()
     _test_no_duplicate()
     _test_game_state_signals()
+    _test_game_state_continuity()
     _test_game_state_suspension()
 
     if _failures > 0:
@@ -148,6 +151,37 @@ func _test_choice() -> void:
     _expect(is_equal_approx(_sum(choice_results, "reputation"), -4.0), "fuite réputation")
 
 
+func _test_choice_gating() -> void:
+    var gated: EconomyProfile = PROFILE.duplicate()
+    gated.choice_events_enabled = false
+    var manager := EventManager.new(gated, EVENTS)
+    manager.reset(7)
+
+    var picked: Array[StringName] = []
+    for i in range(20):
+        var results := manager.advance(manager.next_event_tick - manager.tick, _context)
+        _expect(not manager.is_waiting(), "event à choix filtré sans UI")
+        for result in _filter(results, "event_triggered"):
+            picked.append(result.event_id)
+        if manager.is_waiting():
+            break
+    _expect(picked.size() == 20, "20 events auto-résolus sans UI")
+    _expect(not picked.has(&"data_leak"), "data_leak jamais tiré sans UI")
+
+    var enabled: EconomyProfile = PROFILE.duplicate()
+    enabled.choice_events_enabled = true
+    var seed_value := -1
+    for candidate in range(1, 200):
+        var probe := EventManager.new(enabled, EVENTS)
+        probe.reset(candidate)
+        probe.advance(1800, _context)
+        var active := probe.get_active_event()
+        if not active.is_empty() and StringName(active.event_id) == &"data_leak":
+            seed_value = candidate
+            break
+    _expect(seed_value > 0, "data_leak tirable quand le drapeau est actif")
+
+
 func _test_no_duplicate() -> void:
     var manager := _new_manager(7)
     var previous: StringName = &""
@@ -167,55 +201,67 @@ func _test_no_duplicate() -> void:
 func _test_game_state_signals() -> void:
     _triggered = 0
     _resolved = 0
+    _triggered_ids.clear()
     GameState.request_new_run(7)
     for i in range(1800):
         GameState._on_tick()
 
     _expect(_triggered >= 1, "event_triggered émis par GameState")
-    var active := GameState.get_active_event()
-    if not active.is_empty():
-        var event_id: StringName = active.event_id
-        var data: EventData = active.data
-        if data != null and not data.choices.is_empty():
-            EventBus.event_choice_made.emit(event_id, data.choices[0].id)
+    _expect(not _triggered_ids.has(&"data_leak"), "pas d'event à choix sans UI")
     _expect(_resolved >= 1, "event_resolved émis par GameState")
 
 
+func _test_game_state_continuity() -> void:
+    _triggered = 0
+    _resolved = 0
+    _triggered_ids.clear()
+    GameState.request_new_run(11)
+    for i in range(9000):
+        GameState._on_tick()
+
+    _expect(GameState.get_snapshot().tick == 9000, "tick continu sur 15 min")
+    _expect(GameState.get_active_event().is_empty(), "aucun event en attente")
+    _expect(_triggered >= 5, "events auto-résolus pendant la run")
+    _expect(not _triggered_ids.has(&"data_leak"), "data_leak absent de la run")
+    _expect(_resolved == _triggered, "tous les events résolus")
+
+
 func _test_game_state_suspension() -> void:
+    var profile: EconomyProfile = PROFILE
+    profile.choice_events_enabled = true
     var seed_value := -1
     for candidate in range(1, 200):
-        var manager := EventManager.new(PROFILE, EVENTS)
+        var manager := EventManager.new(profile, EVENTS)
         manager.reset(candidate)
         manager.advance(1800, _context)
         if manager.is_waiting():
             seed_value = candidate
             break
     _expect(seed_value > 0, "seed avec choix au premier event")
-    if seed_value < 0:
-        return
 
-    _triggered = 0
-    _resolved = 0
-    GameState.request_new_run(seed_value)
-    for i in range(1800):
-        GameState._on_tick()
+    if seed_value > 0:
+        _triggered = 0
+        _resolved = 0
+        _triggered_ids.clear()
+        GameState.request_new_run(seed_value)
+        for i in range(1800):
+            GameState._on_tick()
 
-    _expect(_triggered == 1, "event choisi déclenché")
-    var active := GameState.get_active_event()
-    _expect(not active.is_empty(), "event actif")
-    if active.is_empty():
-        return
+        _expect(_triggered == 1, "event choisi déclenché")
+        var active := GameState.get_active_event()
+        _expect(not active.is_empty(), "event actif")
+        if not active.is_empty():
+            var tick_before: int = int(GameState.get_snapshot().tick)
+            GameState._on_tick()
+            _expect(GameState.get_snapshot().tick == tick_before, "choix suspend le tick")
 
-    var tick_before: int = int(GameState.get_snapshot().tick)
-    GameState._on_tick()
-    _expect(GameState.get_snapshot().tick == tick_before, "choix suspend le tick")
-
-    var data: EventData = active.data
-    EventBus.event_choice_made.emit(active.event_id, data.choices[0].id)
-    _expect(_resolved == 1, "event résolu après choix")
-    var tick_after: int = int(GameState.get_snapshot().tick)
-    GameState._on_tick()
-    _expect(GameState.get_snapshot().tick == tick_after + 1, "tick reprend après choix")
+            var data: EventData = active.data
+            EventBus.event_choice_made.emit(active.event_id, data.choices[0].id)
+            _expect(_resolved == 1, "event résolu après choix")
+            var tick_after: int = int(GameState.get_snapshot().tick)
+            GameState._on_tick()
+            _expect(GameState.get_snapshot().tick == tick_after + 1, "tick reprend après choix")
+    profile.choice_events_enabled = false
 
 
 func _new_manager(seed_value: int = 42) -> EventManager:
@@ -247,8 +293,9 @@ func _sum(results: Array[Dictionary], type: String) -> float:
     return total
 
 
-func _on_triggered(_event_id: StringName) -> void:
+func _on_triggered(event_id: StringName) -> void:
     _triggered += 1
+    _triggered_ids.append(event_id)
 
 
 func _on_resolved(_event_id: StringName, _choice_id: StringName) -> void:

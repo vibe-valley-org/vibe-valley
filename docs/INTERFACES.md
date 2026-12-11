@@ -163,7 +163,7 @@ Events :
 4. R2 applique les effets et émet `event_resolved`.
 5. R3 ferme la carte et met à jour le HUD via `resources_changed`.
 
-Un event sans choix est résolu dans le tick. Si l'event a des choix, R2 suspend le tick et les contrats jusqu'à `event_choice_made`.
+Un event sans choix est résolu dans le tick. Si l'event a des choix et que `EconomyProfile.choice_events_enabled` est vrai, R2 suspend le tick et les contrats jusqu'à `event_choice_made`. Le drapeau reste à `false` tant que l'interface de choix (#55) n'est pas livrée : `EventManager` écarte alors les events à choix du tirage et la partie continue. Il passera à `true` avec l'UI.
 
 Les events ne sont pas encore sauvegardés en v1. #45 les ajoute en v2.
 
@@ -236,6 +236,7 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 - `act2_revenue`, `act3_revenue`, `act3_min_reputation`
 - `inflation`, `fail_negative_cash_seconds`, `fail_zero_reputation_seconds`
 - `event_gravity`, gravité des réductions et des amendes
+- `choice_events_enabled: bool`, autorise le tirage des events à choix. Faux tant que #55 n'est pas livrée.
 
 `Economy` :
 
@@ -288,7 +289,7 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 `EventManager` :
 
 - Cycle de vie pur, sans noeud ni signal.
-- Cadence : premier event à 180 s, puis un toutes les 120 à 180 s, jamais le même deux fois de suite.
+- Cadence : premier event à 180 s, puis un toutes les 120 à 180 s, jamais le même deux fois de suite. Les events à choix sont exclus du tirage tant que `choice_events_enabled` est faux.
 - Gravité : `EconomyProfile.event_gravity` s'applique aux multiplicateurs inférieurs à 1 et aux amendes, pas aux bonus.
 - `trigger`, `advance`, `choose`, `get_modifiers`, `get_active_event`, `is_waiting`.
 - `advance` et `choose` renvoient les résultats ; `GameState` applique les effets et émet les signaux.

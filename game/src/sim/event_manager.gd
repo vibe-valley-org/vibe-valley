@@ -4,6 +4,7 @@ extends RefCounted
 ##
 ## Aucun noeud Godot. `advance()` et `choose()` renvoient les résultats à
 ## appliquer par la simulation. Appeler `reset()` avant la première utilisation.
+## Les events à choix ne sont tirés que si `profile.choice_events_enabled` est vrai.
 
 const FIRST_EVENT_TICK := 1800
 const MIN_INTERVAL_TICKS := 1200
@@ -136,8 +137,11 @@ func _trigger_tick(context: Dictionary) -> Array[Dictionary]:
 func _pick_event() -> EventData:
     var candidates: Array[EventData] = []
     for event in library.events:
-        if event.id != last_event_id:
-            candidates.append(event)
+        if event.id == last_event_id:
+            continue
+        if event.has_choices() and not profile.choice_events_enabled:
+            continue
+        candidates.append(event)
     if candidates.is_empty():
         return null
     return candidates[_rng.randi_range(0, candidates.size() - 1)]

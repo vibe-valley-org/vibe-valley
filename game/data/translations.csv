@@ -20,3 +20,26 @@ ui.hud.compute_hint,Compute fourni et besoin si disponible. Un flux par minute.,
 ui.hud.hype_hint,Notoriété temporaire qui augmente la demande.,Temporary attention that increases demand.
 ui.hud.reputation_hint,Confiance des clients sur 100.,Customer confidence out of 100.
 ui.hud.slopshare_hint,Progression fondée sur les contenus effectivement livrés.,Progress based on content actually delivered.
+save_panel.title,Sauvegardes,Save games
+save_panel.slot,Emplacement %d,Slot %d
+save_panel.empty,Vide,Empty
+save_panel.corrupted,Corrompu,Corrupted
+save_panel.backup_available,Secours disponible,Backup available
+save_panel.details,%s | Acte %d | %.1f %%,%s | Act %d | %.1f%%
+save_panel.save,Sauvegarder,Save
+save_panel.load,Charger,Load
+save_panel.backup,Charger le secours,Load backup
+save_panel.delete,Supprimer,Delete
+save_panel.close,Fermer,Close
+save_panel.confirm,Confirmer,Confirm
+save_panel.cancel,Annuler,Cancel
+save_panel.overwrite_confirm,Écraser la sauvegarde de l’emplacement %d ?,Overwrite the save in slot %d?
+save_panel.delete_confirm,Supprimer la sauvegarde et le secours de l’emplacement %d ?,Delete the save and backup in slot %d?
+save_panel.success,Opération réussie.,Operation successful.
+save_panel.error.no_save,Aucune sauvegarde dans cet emplacement.,No save in this slot.
+save_panel.error.corrupted,Sauvegarde corrompue.,Save is corrupted.
+save_panel.error.no_backup,Aucun secours disponible.,No backup available.
+save_panel.error.io_error,Impossible de terminer l’opération.,Could not complete the operation.
+save_panel.error.economy_mismatch,Sauvegarde incompatible avec le profil économique.,Save uses an incompatible economy profile.
+save_panel.error.version_too_recent,Sauvegarde créée avec une version plus récente.,Save was created by a newer version.
+save_panel.error.migration_failed,Impossible de convertir cette sauvegarde.,Could not migrate this save.

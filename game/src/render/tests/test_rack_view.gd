@@ -39,6 +39,7 @@ func _run() -> void:
 
 func _check_level(rack: RackView, level_value: int, previous: int) -> int:
     var triangles := rack.get_triangle_count()
+    print("Rack GPU niveau %d: %d triangles" % [level_value, triangles])
     _check(triangles > 0, "mesh non vide au niveau %d" % level_value)
     _check(triangles <= RackView.TRIANGLE_BUDGET, "budget tenu au niveau %d" % level_value)
     _check(triangles > previous, "props ajoutés au niveau %d" % level_value)

@@ -317,6 +317,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - R2 : overlay de debug `F3`, taux réels de la run et multiplicateurs.
 - R2 : tests des contrats `test_contracts` et `test_contract_runtime`.
 - R2 : test de progression `test_progression_act2`.
+- R2 : les tests qui étendent `Node` ne se lancent pas avec `--script` direct. Les exécuter via `godot4 --headless --path game --script res://tests/run_node_test.gd -- res://tests/test_building_inventory.gd`.
 - R1 : test manuel de la caméra, de la grille, du ghost, des placements et des refus.
 - R1 : test headless `test_grid_placement`, conversions et bornes de la grille, règles de placement, chargement de la scène principale.
 - R1 : raccourci de debug temporaire, touches 1 à 9 pour entrer en mode placement en attendant le panneau bâtiments #17.

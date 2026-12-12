@@ -6,7 +6,7 @@ extends Node3D
 ## isométrique du jeu, pour contrôler la silhouette et les props en conditions
 ## réelles.
 
-const RACK_SCENE: PackedScene = preload("res://scenes/buildings/rack.tscn")
+const RACK_SCENE: PackedScene = preload("res://scenes/world/rack.tscn")
 const CAMERA_RIG_SCRIPT: Script = preload("res://src/render/camera_rig.gd")
 
 const MAP_SIZE := Vector2i(6, 7)

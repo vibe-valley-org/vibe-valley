@@ -1,8 +1,8 @@
 extends SceneTree
 ## Test headless de la vue du rack GPU : budget, niveaux, veille et ancre.
 
-const RACK_SCENE: PackedScene = preload("res://scenes/buildings/rack.tscn")
-const DEMO_SCENE: PackedScene = preload("res://scenes/demo/rack_demo.tscn")
+const RACK_SCENE: PackedScene = preload("res://scenes/world/rack.tscn")
+const DEMO_SCENE: PackedScene = preload("res://scenes/world/rack_demo.tscn")
 
 var _failures := 0
 

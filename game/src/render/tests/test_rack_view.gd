@@ -1,5 +1,4 @@
 extends SceneTree
-## Test headless de la vue du rack GPU : budget, niveaux, veille et ancre.
 
 const RACK_SCENE: PackedScene = preload("res://scenes/world/rack.tscn")
 const DEMO_SCENE: PackedScene = preload("res://scenes/world/rack_demo.tscn")
@@ -29,8 +28,7 @@ func _run() -> void:
 
     var demo := DEMO_SCENE.instantiate()
     root.add_child(demo)
-    _check(_rack_count(demo) == 6, "six racks dans la démo")
-    _check(demo.get_node_or_null(^"CameraRig/Camera3D") != null, "caméra isométrique présente")
+    _check_demo(demo)
     demo.queue_free()
 
     print("Rack GPU: ", "PASS" if _failures == 0 else "FAIL (%d)" % _failures)
@@ -70,6 +68,39 @@ func _check_level(rack: RackView, level_value: int, previous: int) -> int:
     _check(rack.get_triangle_count() == before_idle, "veille sans dupliquer le mesh")
     rack.active = true
     return triangles
+
+
+func _check_demo(demo: Node) -> void:
+    _check(_rack_count(demo) == 6, "six racks dans la démo")
+    _check(demo.get_node_or_null(^"CameraRig/Camera3D") != null, "caméra isométrique présente")
+
+    var labels: Array[Label3D] = []
+    for child in demo.get_children():
+        if child is Label3D:
+            labels.append(child as Label3D)
+    _check(labels.size() == 6, "six labels de démo")
+    var level_text := TranslationServer.translate(&"demo.rack.level")
+    var idle_text := TranslationServer.translate(&"demo.rack.idle")
+    _check(level_text != "demo.rack.level", "clé i18n du niveau traduite")
+    _check(idle_text != "demo.rack.idle", "clé i18n de la veille traduite")
+    for index in labels.size():
+        if index < 5:
+            _check(labels[index].text == level_text % (index + 1), "label du niveau %d" % (index + 1))
+        else:
+            _check(labels[index].text == idle_text, "label de veille")
+
+    var pads := demo.get_node_or_null(^"Pads") as MeshInstance3D
+    _check(pads != null, "pads de la démo présents")
+    if pads == null or pads.mesh == null:
+        return
+    _check(pads.mesh.get_surface_count() == 2, "deux matériaux de pad")
+    _check(_mesh_triangles(pads.mesh) == 6 * 5 * FlatMeshBuilder.BOX_TRIANGLES, "six pads complets")
+    var aabb := pads.get_aabb()
+    _check(aabb.size.x >= 11.9 and aabb.size.z >= 13.9, "pads alignés sur la grille 2 x 2")
+
+
+func _mesh_triangles(mesh: Mesh) -> int:
+    return mesh.get_faces().size() / 3
 
 
 func _emissive_count(base: MeshInstance3D, color: Color) -> int:

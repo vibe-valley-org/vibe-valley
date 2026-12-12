@@ -298,9 +298,9 @@ func _add_main_screen(part: Dictionary) -> void:
 ## Clavier à touches, souris : les détails qui font lire le poste de travail.
 func _add_peripherals(part: Dictionary) -> void:
     _add_box(part, &"charcoal", Vector3(0.0, 0.925, -0.98), Vector3(0.72, 0.025, 0.26))
-    for column in [-0.24, 0.0, 0.24]:
+    for column in [-0.18, 0.18]:
         for row in [-1.03, -0.92]:
-            _add_box(part, &"wall", Vector3(column, 0.945, row), Vector3(0.09, 0.018, 0.07))
+            _add_box(part, &"wall", Vector3(column, 0.945, row), Vector3(0.12, 0.018, 0.07))
     _add_box(part, &"charcoal", Vector3(0.5, 0.94, -1.0), Vector3(0.09, 0.04, 0.13))
     _add_box(part, &"wall", Vector3(0.5, 0.962, -1.02), Vector3(0.02, 0.01, 0.05))
 
@@ -327,7 +327,6 @@ func _add_cables(part: Dictionary) -> void:
     _add_box(part, &"charcoal", Vector3(0.05, 0.14, -1.55), Vector3(1.0, 0.04, 0.04))
     _add_box(part, &"charcoal", Vector3(0.55, 0.14, -1.35), Vector3(0.04, 0.04, 0.44))
     _add_box(part, &"charcoal", Vector3(0.9, 0.14, -1.13), Vector3(0.75, 0.04, 0.04))
-    _add_box(part, &"charcoal", Vector3(0.95, 0.68, -1.55), Vector3(0.04, 0.48, 0.04))
     _add_box(part, &"charcoal", Vector3(1.3, 0.14, -1.0), Vector3(0.4, 0.06, 0.12))
     _add_box(part, &"glow", Vector3(1.2, 0.175, -1.0), Vector3(0.03, 0.015, 0.03))
     _add_box(part, &"glow", Vector3(1.3, 0.175, -1.0), Vector3(0.03, 0.015, 0.03))
@@ -337,34 +336,40 @@ func _add_cables(part: Dictionary) -> void:
 func _add_clutter(part: Dictionary) -> void:
     _add_cylinder(part, &"concrete", Vector3(1.6, 0.25, 0.35), 0.18, 0.15, 0.3, 8)
     _add_box(part, &"wall", Vector3(1.58, 0.43, 0.35), Vector3(0.14, 0.18, 0.14), Basis(Vector3.UP, deg_to_rad(20.0)))
-    _add_box(part, &"wall", Vector3(1.66, 0.4, 0.3), Vector3(0.1, 0.12, 0.1), Basis(Vector3.UP, deg_to_rad(-15.0)))
 
 
 # --- Props de niveau -------------------------------------------------------
 
-## Niveau 2 : second écran, légèrement de biais.
+## Niveau 2 : second écran sur bras, nettement plus haut que le principal.
 func _second_screen_geometry() -> Dictionary:
     var part := _new_part()
-    var basis := Basis(Vector3.UP, deg_to_rad(-14.0))
-    var bezel := Vector3(0.62, 1.24, -1.44)
-    _add_box(part, &"charcoal", bezel, Vector3(0.8, 0.46, 0.06), basis)
-    _add_box(part, &"glow", bezel + basis * Vector3(0.0, 0.0, 0.04), Vector3(0.7, 0.36, 0.02), basis)
-    _add_box(part, &"charcoal", bezel + basis * Vector3(-0.1, 0.06, 0.054), Vector3(0.3, 0.03, 0.012), basis)
-    _add_box(part, &"charcoal", Vector3(0.62, 1.01, -1.5), Vector3(0.06, 0.2, 0.06))
-    _add_box(part, &"charcoal", Vector3(0.62, 0.925, -1.46), Vector3(0.34, 0.03, 0.17))
+    _add_box(part, &"charcoal", Vector3(0.95, 1.15, -1.55), Vector3(0.06, 0.5, 0.06))
+    _add_box(part, &"charcoal", Vector3(0.72, 1.37, -1.55), Vector3(0.52, 0.06, 0.06))
+    var basis := Basis(Vector3.UP, deg_to_rad(-10.0))
+    var bezel := Vector3(0.55, 1.38, -1.5)
+    _add_box(part, &"charcoal", bezel, Vector3(0.82, 0.48, 0.06), basis)
+    _add_box(part, &"glow", bezel + basis * Vector3(0.0, 0.0, 0.04), Vector3(0.72, 0.38, 0.02), basis)
+    _add_box(part, &"charcoal", bezel + basis * Vector3(-0.1, 0.05, 0.054), Vector3(0.34, 0.03, 0.012), basis)
+    _add_box(part, &"charcoal", Vector3(0.88, 1.38, -1.52), Vector3(0.08, 0.08, 0.1))
     return part
 
 
-## Niveau 3 : plante en pot, feuilles coniques.
+## Niveau 3 : grande plante, tapis clair bordé de lime.
 func _plant_geometry() -> Dictionary:
     var part := _new_part()
-    _add_cylinder(part, &"concrete", Vector3(-1.5, 0.28, 1.3), 0.2, 0.15, 0.36, 6)
-    _add_cylinder(part, &"concrete", Vector3(-1.5, 0.47, 1.3), 0.22, 0.22, 0.05, 6)
-    _add_cylinder(part, &"charcoal", Vector3(-1.5, 0.485, 1.3), 0.17, 0.17, 0.03, 6)
-    _add_leaf(part, Vector3(-1.5, 0.78, 1.3), 0.62, Basis.IDENTITY)
-    _add_leaf(part, Vector3(-1.36, 0.74, 1.3), 0.55, Basis(Vector3.BACK, deg_to_rad(-22.0)))
-    _add_leaf(part, Vector3(-1.5, 0.71, 1.44), 0.5, Basis(Vector3.RIGHT, deg_to_rad(22.0)))
-    _add_leaf(part, Vector3(-1.62, 0.7, 1.44), 0.45, Basis(Vector3.RIGHT, deg_to_rad(-20.0)))
+    _add_cylinder(part, &"concrete", Vector3(-1.45, 0.32, 1.35), 0.26, 0.2, 0.44, 6)
+    _add_cylinder(part, &"concrete", Vector3(-1.45, 0.55, 1.35), 0.28, 0.28, 0.05, 6)
+    _add_cylinder(part, &"charcoal", Vector3(-1.45, 0.565, 1.35), 0.23, 0.23, 0.03, 6)
+    _add_leaf(part, Vector3(-1.45, 1.0, 1.35), 0.85, Basis.IDENTITY)
+    _add_leaf(part, Vector3(-1.28, 0.95, 1.35), 0.75, Basis(Vector3.BACK, deg_to_rad(-24.0)))
+    _add_leaf(part, Vector3(-1.62, 0.92, 1.35), 0.65, Basis(Vector3.BACK, deg_to_rad(24.0)))
+    _add_leaf(part, Vector3(-1.45, 0.9, 1.52), 0.55, Basis(Vector3.RIGHT, deg_to_rad(24.0)))
+
+    _add_box(part, &"charcoal", Vector3(0.0, 0.11, 0.6), Vector3(2.1, 0.02, 1.4))
+    _add_box(part, &"accent", Vector3(0.0, 0.125, 1.27), Vector3(2.1, 0.012, 0.06))
+    _add_box(part, &"accent", Vector3(0.0, 0.125, -0.07), Vector3(2.1, 0.012, 0.06))
+    _add_box(part, &"accent", Vector3(-1.02, 0.125, 0.6), Vector3(0.06, 0.012, 1.4))
+    _add_box(part, &"accent", Vector3(1.02, 0.125, 0.6), Vector3(0.06, 0.012, 1.4))
     return part
 
 
@@ -372,25 +377,25 @@ func _add_leaf(part: Dictionary, center: Vector3, height: float, basis: Basis) -
     _add_cylinder(part, &"accent", center, 0.0, 0.14, height, 4, basis)
 
 
-## Niveau 4 : néon en chevron sur plaque, avec entretoises.
+## Niveau 4 : néon en chevron et lampe de bureau allumée.
 func _neon_geometry() -> Dictionary:
     var part := _new_part()
     _add_box(part, &"charcoal", Vector3(0.75, 1.70, -1.88), Vector3(1.0, 0.3, 0.04))
     _add_box(part, &"glow", Vector3(0.7, 1.745, -1.85), Vector3(0.2, 0.06, 0.05), Basis(Vector3.BACK, deg_to_rad(-30.0)))
     _add_box(part, &"glow", Vector3(0.7, 1.655, -1.85), Vector3(0.2, 0.06, 0.05), Basis(Vector3.BACK, deg_to_rad(30.0)))
     _add_box(part, &"charcoal", Vector3(0.45, 1.7, -1.875), Vector3(0.05, 0.06, 0.05))
-    _add_box(part, &"charcoal", Vector3(1.05, 1.7, -1.875), Vector3(0.05, 0.06, 0.05))
     return part
 
 
-## Niveau 5 : tour GPU, mug, cartons.
+## Niveau 5 : baie serveur haute, cartons, mug.
 func _upgrade_geometry() -> Dictionary:
     var part := _new_part()
-    _add_box(part, &"charcoal", Vector3(1.5, 0.41, -0.85), Vector3(0.38, 0.62, 0.4))
+    _add_box(part, &"charcoal", Vector3(1.5, 0.8, -1.1), Vector3(0.56, 1.4, 0.46))
+    _add_box(part, &"charcoal", Vector3(1.5, 1.525, -1.1), Vector3(0.62, 0.05, 0.52))
     for index in 3:
-        _add_box(part, &"wall", Vector3(1.5, 0.26 + float(index) * 0.07, -0.645), Vector3(0.26, 0.02, 0.02))
-    _add_box(part, &"glow", Vector3(1.4, 0.6, -0.645), Vector3(0.03, 0.03, 0.02))
-    _add_box(part, &"glow", Vector3(1.46, 0.6, -0.645), Vector3(0.03, 0.03, 0.02))
+        _add_box(part, &"glow", Vector3(1.5, 0.3 + float(index) * 0.22, -0.86), Vector3(0.36, 0.04, 0.02))
+    _add_box(part, &"wall", Vector3(1.5, 1.15, -0.86), Vector3(0.4, 0.1, 0.02))
+    _add_box(part, &"wall", Vector3(1.5, 1.3, -0.86), Vector3(0.4, 0.1, 0.02))
 
     _add_cylinder(part, &"wall", Vector3(-0.78, 0.98, -1.05), 0.075, 0.065, 0.13, 8)
     _add_box(part, &"wall", Vector3(-0.7, 0.98, -1.05), Vector3(0.06, 0.07, 0.03))

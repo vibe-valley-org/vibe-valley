@@ -59,7 +59,7 @@ Tous les signaux sont définis dans `EventBus`. Les identifiants sont en anglais
 | `contract_completed` | `contract_id: StringName, success: bool` | R2 | R3 | réussite, échec ou abandon |
 | `event_triggered` | `event_id: StringName` | R2 | R3 | event |
 | `event_choice_made` | `event_id: StringName, choice_id: StringName` | R3 | R2 | choix dans la carte |
-| `event_resolved` | `event_id: StringName, choice_id: StringName, applied: bool` | R2 | R3 | après application des effets ; `applied` est faux si les protections ont bloqué tous les effets |
+| `event_resolved` | `event_id: StringName, choice_id: StringName, applied: bool` | R2 | R3 | après application des effets ; `applied` est faux si aucun effet n'a été appliqué (protection ou cible absente) |
 | `save_requested` | `slot: int` | R3 | R2 | menu ou sauvegarde auto |
 | `game_saved` | `slot: int, success: bool` | R2 | R3 | après écriture |
 | `load_requested` | `slot: int` | R3 | R2 | menu |
@@ -167,7 +167,7 @@ Events :
 4. R2 applique les effets et émet `event_resolved(event_id, choice_id, applied)`.
 5. R3 ferme la carte et met à jour le HUD via `resources_changed`.
 
-Un event sans choix est résolu dans le tick avec `choice_id = auto`. Si l'event a des choix et que `EconomyProfile.choice_events_enabled` est vrai, R2 suspend le tick et les contrats jusqu'à `event_choice_made`. Le drapeau reste à `false` tant que l'interface de choix (#55) n'est pas livrée : `EventManager` écarte alors les events à choix du tirage et la partie continue. Il passera à `true` avec l'UI. `applied` vaut `false` quand toutes les conditions de protection ont bloqué les effets, par exemple pour afficher « votre préparation vous protège ».
+Un event sans choix est résolu dans le tick avec `choice_id = auto`. Si l'event a des choix et que `EconomyProfile.choice_events_enabled` est vrai, R2 suspend le tick et les contrats jusqu'à `event_choice_made`. Le drapeau reste à `false` tant que l'interface de choix (#55) n'est pas livrée : `EventManager` écarte alors les events à choix du tirage et la partie continue. Il passera à `true` avec l'UI. `applied` vaut `false` quand aucun effet n'a été appliqué, par exemple quand les protections ont bloqué l'event ou qu'aucun bureau actif n'était disponible.
 
 Les events ne sont pas encore sauvegardés en v1. #45 les ajoute en v2.
 
@@ -219,7 +219,7 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 
 `BuildingInstance` (runtime, `RefCounted`) :
 
-- `id: StringName`, `cell: Vector2i`, `footprint: Vector2i`, `level: int`, `active: bool`.
+- `id: StringName`, `cell: Vector2i`, `footprint: Vector2i`, `level: int`, `active: bool`, `burnout: bool`.
 
 `BuildingLibrary` :
 

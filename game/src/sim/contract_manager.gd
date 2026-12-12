@@ -32,6 +32,128 @@ func reset(act: int = 1, reputation: float = 60.0, hype: float = 0.0) -> void:
     refresh_offers(act, reputation, hype)
 
 
+func to_save_data() -> Dictionary:
+    var offer_list: Array[Dictionary] = []
+    for offer in offers:
+        offer_list.append({
+            "contract_id": String(offer.contract_id),
+            "quota": float(offer.quota),
+            "prime": float(offer.prime),
+            "locked": bool(offer.locked),
+            "reason": String(offer.reason),
+        })
+
+    var active_data := {}
+    if not active.is_empty():
+        active_data = {
+            "contract_id": String(active.contract_id),
+            "quota": float(active.quota),
+            "prime": float(active.prime),
+            "progress": float(active.progress),
+            "deadline_tick": int(active.deadline_tick),
+            "quality_min": float(active.quality_min),
+        }
+
+    return {
+        "tick": tick,
+        "offers": offer_list,
+        "active": active_data,
+        "recent_sales": recent_sales.duplicate(),
+    }
+
+
+func from_save_data(data: Dictionary) -> bool:
+    if data.is_empty():
+        tick = 0
+        offers.clear()
+        active.clear()
+        recent_sales.clear()
+        return true
+    if not _is_int_value(data.get("tick")) or int(data.tick) < 0:
+        return false
+    if typeof(data.get("offers")) != TYPE_ARRAY or typeof(data.get("recent_sales")) != TYPE_ARRAY:
+        return false
+
+    var loaded_offers: Array[Dictionary] = []
+    for entry in data.offers:
+        if typeof(entry) != TYPE_DICTIONARY:
+            return false
+        var contract_id := StringName(str(entry.get("contract_id", "")))
+        var contract_data := library.get_by_id(contract_id)
+        if contract_data == null:
+            return false
+        if not _is_finite_number(entry.get("quota")) or not _is_finite_number(entry.get("prime")):
+            return false
+        var quota := float(entry.quota)
+        var prime := float(entry.prime)
+        var locked = entry.get("locked", false)
+        if quota < 0.0 or prime < 0.0 or typeof(locked) != TYPE_BOOL:
+            return false
+        loaded_offers.append({
+            "contract_id": contract_data.id,
+            "data": contract_data,
+            "quota": quota,
+            "prime": prime,
+            "locked": locked,
+            "reason": StringName(str(entry.get("reason", ""))),
+        })
+
+    var loaded_active := {}
+    var active_value = data.get("active", {})
+    if typeof(active_value) != TYPE_DICTIONARY:
+        return false
+    if not active_value.is_empty():
+        var contract_id := StringName(str(active_value.get("contract_id", "")))
+        var contract_data := library.get_by_id(contract_id)
+        if contract_data == null:
+            return false
+        for key in ["quota", "prime", "progress", "quality_min"]:
+            if not _is_finite_number(active_value.get(key)):
+                return false
+        if not _is_int_value(active_value.get("deadline_tick")):
+            return false
+        var quota := float(active_value.quota)
+        var prime := float(active_value.prime)
+        var progress := float(active_value.progress)
+        var deadline_tick := int(active_value.deadline_tick)
+        var quality_min := float(active_value.quality_min)
+        if (
+            quota < 0.0
+            or prime < 0.0
+            or progress < 0.0
+            or deadline_tick < 0
+            or quality_min < 0.0
+            or quality_min > 100.0
+        ):
+            return false
+        loaded_active = {
+            "contract_id": contract_data.id,
+            "data": contract_data,
+            "quota": quota,
+            "prime": prime,
+            "progress": progress,
+            "deadline_tick": deadline_tick,
+            "quality_min": quality_min,
+        }
+
+    if loaded_offers.size() > 3:
+        return false
+
+    var loaded_sales: Array[float] = []
+    for value in data.recent_sales:
+        if not _is_finite_number(value) or float(value) < 0.0:
+            return false
+        loaded_sales.append(float(value))
+    if loaded_sales.size() > WINDOW_TICKS:
+        return false
+
+    tick = int(data.tick)
+    offers = loaded_offers
+    active = loaded_active
+    recent_sales = loaded_sales
+    return true
+
+
 func reference_rate() -> float:
     if recent_sales.is_empty():
         return MIN_REFERENCE_RATE
@@ -174,6 +296,22 @@ func _advance_active(quality: float, units: float, results: Array[Dictionary]) -
             "reputation_delta": -data.reputation_failure,
         })
         active.clear()
+
+
+func _is_int_value(value) -> bool:
+    if typeof(value) == TYPE_INT:
+        return true
+    if typeof(value) != TYPE_FLOAT:
+        return false
+    var number := float(value)
+    return not is_nan(number) and not is_inf(number) and is_equal_approx(number, round(number))
+
+
+func _is_finite_number(value) -> bool:
+    if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
+        return false
+    var number := float(value)
+    return not is_nan(number) and not is_inf(number)
 
 
 func _make_offer(data: ContractData, rate: float, act: int, reputation: float, hype: float) -> Dictionary:

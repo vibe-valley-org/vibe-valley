@@ -171,14 +171,81 @@ func increment_purchase_count(id: StringName) -> void:
     purchase_counts[id] = get_purchase_count(id) + 1
 
 
+func buildings_to_save_data() -> Dictionary:
+    var instances: Array[Dictionary] = []
+    for building in buildings:
+        instances.append({
+            "id": String(building.id),
+            "cell": { "x": building.cell.x, "y": building.cell.y },
+            "footprint": { "x": building.footprint.x, "y": building.footprint.y },
+            "level": building.level,
+            "active": building.active,
+            "burnout": building.burnout,
+        })
+
+    var counts := {}
+    for id in purchase_counts:
+        counts[String(id)] = int(purchase_counts[id])
+    return { "instances": instances, "purchase_counts": counts }
+
+
+func load_buildings_from_save_data(data: Dictionary) -> bool:
+    if data.is_empty():
+        clear_buildings()
+        return true
+    if typeof(data.get("instances")) != TYPE_ARRAY:
+        return false
+    var counts_value = data.get("purchase_counts", {})
+    if typeof(counts_value) != TYPE_DICTIONARY:
+        return false
+
+    var loaded: Array[BuildingInstance] = []
+    for entry in data.instances:
+        if typeof(entry) != TYPE_DICTIONARY:
+            return false
+        var id := StringName(str(entry.get("id", "")))
+        if id == &"":
+            return false
+        var cell := _vector_from_dict(entry.get("cell"))
+        var footprint := _vector_from_dict(entry.get("footprint"))
+        if cell.x < 0 or cell.y < 0 or footprint.x <= 0 or footprint.y <= 0:
+            return false
+        if not _is_int_value(entry.get("level")):
+            return false
+        var level := int(entry.level)
+        if level < 1:
+            return false
+        var active = entry.get("active", true)
+        var burnout = entry.get("burnout", false)
+        if typeof(active) != TYPE_BOOL or typeof(burnout) != TYPE_BOOL:
+            return false
+        var building := BuildingInstance.new(id, cell, footprint, level, active)
+        building.burnout = burnout
+        loaded.append(building)
+
+    var loaded_counts := {}
+    for key in counts_value:
+        if not _is_int_value(counts_value[key]):
+            return false
+        var count := int(counts_value[key])
+        if count < 0:
+            return false
+        loaded_counts[StringName(str(key))] = count
+
+    buildings = loaded
+    purchase_counts = loaded_counts
+    return true
+
+
 func to_save_data() -> Dictionary:
-    # `compute` est un flux : sa valeur sauvegardée sera retirée en v2 (#45).
+    # `compute` est un flux, recalculé au tick suivant : il n'est pas sauvegardé en v2.
     return {
         "tick": tick,
         "run_time_s": run_time_s,
         "cash": cash,
         "commercial_revenue": commercial_revenue,
-        "compute": compute,
+        "commercial_revenue_60s": commercial_revenue_60s,
+        "recent_revenue": recent_revenue.duplicate(),
         "hype": hype,
         "reputation": reputation,
         "slopshare": slopshare,
@@ -186,6 +253,10 @@ func to_save_data() -> Dictionary:
         "speed": speed,
         "run_seed": run_seed,
         "act": act,
+        "victory": victory,
+        "finished": finished,
+        "cash_negative_ticks": cash_negative_ticks,
+        "zero_reputation_ticks": zero_reputation_ticks,
     }
 
 
@@ -193,7 +264,7 @@ func from_save_data(data: Dictionary) -> bool:
     for key in ["tick", "slop_meter", "run_seed", "act"]:
         if not data.has(key) or not _is_int_value(data[key]):
             return false
-    for key in ["run_time_s", "cash", "compute", "hype", "reputation", "slopshare", "speed"]:
+    for key in ["run_time_s", "cash", "hype", "reputation", "slopshare", "speed"]:
         if not data.has(key) or not _is_finite_number(data[key]):
             return false
 
@@ -204,11 +275,27 @@ func from_save_data(data: Dictionary) -> bool:
         saved_revenue = float(data["commercial_revenue"])
         if saved_revenue < 0.0:
             return false
+    var saved_revenue_60 := 0.0
+    if data.has("commercial_revenue_60s"):
+        if not _is_finite_number(data["commercial_revenue_60s"]):
+            return false
+        saved_revenue_60 = float(data["commercial_revenue_60s"])
+        if saved_revenue_60 < 0.0:
+            return false
+    var saved_recent: Array[float] = []
+    if data.has("recent_revenue"):
+        if typeof(data.recent_revenue) != TYPE_ARRAY:
+            return false
+        for value in data.recent_revenue:
+            if not _is_finite_number(value) or float(value) < 0.0:
+                return false
+            saved_recent.append(float(value))
+        if saved_recent.size() > TICKS_PER_SECOND * 60:
+            return false
 
     var saved_tick := int(data.tick)
     var saved_time := float(data.run_time_s)
     var saved_cash := float(data.cash)
-    var saved_compute := float(data.compute)
     var saved_hype := float(data.hype)
     var saved_reputation := float(data.reputation)
     var saved_slopshare := float(data.slopshare)
@@ -217,9 +304,30 @@ func from_save_data(data: Dictionary) -> bool:
     var saved_seed := int(data.run_seed)
     var saved_act := int(data.act)
 
-    if saved_tick < 0 or saved_time < 0.0:
+    var saved_victory := false
+    if data.has("victory"):
+        if typeof(data.victory) != TYPE_BOOL:
+            return false
+        saved_victory = bool(data.victory)
+    var saved_finished := false
+    if data.has("finished"):
+        if typeof(data.finished) != TYPE_BOOL:
+            return false
+        saved_finished = bool(data.finished)
+    if saved_victory and saved_finished:
         return false
-    if saved_compute < 0.0:
+    var saved_cash_negative := 0
+    if data.has("cash_negative_ticks"):
+        if not _is_int_value(data.cash_negative_ticks) or int(data.cash_negative_ticks) < 0:
+            return false
+        saved_cash_negative = int(data.cash_negative_ticks)
+    var saved_zero_reputation := 0
+    if data.has("zero_reputation_ticks"):
+        if not _is_int_value(data.zero_reputation_ticks) or int(data.zero_reputation_ticks) < 0:
+            return false
+        saved_zero_reputation = int(data.zero_reputation_ticks)
+
+    if saved_tick < 0 or saved_time < 0.0:
         return false
     if saved_hype < 0.0 or saved_hype > 100.0:
         return false
@@ -242,10 +350,9 @@ func from_save_data(data: Dictionary) -> bool:
     run_time_s = tick * DT_SECONDS
     cash = saved_cash
     commercial_revenue = saved_revenue
-    # La fenêtre de 60 s est reconstruite après le chargement. #45 v2.
-    commercial_revenue_60s = 0.0
-    recent_revenue.clear()
-    compute = saved_compute
+    commercial_revenue_60s = saved_revenue_60
+    recent_revenue = saved_recent
+    compute = 0.0
     hype = saved_hype
     reputation = saved_reputation
     slopshare = saved_slopshare
@@ -253,11 +360,10 @@ func from_save_data(data: Dictionary) -> bool:
     speed = saved_speed
     run_seed = saved_seed
     act = saved_act
-    # L'état de fin de run n'est pas sauvegardé en v1. #45 v2.
-    victory = false
-    finished = false
-    cash_negative_ticks = 0
-    zero_reputation_ticks = 0
+    victory = saved_victory
+    finished = saved_finished
+    cash_negative_ticks = saved_cash_negative
+    zero_reputation_ticks = saved_zero_reputation
     _reset_rates()
     return true
 
@@ -276,6 +382,14 @@ func _is_finite_number(value) -> bool:
         return false
     var number := float(value)
     return not is_nan(number) and not is_inf(number)
+
+
+func _vector_from_dict(value) -> Vector2i:
+    if typeof(value) != TYPE_DICTIONARY:
+        return Vector2i(-1, -1)
+    if not _is_int_value(value.get("x")) or not _is_int_value(value.get("y")):
+        return Vector2i(-1, -1)
+    return Vector2i(int(value.x), int(value.y))
 
 
 func _is_allowed_speed(value: float) -> bool:

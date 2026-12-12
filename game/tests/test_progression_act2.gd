@@ -152,6 +152,10 @@ func _load_state(act: int, cash: float, reputation: float, revenue: float) -> vo
     data["cash"] = cash
     data["reputation"] = reputation
     data["commercial_revenue"] = revenue
+    data["victory"] = false
+    data["finished"] = false
+    data["cash_negative_ticks"] = 0
+    data["zero_reputation_ticks"] = 0
     _expect(GameState.load_save_data(data), "chargement acte %d" % act)
 
 

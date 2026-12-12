@@ -86,6 +86,75 @@ func get_event_data(event_id: StringName) -> EventData:
     return data.duplicate(true)
 
 
+func get_full_save_data() -> Dictionary:
+    return {
+        "state": _sim.to_save_data(),
+        "buildings": _sim.buildings_to_save_data(),
+        "contracts": _contracts.to_save_data(),
+        "events": _events.to_save_data(),
+    }
+
+
+func load_full_save_data(data: Dictionary) -> bool:
+    if typeof(data.get("state")) != TYPE_DICTIONARY:
+        return false
+    var buildings_value = data.get("buildings", {})
+    var contracts_value = data.get("contracts", {})
+    var events_value = data.get("events", {})
+    if (
+        typeof(buildings_value) != TYPE_DICTIONARY
+        or typeof(contracts_value) != TYPE_DICTIONARY
+        or typeof(events_value) != TYPE_DICTIONARY
+    ):
+        return false
+
+    var sim_probe := SimState.new()
+    sim_probe.apply_config(DEFAULT_CONFIG)
+    if not sim_probe.from_save_data(data.state):
+        return false
+    if not sim_probe.load_buildings_from_save_data(buildings_value):
+        return false
+    for building in sim_probe.get_buildings():
+        if BUILDINGS.get_by_id(building.id) == null:
+            return false
+        if (
+            building.cell.x < 0
+            or building.cell.y < 0
+            or building.cell.x + building.footprint.x > PROFILE.map_size.x
+            or building.cell.y + building.footprint.y > PROFILE.map_size.y
+        ):
+            return false
+
+    var contracts_probe := ContractManager.new(PROFILE, CONTRACTS)
+    if not contracts_probe.from_save_data(contracts_value):
+        return false
+    var events_probe := EventManager.new(PROFILE, EVENTS)
+    if not events_probe.from_save_data(events_value):
+        return false
+
+    if not _sim.from_save_data(data.state):
+        return false
+    if not _sim.load_buildings_from_save_data(buildings_value):
+        return false
+    if contracts_value.is_empty():
+        _contracts.reset(_sim.act, _sim.reputation, _sim.hype)
+    elif not _contracts.from_save_data(contracts_value):
+        return false
+    if events_value.is_empty():
+        _events.reset(_sim.run_seed)
+    elif not _events.from_save_data(events_value):
+        return false
+
+    _run_finished_emitted = _sim.finished or _sim.victory
+    _was_paused = is_zero_approx(_sim.speed)
+    EventBus.run_started.emit(_sim.run_seed)
+    EventBus.speed_changed.emit(_sim.speed)
+    EventBus.slop_meter_changed.emit(_sim.slop_meter)
+    EventBus.resources_changed.emit(_sim.get_snapshot())
+    _emit_contract_offers()
+    return true
+
+
 func get_save_data() -> Dictionary:
     return _sim.to_save_data()
 
@@ -94,7 +163,7 @@ func load_save_data(data: Dictionary) -> bool:
     if not _sim.from_save_data(data):
         return false
 
-    _run_finished_emitted = false
+    _run_finished_emitted = _sim.finished or _sim.victory
     if not _contracts.active.is_empty():
         push_warning("GameState: contrat actif perdu au chargement, la sauvegarde v1 ne le contient pas.")
     _contracts.reset(_sim.act, _sim.reputation, _sim.hype)

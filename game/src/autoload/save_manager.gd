@@ -4,12 +4,15 @@ extends Node
 ## R2 seul écrit et lit les fichiers. Une sauvegarde corrompue n'est jamais
 ## écrasée silencieusement : le backup reste disponible.
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 const SLOT_COUNT := 3
 const SAVE_DIR := "user://saves"
 const BACKUP_SUFFIX := ".bak"
 const TEMP_SUFFIX := ".tmp"
 const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
+const BUILDINGS: BuildingLibrary = preload("res://data/buildings/building_library.tres")
+const CONTRACTS: ContractLibrary = preload("res://data/contracts/contract_library.tres")
+const EVENTS: EventLibrary = preload("res://data/events/event_library.tres")
 
 var base_dir: String = SAVE_DIR
 
@@ -29,12 +32,16 @@ func save(slot: int) -> Dictionary:
     if not _ensure_dir():
         return _save_result(slot, false, &"io_error")
 
+    var payload := GameState.get_full_save_data()
     var data := {
         "version": SAVE_VERSION,
         "profile": str(PROFILE.id),
         "economy_version": PROFILE.economy_version,
         "saved_at": Time.get_datetime_string_from_system(true),
-        "state": GameState.get_save_data(),
+        "state": payload.state,
+        "buildings": payload.buildings,
+        "contracts": payload.contracts,
+        "events": payload.events,
     }
     var path := _slot_path(slot)
     var temp := path + TEMP_SUFFIX
@@ -81,9 +88,7 @@ func load_slot(slot: int) -> Dictionary:
     if str(data.get("profile", "")) != str(PROFILE.id) or str(data.get("economy_version", "")) != PROFILE.economy_version:
         return _load_result(slot, false, &"economy_mismatch", _backup_info(path))
 
-    if not data.has("state") or typeof(data.state) != TYPE_DICTIONARY:
-        return _load_result(slot, false, &"corrupted", _backup_info(path))
-    if not GameState.load_save_data(data.state):
+    if not _load_full_save(data):
         return _load_result(slot, false, &"corrupted", _backup_info(path))
 
     return _load_result(slot, true)
@@ -100,13 +105,16 @@ func load_backup(slot: int) -> Dictionary:
     var data := _read_save(backup)
     if data.is_empty():
         return _load_result(slot, false, &"corrupted")
-    if int(data.get("version", 0)) != SAVE_VERSION:
-        return _load_result(slot, false, &"migration_failed")
+    var version := int(data.get("version", 0))
+    if version > SAVE_VERSION:
+        return _load_result(slot, false, &"version_too_recent")
+    if version < SAVE_VERSION:
+        data = _migrate(data)
+        if data.is_empty():
+            return _load_result(slot, false, &"migration_failed")
     if str(data.get("profile", "")) != str(PROFILE.id) or str(data.get("economy_version", "")) != PROFILE.economy_version:
         return _load_result(slot, false, &"economy_mismatch")
-    if not data.has("state") or typeof(data.state) != TYPE_DICTIONARY:
-        return _load_result(slot, false, &"corrupted")
-    if not GameState.load_save_data(data.state):
+    if not _load_full_save(data):
         return _load_result(slot, false, &"corrupted")
 
     return _load_result(slot, true, &"", { "backup": true })
@@ -167,19 +175,55 @@ func _load_result(slot: int, ok: bool, reason: StringName = &"", extra: Dictiona
     return result
 
 
+func _load_full_save(data: Dictionary) -> bool:
+    if typeof(data.get("state")) != TYPE_DICTIONARY:
+        return false
+    return GameState.load_full_save_data({
+        "state": data.state,
+        "buildings": data.get("buildings", {}),
+        "contracts": data.get("contracts", {}),
+        "events": data.get("events", {}),
+    })
+
+
 func _is_valid_save_file(path: String) -> bool:
     var data := _read_save(path)
     if data.is_empty():
         return false
-    if int(data.get("version", 0)) != SAVE_VERSION:
+    var version := int(data.get("version", 0))
+    if version < 1 or version > SAVE_VERSION:
         return false
     if str(data.get("profile", "")) != str(PROFILE.id) or str(data.get("economy_version", "")) != PROFILE.economy_version:
         return false
     if not data.has("state") or typeof(data.state) != TYPE_DICTIONARY:
         return false
+    for section in ["buildings", "contracts", "events"]:
+        if data.has(section) and typeof(data[section]) != TYPE_DICTIONARY:
+            return false
 
     var probe := SimState.new()
-    return probe.from_save_data(data.state)
+    if not probe.from_save_data(data.state):
+        return false
+    if not probe.load_buildings_from_save_data(data.get("buildings", {})):
+        return false
+    for building in probe.get_buildings():
+        if BUILDINGS.get_by_id(building.id) == null:
+            return false
+        if (
+            building.cell.x < 0
+            or building.cell.y < 0
+            or building.cell.x + building.footprint.x > PROFILE.map_size.x
+            or building.cell.y + building.footprint.y > PROFILE.map_size.y
+        ):
+            return false
+
+    var contracts_probe := ContractManager.new(PROFILE, CONTRACTS)
+    if not contracts_probe.from_save_data(data.get("contracts", {})):
+        return false
+    var events_probe := EventManager.new(PROFILE, EVENTS)
+    if not events_probe.from_save_data(data.get("events", {})):
+        return false
+    return true
 
 
 func _read_save(path: String) -> Dictionary:
@@ -198,9 +242,14 @@ func _read_save(path: String) -> Dictionary:
 
 
 func _migrate(data: Dictionary) -> Dictionary:
-    # Stub v1 : aucune migration définie avant la version 1.
-    if int(data.get("version", 0)) == SAVE_VERSION:
-        return data
+    var version := int(data.get("version", 0))
+    if version == 1:
+        var migrated := data.duplicate(true)
+        migrated["version"] = 2
+        migrated["buildings"] = { "instances": [], "purchase_counts": {} }
+        migrated["contracts"] = {}
+        migrated["events"] = {}
+        return migrated
     return {}
 
 

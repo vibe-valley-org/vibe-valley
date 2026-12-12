@@ -232,7 +232,7 @@ func _static_geometry() -> Dictionary:
 
 ## Dalle, rebord des côtés ouverts et tapis de sol.
 func _add_base(part: Dictionary) -> void:
-    _add_box(part, &"ink", Vector3(0.0, 0.05, 0.0), Vector3(4.0, 0.10, 4.0))
+    _add_box(part, &"beige", Vector3(0.0, 0.05, 0.0), Vector3(4.0, 0.10, 4.0))
     _add_box(part, &"ink", Vector3(0.0, 0.135, 1.96), Vector3(4.0, 0.05, 0.08))
     _add_box(part, &"ink", Vector3(1.96, 0.135, 0.0), Vector3(0.08, 0.05, 4.0))
 
@@ -274,7 +274,7 @@ func _add_wall_details(part: Dictionary) -> void:
 
 ## Bureau : plateau, caisson à tiroirs, pied métal, passe-câble.
 func _add_desk(part: Dictionary) -> void:
-    _add_box(part, &"beige", Vector3(0.0, 0.88, -1.15), Vector3(2.3, 0.07, 0.9))
+    _add_box(part, &"gold", Vector3(0.0, 0.88, -1.15), Vector3(2.3, 0.07, 0.9))
     _add_box(part, &"ink", Vector3(0.0, 0.825, -0.72), Vector3(2.3, 0.08, 0.05))
     _add_box(part, &"ink", Vector3(-1.08, 0.49, -1.15), Vector3(0.06, 0.71, 0.84))
     _add_box(part, &"beige", Vector3(1.0, 0.49, -1.15), Vector3(0.28, 0.71, 0.84))
@@ -368,7 +368,7 @@ func _plant_geometry() -> Dictionary:
     _add_leaf(part, Vector3(-1.62, 0.92, 1.35), 0.65, Basis(Vector3.BACK, deg_to_rad(24.0)))
     _add_leaf(part, Vector3(-1.45, 0.9, 1.52), 0.55, Basis(Vector3.RIGHT, deg_to_rad(24.0)))
 
-    _add_box(part, &"beige", Vector3(0.0, 0.11, 0.6), Vector3(1.8, 0.02, 1.1))
+    _add_box(part, &"ink", Vector3(0.0, 0.11, 0.6), Vector3(1.8, 0.02, 1.1))
     _add_box(part, &"lime", Vector3(0.0, 0.125, 1.15), Vector3(1.8, 0.012, 0.06))
     _add_box(part, &"lime", Vector3(0.0, 0.125, 0.05), Vector3(1.8, 0.012, 0.06))
     _add_box(part, &"lime", Vector3(-0.9, 0.125, 0.6), Vector3(0.06, 0.012, 1.1))

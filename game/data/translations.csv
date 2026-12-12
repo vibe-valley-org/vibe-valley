@@ -20,3 +20,5 @@ ui.hud.compute_hint,Compute fourni et besoin si disponible. Un flux par minute.,
 ui.hud.hype_hint,Notoriété temporaire qui augmente la demande.,Temporary attention that increases demand.
 ui.hud.reputation_hint,Confiance des clients sur 100.,Customer confidence out of 100.
 ui.hud.slopshare_hint,Progression fondée sur les contenus effectivement livrés.,Progress based on content actually delivered.
+demo.rack.level,Niveau %s,Level %s
+demo.rack.idle,En veille,Idle

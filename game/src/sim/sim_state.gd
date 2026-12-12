@@ -132,7 +132,10 @@ func set_building_active(cell: Vector2i, active: bool) -> bool:
     var building := get_building_at(cell)
     if building == null:
         return false
-    building.burnout = false
+    if active and building.burnout:
+        return false
+    if not active:
+        building.burnout = false
     building.active = active
     return true
 
@@ -428,7 +431,7 @@ func _upkeep_buildings() -> Array[Dictionary]:
         result.append({
             "id": building.id,
             "level": building.level,
-            "sleeping": not building.active,
+            "sleeping": not building.active and not building.burnout,
         })
     return result
 

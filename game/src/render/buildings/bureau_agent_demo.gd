@@ -11,9 +11,9 @@ const COLUMN_SPACING := 5.2
 const ROW_SPACING := 5.6
 const COLUMN_COUNT := 3
 const PAD_SIZE := 4.0
-const PIP_COLOR := Color(0.55, 1.0, 0.32)
-const PIP_OFF_COLOR := Color(0.24, 0.26, 0.22)
-const PAD_COLOR := Color(0.14, 0.16, 0.2)
+const PIP_COLOR := BureauAgentView.LIME
+const PIP_OFF_COLOR := BureauAgentView.STANDBY
+const PAD_COLOR := BureauAgentView.INK
 const PIP_GROUP := &"demo_pips"
 
 var _pad_material: StandardMaterial3D
@@ -26,7 +26,7 @@ func _ready() -> void:
     _pad_material = _matte(PAD_COLOR)
     _pip_material = _matte(PIP_COLOR)
     _pip_off_material = _matte(PIP_OFF_COLOR)
-    _pip_base_material = _matte(Color(0.14, 0.16, 0.2))
+    _pip_base_material = _matte(BureauAgentView.INK)
 
     _spawn(0, 0, 1, true)
     _spawn(1, 0, 2, true)

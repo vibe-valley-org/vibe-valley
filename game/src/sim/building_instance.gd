@@ -10,6 +10,7 @@ var cell: Vector2i = Vector2i.ZERO
 var footprint: Vector2i = Vector2i(2, 2)
 var level: int = 1
 var active: bool = true
+var burnout: bool = false
 
 
 func _init(

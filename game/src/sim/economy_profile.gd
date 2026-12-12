@@ -48,3 +48,8 @@ extends Resource
 @export var inflation: float = 1.15
 @export var fail_negative_cash_seconds: float = 60.0
 @export var fail_zero_reputation_seconds: float = 120.0
+@export var event_gravity: float = 0.5
+
+## Les events à choix suspendent la partie jusqu'à `event_choice_made`.
+## Désactivé tant que l'interface de choix (#55) n'est pas livrée.
+@export var choice_events_enabled: bool = false

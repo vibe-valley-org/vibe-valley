@@ -12,6 +12,7 @@ var run_time_s: float = 0.0
 
 var cash: float = 0.0
 var commercial_revenue: float = 0.0
+var commercial_revenue_60s: float = 0.0
 var compute: float = 0.0
 var hype: float = 0.0
 var reputation: float = 0.0
@@ -41,6 +42,7 @@ var zero_reputation_ticks: int = 0
 
 var buildings: Array[BuildingInstance] = []
 var purchase_counts: Dictionary = {}
+var recent_revenue: Array[float] = []
 
 
 func apply_config(config: SimConfig) -> void:
@@ -48,6 +50,8 @@ func apply_config(config: SimConfig) -> void:
     run_time_s = 0.0
     cash = config.start_cash
     commercial_revenue = 0.0
+    commercial_revenue_60s = 0.0
+    recent_revenue.clear()
     compute = 0.0
     hype = config.start_hype
     reputation = config.start_reputation
@@ -64,11 +68,11 @@ func apply_config(config: SimConfig) -> void:
     clear_buildings()
 
 
-func advance_tick(economy: Economy) -> void:
+func advance_tick(economy: Economy, modifiers: Dictionary = {}) -> void:
     assert(economy != null, "Economy manquante pour le tick.")
     tick += 1
     run_time_s = tick * DT_SECONDS
-    _step_economy(economy)
+    _step_economy(economy, modifiers)
 
 
 func clear_buildings() -> void:
@@ -109,6 +113,13 @@ func has_building(id: StringName) -> bool:
     return false
 
 
+func has_building_at_level(id: StringName, level: int) -> bool:
+    for building in buildings:
+        if building.id == id and building.level >= level:
+            return true
+    return false
+
+
 func count_buildings(id: StringName) -> int:
     var count := 0
     for building in buildings:
@@ -121,7 +132,29 @@ func set_building_active(cell: Vector2i, active: bool) -> bool:
     var building := get_building_at(cell)
     if building == null:
         return false
+    if active and building.burnout:
+        return false
+    if not active:
+        building.burnout = false
     building.active = active
+    return true
+
+
+func start_burnout(cell: Vector2i) -> bool:
+    var building := get_building_at(cell)
+    if building == null:
+        return false
+    building.burnout = true
+    building.active = false
+    return true
+
+
+func end_burnout(cell: Vector2i) -> bool:
+    var building := get_building_at(cell)
+    if building == null or not building.burnout:
+        return false
+    building.burnout = false
+    building.active = true
     return true
 
 
@@ -212,6 +245,9 @@ func from_save_data(data: Dictionary) -> bool:
     run_time_s = tick * DT_SECONDS
     cash = saved_cash
     commercial_revenue = saved_revenue
+    # La fenêtre de 60 s est reconstruite après le chargement. #45 v2.
+    commercial_revenue_60s = 0.0
+    recent_revenue.clear()
     compute = saved_compute
     hype = saved_hype
     reputation = saved_reputation
@@ -282,19 +318,24 @@ func get_snapshot() -> Dictionary:
     }
 
 
-func _step_economy(economy: Economy) -> void:
+func _step_economy(economy: Economy, modifiers: Dictionary) -> void:
+    var production_multiplier := float(modifiers.get("production", 1.0))
+    var compute_multiplier := float(modifiers.get("compute", 1.0))
+    var demand_multiplier := float(modifiers.get("demand", 1.0))
+    var quality_bonus := float(modifiers.get("quality", 0.0))
+
     var desks := _active_of(economy, &"desk")
     var racks := _active_of(economy, &"rack")
     var hubs := _active_of(economy, &"hub")
     var studios := _active_of(economy, &"studio")
 
-    var supply := economy.compute_supply_per_min(racks)
+    var supply := economy.compute_supply_per_min(racks) * compute_multiplier
     var compute_need := economy.compute_demand_per_min(desks, studios)
     var ratio := economy.compute_ratio(supply, compute_need)
-    quality = economy.quality(slop_meter, studios.size(), ratio)
-    var production := economy.production_per_min(desks, ratio, slop_meter)
+    quality = economy.quality(slop_meter, studios.size(), ratio, quality_bonus)
+    var production := economy.production_per_min(desks, ratio, slop_meter, production_multiplier)
     var hub_capacity := economy.hub_capacity_per_min(hubs)
-    var demand := economy.demand_per_min(act, hype, reputation)
+    var demand := economy.demand_per_min(act, hype, reputation, demand_multiplier)
     var sold := economy.sales_per_min(production, hub_capacity, demand)
     var price := economy.price_per_unit(quality)
     var revenue := economy.revenue_per_min(sold, price)
@@ -304,7 +345,13 @@ func _step_economy(economy: Economy) -> void:
 
     var dt_min := DT_SECONDS / 60.0
     var sold_tick := sold * dt_min
-    commercial_revenue += revenue * dt_min
+    var revenue_tick := revenue * dt_min
+    commercial_revenue += revenue_tick
+    commercial_revenue_60s += revenue_tick
+    recent_revenue.append(revenue_tick)
+    if recent_revenue.size() > TICKS_PER_SECOND * 60:
+        commercial_revenue_60s -= recent_revenue.pop_front()
+    commercial_revenue_60s = maxf(0.0, commercial_revenue_60s)
     cash += net * dt_min
     compute = supply
     hype = economy.hype_after_tick(hype, sold_tick, 0.0, DT_SECONDS)
@@ -384,7 +431,7 @@ func _upkeep_buildings() -> Array[Dictionary]:
         result.append({
             "id": building.id,
             "level": building.level,
-            "sleeping": not building.active,
+            "sleeping": not building.active and not building.burnout,
         })
     return result
 

@@ -12,13 +12,15 @@ const MAX_LEVEL := 5
 const PLINTH_HEIGHT := 0.10
 const WALL_TOP := 1.90
 
-## Palette de l'acte 1, partagée avec le rack GPU : cinq couleurs, aucune texture.
-const CLOUD := Color(0.9, 0.91, 0.89)
-const BEIGE := Color(0.78, 0.72, 0.6)
-const INK := Color(0.14, 0.16, 0.2)
-const GOLD := Color(0.96, 0.68, 0.24)
-const LIME := Color(0.55, 1.0, 0.32)
-const STANDBY := Color(0.24, 0.26, 0.22)
+## Palette de l'acte 1, gelée depuis vibe-valley-brand/04-colors.md : Cloud,
+## Ink, Cash Gold et Slop Lime. Le beige est un neutre dérivé, sans rôle de marque.
+const CLOUD := Color("#F4F1EA")
+const BEIGE := Color("#D8CCB2")
+const INK := Color("#0B1026")
+const GOLD := Color("#FFC53D")
+const LIME := Color("#C6FF00")
+## Veille : Ink éclairci, pour rester lisible sur les fonds Ink.
+const STANDBY := Color("#3A3F52")
 
 ## Ordre fixe des surfaces dans chaque mesh, pour retrouver les surfaces émises.
 const SURFACE_ORDER := [&"cloud", &"beige", &"ink", &"gold", &"lime", &"lime_glow"]

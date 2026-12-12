@@ -20,6 +20,7 @@ func _ready() -> void:
     _test_initial_offers()
     _test_accept_and_one_active()
     _test_success()
+    _test_prime_not_commercial()
     _test_failure()
     _test_abandon()
     _test_decline()
@@ -107,6 +108,23 @@ func _test_success() -> void:
     _expect(float(snapshot.cash) >= cash_before + prime, "prime versée")
     _expect(_offered == 3, "offres réémises après succès")
     _expect(GameState.get_contract_offers().size() == 3, "trois offres après succès")
+
+
+func _test_prime_not_commercial() -> void:
+    GameState.request_new_run(7)
+    var before := GameState.get_snapshot()
+    # Appel direct : isole la prime des recettes commerciales produites par le tick.
+    GameState._apply_contract_result({
+        "contract_id": &"test_prime",
+        "success": true,
+        "cash_prime": 500.0,
+        "hype_delta": 0.0,
+        "reputation_delta": 0.0,
+    })
+    var after := GameState.get_snapshot()
+    _expect(is_equal_approx(float(after.cash), float(before.cash) + 500.0), "prime versée au cash")
+    _expect(is_equal_approx(float(after.commercial_revenue), float(before.commercial_revenue)), "prime hors recettes commerciales")
+    _expect(int(after.act) == int(before.act), "prime sans changement d'acte")
 
 
 func _test_failure() -> void:

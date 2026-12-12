@@ -34,10 +34,14 @@ func _ready() -> void:
 
 
 func _test_act2_threshold() -> void:
-    _load_state(1, 100000.0, 60.0, PROFILE.act2_revenue - 1.5)
-    EventBus.placement_confirmed.emit(&"desk", Vector2i(0, 0))
-    EventBus.placement_confirmed.emit(&"rack", Vector2i(2, 0))
-    EventBus.placement_confirmed.emit(&"hub", Vector2i(4, 0))
+    _load_state(1, 100000.0, 60.0, 0.0)
+    _place_act2_setup()
+    GameState._on_tick()
+    var revenue_per_tick := float(GameState.get_snapshot().revenue_per_min) * SimState.DT_SECONDS / 60.0
+    _expect(revenue_per_tick > 0.0, "revenu de test positif")
+
+    _load_state(1, 100000.0, 60.0, PROFILE.act2_revenue - revenue_per_tick * 1.5)
+    _place_act2_setup()
     GameState._on_tick()
     _expect(GameState.get_snapshot().act == 1, "acte 2 sous le seuil")
     _expect(int(_last_snapshot.get("act", 0)) == 1, "snapshot acte 1 sous le seuil")
@@ -45,6 +49,12 @@ func _test_act2_threshold() -> void:
     GameState._on_tick()
     _expect(GameState.get_snapshot().act == 2, "acte 2 par accumulation")
     _expect(int(_last_snapshot.get("act", 0)) == 2, "resources_changed acte 2")
+
+
+func _place_act2_setup() -> void:
+    EventBus.placement_confirmed.emit(&"desk", Vector2i(0, 0))
+    EventBus.placement_confirmed.emit(&"rack", Vector2i(2, 0))
+    EventBus.placement_confirmed.emit(&"hub", Vector2i(4, 0))
 
 
 func _test_campus() -> void:

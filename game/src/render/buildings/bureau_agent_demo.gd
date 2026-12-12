@@ -26,7 +26,7 @@ func _ready() -> void:
     _pad_material = _matte(PAD_COLOR)
     _pip_material = _matte(PIP_COLOR)
     _pip_off_material = _matte(PIP_OFF_COLOR)
-    _pip_base_material = _matte(Color(0.9, 0.91, 0.89))
+    _pip_base_material = _matte(Color(0.14, 0.16, 0.2))
 
     _spawn(0, 0, 1, true)
     _spawn(1, 0, 2, true)

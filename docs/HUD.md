@@ -11,8 +11,8 @@ Contrat de données de `docs/INTERFACES.md` : dictionnaire de nombres finis
 Les champs inconnus ou invalides sont ignorés. Les valeurs sont affichées, jamais recalculées.
 
 Le CSV existant `data/translations.csv` reste la source unique des textes du HUD.
-Le HUD utilise cinq cartes claires, des accents vifs, des coins arrondis et des icônes SVG originales.
-La police Bricolage Grotesque est embarquée avec sa licence OFL. Les alertes affichent aussi « ! ».
+Le HUD utilise cinq cartes claires, des accents vifs, des coins arrondis et des icônes SVG dérivées de Lucide.
+Inter est utilisée pour les libellés et JetBrains Mono pour les valeurs, avec leurs licences OFL. Les alertes affichent aussi « ! ».
 FR par défaut, EN en fallback. La modification de `project.godot` se limite à ces réglages.
 Les scènes et la caméra de Mattia sont conservées. Relecture R1 requise pour l'intégration.
 
@@ -20,4 +20,4 @@ Tests, depuis la racine : importer avec `godot --headless --editor --path game -
 puis `godot --headless --path game --script res://src/ui/tests/hud_smoke.gd`.
 Le test utilise un bus factice ; le branchement sur la simulation réelle dépend de #8.
 
-Simulation : issue #8, impl�mentation dans la PR #32. Review du propri�taire R1 requise avant fusion pour project.godot et CREDITS.md.
+Simulation : issue #8, implémentation dans la PR #32. Review du propriétaire R1 requise avant fusion pour project.godot et CREDITS.md.

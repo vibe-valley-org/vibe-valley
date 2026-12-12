@@ -11,7 +11,7 @@ const CAMERA_RIG_SCRIPT: Script = preload("res://src/render/camera_rig.gd")
 
 const MAP_SIZE := Vector2i(6, 7)
 const CAMERA_SIZE := 15.0
-const LABEL_HEIGHT := 4.6
+const LABEL_HEIGHT := 5.0
 const PLACEMENTS := [
     {"cell": Vector2i(0, 0), "level": 1},
     {"cell": Vector2i(2, 0), "level": 2},

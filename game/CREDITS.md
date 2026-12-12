@@ -6,7 +6,7 @@ Chaque asset tiers utilisé dans le jeu doit être listé ici. Un asset sans lig
 |---|---|---|---|---|
 | Bricolage Grotesque | The Bricolage Grotesque Project Authors | SIL OFL 1.1 | https://github.com/google/fonts/tree/main/ofl/bricolagegrotesque | Aucune ; fichier renommé, graisse 700 à l'affichage |
 | Icônes HUD cash, compute, hype, réputation, slopshare | Lucide Contributors | ISC | https://lucide.dev | Icônes Lucide recolorées et exportées en SVG pour le HUD |
-| Rack GPU, mesh procédural | Équipe Vibe Valley | Création originale du projet | src/render/buildings/rack_view.gd | Mesh généré par script, palette Cloud, beige, Ink, Gold et Lime |
+| Rack GPU, mesh procédural | Équipe Vibe Valley | Création originale du projet | src/render/buildings/rack_view.gd | Mesh généré par script, palette béton, crème, bois, charbon et lime |
 
 ## Règles
 

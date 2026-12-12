@@ -62,11 +62,11 @@ func _check_level(rack: RackView, level_value: int, previous: int) -> int:
     if anchor != null:
         _check(anchor.position.x > 1.8 and anchor.position.x <= 2.0, "ancre sur le bord est")
 
-    _check(_emissive_count(base, RackView.LIME) > 0, "LED allumées quand le rack est actif")
+    _check(_emissive_count(base, RackView.GLOW) > 0, "LED allumées quand le rack est actif")
     var before_idle := rack.get_triangle_count()
     rack.active = false
-    _check(_emissive_count(base, RackView.LIME) == 0, "LED éteintes en veille")
-    _check(_emissive_count(base, RackView.GOLD) > 0, "témoin de veille allumé")
+    _check(_emissive_count(base, RackView.GLOW) == 0, "LED éteintes en veille")
+    _check(_emissive_count(base, RackView.WOOD) > 0, "témoin de veille allumé")
     _check(rack.get_triangle_count() == before_idle, "veille sans dupliquer le mesh")
     rack.active = true
     return triangles

@@ -111,7 +111,7 @@ Notes :
 
 Aucun consommateur ne modifie le dictionnaire. R3 formate les nombres, R1 utilise `act`, `speed` et `tick` pour les effets.
 
-`GameState.get_buildings()` renvoie une copie du tableau des `BuildingInstance` de la run pour R1 et R3, avec `id`, `cell`, `footprint`, `level` et `active`. Le tableau et les instances sont en lecture seule : R1 et R3 ne doivent ni ajouter, ni retirer, ni modifier un bâtiment. R1 recharge les vues sur `run_started` et les met à jour sur `building_placed` et `building_upgraded`.
+`GameState.get_buildings()` renvoie une copie du tableau des `BuildingInstance` de la run pour R1 et R3, avec `id`, `cell`, `footprint`, `level`, `active` et `burnout`. Le tableau et les instances sont en lecture seule : R1 et R3 ne doivent ni ajouter, ni retirer, ni modifier un bâtiment. R1 recharge les vues sur `run_started` et les met à jour sur `building_placed` et `building_upgraded`.
 
 `GameState.get_purchase_cost(building_id)` renvoie le coût réel de la prochaine copie, inflation comprise. R1 l'affiche sur le ghost et R3 dans le panneau : ni l'un ni l'autre ne recalcule ce prix.
 

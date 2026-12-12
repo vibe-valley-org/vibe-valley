@@ -84,20 +84,20 @@ func _build_pads() -> void:
     for placement: Dictionary in PLACEMENTS:
         var center := _rack_position(placement)
         builder.add_box(center + Vector3(0, 0.01, 0), Vector3(3.9, 0.02, 3.9), &"pad")
-        builder.add_box(center + Vector3(0, 0.025, 1.95), Vector3(4.0, 0.03, 0.06), &"charcoal")
-        builder.add_box(center + Vector3(0, 0.025, -1.95), Vector3(4.0, 0.03, 0.06), &"charcoal")
-        builder.add_box(center + Vector3(1.95, 0.025, 0), Vector3(0.06, 0.03, 4.0), &"charcoal")
-        builder.add_box(center + Vector3(-1.95, 0.025, 0), Vector3(0.06, 0.03, 4.0), &"charcoal")
+        builder.add_box(center + Vector3(0, 0.025, 1.95), Vector3(4.0, 0.03, 0.06), &"ink")
+        builder.add_box(center + Vector3(0, 0.025, -1.95), Vector3(4.0, 0.03, 0.06), &"ink")
+        builder.add_box(center + Vector3(1.95, 0.025, 0), Vector3(0.06, 0.03, 4.0), &"ink")
+        builder.add_box(center + Vector3(-1.95, 0.025, 0), Vector3(0.06, 0.03, 4.0), &"ink")
 
     var pad_material := StandardMaterial3D.new()
-    pad_material.albedo_color = Color("5c6678")
+    pad_material.albedo_color = Color("d8ccb2")
     pad_material.roughness = 1.0
-    var charcoal_material := StandardMaterial3D.new()
-    charcoal_material.albedo_color = Color("1b1e29")
-    charcoal_material.roughness = 0.9
+    var ink_material := StandardMaterial3D.new()
+    ink_material.albedo_color = Color("0b1026")
+    ink_material.roughness = 0.9
     var pads := MeshInstance3D.new()
     pads.name = "Pads"
-    pads.mesh = builder.commit({&"pad": pad_material, &"charcoal": charcoal_material})
+    pads.mesh = builder.commit({&"pad": pad_material, &"ink": ink_material})
     add_child(pads)
 
 

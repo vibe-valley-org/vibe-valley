@@ -37,7 +37,7 @@ func commit(materials: Dictionary) -> ArrayMesh:
         var arrays := (_surfaces[key] as SurfaceTool).commit_to_arrays()
         mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
         var index := mesh.get_surface_count() - 1
-        mesh.surface_set_material(index, materials.get(key, materials[&"charcoal"]))
+        mesh.surface_set_material(index, materials.get(key, materials[&"ink"]))
     return mesh
 
 

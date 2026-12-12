@@ -24,6 +24,7 @@ func _run() -> void:
         await _test_level(level)
     await _test_clamp()
     await _test_sleep()
+    await _test_demo()
     print("Bureau d'agent: ", "PASS" if _failures == 0 else "FAIL (%d)" % _failures)
     quit(_failures)
 
@@ -76,6 +77,54 @@ func _test_sleep() -> void:
     for surface in glow_surfaces:
         _check(shell.get_surface_override_material(surface) == null, "écran rallumé hors veille")
     await _despawn(view)
+
+
+func _test_demo() -> void:
+    var demo := load("res://scenes/world/bureau_agent_demo.tscn").instantiate() as Node3D
+    root.add_child(demo)
+    await process_frame
+    await process_frame
+
+    var showcase := demo.get_node("Showcase")
+    var views: Array[BureauAgentView] = []
+    for child in showcase.get_children():
+        var view := child as BureauAgentView
+        if view != null:
+            views.append(view)
+
+    _check(views.size() == 6, "démo : six bureaux")
+    var levels: Array[int] = []
+    for view in views:
+        levels.append(view.level)
+    _check(levels == [1, 2, 3, 4, 5, 5], "démo : niveaux 1 à 5 puis veille")
+    _check(not views.is_empty() and not views[views.size() - 1].active, "démo : dernier bureau en veille")
+    for index in range(views.size() - 1):
+        _check(views[index].active, "démo : bureau %d allumé" % (index + 1))
+
+    var pips := get_nodes_in_group(&"demo_pips")
+    _check(pips.size() == 20, "démo : 20 pips")
+    for pip in pips:
+        var origin: Vector3 = pip.get_meta(&"origin")
+        var point: Vector3 = pip.global_position - origin
+        _check(
+            point.x >= -HALF_FOOTPRINT and point.x <= HALF_FOOTPRINT,
+            "démo : pip dans l'emprise X"
+        )
+        _check(
+            point.z >= -HALF_FOOTPRINT and point.z <= HALF_FOOTPRINT,
+            "démo : pip dans l'emprise Z"
+        )
+        _check(point.y >= 0.17, "démo : pip posé sur la dalle")
+
+    var camera := demo.get_node("Camera3D") as Camera3D
+    _check(camera.projection == Camera3D.PROJECTION_ORTHOGONAL, "démo : caméra orthogonale")
+    _check(camera.current, "démo : caméra active")
+    _check(is_equal_approx(camera.rotation_degrees.x, -35.0), "démo : caméra isométrique à 35°")
+    _check(camera.size > 0.0, "démo : cadrage défini")
+
+    root.remove_child(demo)
+    demo.free()
+    await process_frame
 
 
 func _spawn(level: int) -> BureauAgentView:

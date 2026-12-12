@@ -24,6 +24,7 @@ func _run() -> void:
         await _test_level(level)
     await _test_clamp()
     await _test_sleep()
+    _test_palette()
     await _test_demo()
     print("Bureau d'agent: ", "PASS" if _failures == 0 else "FAIL (%d)" % _failures)
     quit(_failures)
@@ -77,6 +78,16 @@ func _test_sleep() -> void:
     for surface in glow_surfaces:
         _check(shell.get_surface_override_material(surface) == null, "écran rallumé hors veille")
     await _despawn(view)
+
+
+## Palette acte 1 gelée depuis vibe-valley-brand/04-colors.md, plus le beige
+## dérivé proposé en review : toute dérive casse le test.
+func _test_palette() -> void:
+    _check(BureauAgentView.CLOUD == Color("#F4F1EA"), "palette : Cloud de la charte")
+    _check(BureauAgentView.BEIGE == Color("#D8CCB2"), "palette : beige dérivé")
+    _check(BureauAgentView.INK == Color("#0B1026"), "palette : Ink de la charte")
+    _check(BureauAgentView.GOLD == Color("#FFC53D"), "palette : Cash Gold de la charte")
+    _check(BureauAgentView.LIME == Color("#C6FF00"), "palette : Slop Lime de la charte")
 
 
 func _test_demo() -> void:

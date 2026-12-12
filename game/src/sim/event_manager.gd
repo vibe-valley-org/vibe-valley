@@ -114,8 +114,14 @@ func trigger(event_id: StringName, context: Dictionary) -> Array[Dictionary]:
         waiting_for_choice = true
         return results
 
-    results.append_array(_apply_effects(data.effects, context))
-    results.append({ "type": "event_resolved", "event_id": data.id, "choice_id": &"auto" })
+    var applied_effects := _apply_effects(data.effects, context)
+    results.append_array(applied_effects.results)
+    results.append({
+        "type": "event_resolved",
+        "event_id": data.id,
+        "choice_id": &"auto",
+        "applied": applied_effects.applied,
+    })
     active_event.clear()
     return results
 
@@ -129,8 +135,14 @@ func choose(event_id: StringName, choice_id: StringName, context: Dictionary) ->
     if choice == null:
         return results
 
-    results.append_array(_apply_effects(choice.effects, context))
-    results.append({ "type": "event_resolved", "event_id": event_id, "choice_id": choice_id })
+    var applied_effects := _apply_effects(choice.effects, context)
+    results.append_array(applied_effects.results)
+    results.append({
+        "type": "event_resolved",
+        "event_id": event_id,
+        "choice_id": choice_id,
+        "applied": applied_effects.applied,
+    })
     active_event.clear()
     waiting_for_choice = false
     return results
@@ -163,11 +175,13 @@ func _find_choice(data: EventData, choice_id: StringName) -> EventChoice:
     return null
 
 
-func _apply_effects(effects: Array[EventEffect], context: Dictionary) -> Array[Dictionary]:
+func _apply_effects(effects: Array[EventEffect], context: Dictionary) -> Dictionary:
     var results: Array[Dictionary] = []
+    var applied := false
     for effect in effects:
         if not _condition_met(effect, context):
             continue
+        var effect_applied := true
         match effect.kind:
             "production_multiplier":
                 _add_modifier("production", _gravity_multiplier(effect.value), effect.duration_s)
@@ -187,13 +201,19 @@ func _apply_effects(effects: Array[EventEffect], context: Dictionary) -> Array[D
                 results.append({ "type": "cash", "value": effect.value * float(context.get("act", 1)) })
             "burnout":
                 var cell := _pick_active_desk(context)
-                if cell.x >= 0:
+                if cell.x < 0:
+                    effect_applied = false
+                else:
                     burnouts.append({
                         "cell": cell,
                         "until_tick": tick + int(effect.duration_s * SimState.TICKS_PER_SECOND),
                     })
                     results.append({ "type": "burnout_start", "cell": cell })
-    return results
+            _:
+                effect_applied = false
+        if effect_applied:
+            applied = true
+    return { "results": results, "applied": applied }
 
 
 func _condition_met(effect: EventEffect, context: Dictionary) -> bool:

@@ -299,7 +299,7 @@ func _apply_event_result(result: Dictionary) -> void:
         "event_triggered":
             EventBus.event_triggered.emit(result.event_id)
         "event_resolved":
-            EventBus.event_resolved.emit(result.event_id, result.choice_id)
+            EventBus.event_resolved.emit(result.event_id, result.choice_id, bool(result.get("applied", false)))
         "hype":
             _sim.hype = clampf(_sim.hype + float(result.value), 0.0, 100.0)
         "reputation":

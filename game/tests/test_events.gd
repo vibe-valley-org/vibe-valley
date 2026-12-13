@@ -37,6 +37,7 @@ func _ready() -> void:
     _test_game_state_suspension()
     _test_burnout_sleep()
     _test_event_data_copy()
+    _test_reset_start_tick()
 
     if _failures > 0:
         push_error("test_events: %d erreur(s)" % _failures)
@@ -362,6 +363,20 @@ func _test_event_data_copy() -> void:
     data.i18n_key = &"mutated"
     var fresh := GameState.get_event_data(&"data_leak")
     _expect(fresh != null and fresh.i18n_key != &"mutated", "event data renvoyé en copie")
+
+
+func _test_reset_start_tick() -> void:
+    var manager := EventManager.new(PROFILE, EVENTS)
+    manager.reset(7, 5000)
+    _expect(manager.tick == 5000, "horloge des events restaurée à 5000")
+    _expect(
+        manager.next_event_tick == 5000 + EventManager.FIRST_EVENT_TICK,
+        "prochain event planifié après 5000"
+    )
+
+    manager.reset(7)
+    _expect(manager.tick == 0, "nouvelle partie repart de zéro")
+    _expect(manager.next_event_tick == EventManager.FIRST_EVENT_TICK, "premier event à 1800")
 
 
 func _new_manager(seed_value: int = 42) -> EventManager:

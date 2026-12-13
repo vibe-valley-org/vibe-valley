@@ -166,6 +166,8 @@ func _new_run() -> void:
 func _continue_run() -> void:
     var result: Dictionary = SaveManager.load_slot(1)
     if result.ok:
+        if is_zero_approx(float(GameState.get_snapshot().get("speed", 0.0))):
+            EventBus.speed_changed.emit(1.0)
         _started = true
         _title_panel.visible = false
         _hud.visible = true

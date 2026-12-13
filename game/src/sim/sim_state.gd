@@ -414,32 +414,6 @@ func _read_end_state(data: Dictionary) -> Dictionary:
     return state
 
 
-## Lit l'état de fin de run. Une clé absente garde la valeur par défaut de la v1,
-## une valeur invalide renvoie `{}` et fait échouer le chargement.
-func _read_end_state(data: Dictionary) -> Dictionary:
-    var state := {
-        "victory": false,
-        "finished": false,
-        "cash_negative_ticks": 0,
-        "zero_reputation_ticks": 0,
-    }
-    for key in ["victory", "finished"]:
-        if not data.has(key):
-            continue
-        if typeof(data[key]) != TYPE_BOOL:
-            return {}
-        state[key] = bool(data[key])
-    for key in ["cash_negative_ticks", "zero_reputation_ticks"]:
-        if not data.has(key):
-            continue
-        if not _is_int_value(data[key]) or int(data[key]) < 0:
-            return {}
-        state[key] = int(data[key])
-    if state.victory and state.finished:
-        return {}
-    return state
-
-
 func _is_int_value(value) -> bool:
     if typeof(value) == TYPE_INT:
         return true

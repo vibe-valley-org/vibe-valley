@@ -32,9 +32,9 @@ func _init(economy_profile: EconomyProfile, event_library: EventLibrary) -> void
     choice_events_enabled = profile.choice_events_enabled
 
 
-func reset(seed_value: int) -> void:
-    tick = 0
-    next_event_tick = FIRST_EVENT_TICK
+func reset(seed_value: int, start_tick: int = 0) -> void:
+    tick = maxi(0, start_tick)
+    next_event_tick = tick + FIRST_EVENT_TICK
     active_event.clear()
     last_event_id = &""
     waiting_for_choice = false

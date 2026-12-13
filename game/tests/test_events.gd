@@ -40,6 +40,7 @@ func _ready() -> void:
     _test_gravity_floor()
     _test_zero_duration_not_applied()
     _test_empty_library_reschedules()
+    _test_reset_start_tick()
 
     if _failures > 0:
         push_error("test_events: %d erreur(s)" % _failures)
@@ -401,6 +402,18 @@ func _test_empty_library_reschedules() -> void:
     var results := manager.advance(1800, _context)
     _expect(results.is_empty(), "aucun event sans bibliothèque")
     _expect(manager.next_event_tick > manager.tick, "prochain event replanifié sans bibliothèque")
+func _test_reset_start_tick() -> void:
+    var manager := EventManager.new(PROFILE, EVENTS)
+    manager.reset(7, 5000)
+    _expect(manager.tick == 5000, "horloge des events restaurée à 5000")
+    _expect(
+        manager.next_event_tick == 5000 + EventManager.FIRST_EVENT_TICK,
+        "prochain event planifié après 5000"
+    )
+
+    manager.reset(7)
+    _expect(manager.tick == 0, "nouvelle partie repart de zéro")
+    _expect(manager.next_event_tick == EventManager.FIRST_EVENT_TICK, "premier event à 1800")
 
 
 func _new_manager(seed_value: int = 42) -> EventManager:

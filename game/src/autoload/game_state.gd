@@ -100,8 +100,6 @@ func load_save_data(data: Dictionary) -> bool:
         return false
 
     _run_finished_emitted = false
-    if not _contracts.active.is_empty():
-        push_warning("GameState: contrat actif perdu au chargement, la sauvegarde v1 ne le contient pas.")
     _contracts.reset(_sim.act, _sim.reputation, _sim.hype, _sim.tick)
     if _events.is_waiting():
         push_warning("GameState: event actif perdu au chargement, la sauvegarde v1 ne le contient pas.")

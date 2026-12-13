@@ -127,7 +127,7 @@ Aucun consommateur ne modifie le dictionnaire. R3 formate les nombres, R1 utilis
 1. R3 émet `build_mode_requested(building_id)`.
 2. R1 entre en mode placement et affiche le ghost.
 3. R1 émet `placement_confirmed(building_id, cell)` sur une case valide.
-4. R2 vérifie : case libre, dans la carte, acte débloqué, cash suffisant.
+4. R2 vérifie dans `BuildService`, classe pure de `src/sim/` : case libre, dans la carte, acte débloqué, plafonds, unicité, réputation, revenu et cash suffisant.
 5. R2 débite le cash, crée le bâtiment, puis émet `building_placed` et `resources_changed`.
 6. R1 crée la vue sur `building_placed`. R3 met à jour le HUD sur `resources_changed`.
 7. Si R2 refuse, il émet `placement_rejected(reason)` et ne débite rien.
@@ -342,14 +342,14 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 ## 11. Qualité et conventions
 
 - `src/sim/` ne référence aucun noeud Godot. `SimState` est un `RefCounted`.
-- `GameState` est un wrapper mince, pas le lieu des formules.
+- `GameState` est un wrapper mince, pas le lieu des formules : les règles de placement et d'amélioration vivent dans `BuildService` (`RefCounted`, construit avec `SimState`, `Economy`, `EconomyProfile` et `BuildingLibrary`).
 - Signaux au passé, identifiants en anglais, commentaires et docs en français.
 - 4 espaces, pas de tabulations. Constantes en `UPPER_SNAKE_CASE`, privés préfixés `_`.
 - Pas de `print()` en production, `push_warning` ou logger.
 - La simulation tourne à 10 Hz. Le HUD se met à jour sur `resources_changed`, pas à chaque frame.
 - Pas de `_process()` inutile.
 - Grille de 2 m, `map_size` cases issues de `EconomyProfile`, centrées sur l'origine. La case (0, 0) est au nord-ouest, x vers l'est, y vers le sud. `GridMath` (R1) fait les conversions ; la simulation ne manipule que des `Vector2i`.
-- Le rendu pré-vérifie quatre raisons avant d'émettre `placement_confirmed` : `out_of_bounds`, `occupied`, `act_locked`, `not_enough_cash`. La simulation reste l'autorité et garde le dernier mot via `placement_rejected`.
+- Le rendu pré-vérifie quatre raisons avant d'émettre `placement_confirmed` : `out_of_bounds`, `occupied`, `act_locked`, `not_enough_cash`. La simulation reste l'autorité et garde le dernier mot via `placement_rejected`. Les bornes et l'occupation passent par les primitives de `SimState` (`is_placement_in_bounds`, `is_area_free_in`) : `GridMath` et `PlacementRules` les appellent au lieu de les recopier.
 
 ## 12. Changement d'interface
 

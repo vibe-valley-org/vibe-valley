@@ -22,8 +22,3 @@ ui.hud.reputation_hint,Confiance des clients sur 100.,Customer confidence out of
 ui.hud.slopshare_hint,Progression fondée sur les contenus effectivement livrés.,Progress based on content actually delivered.
 demo.rack.level,Niveau %s,Level %s
 demo.rack.idle,En veille,Idle
-ui.reason.out_of_bounds,Hors de la carte,Outside the map
-ui.reason.occupied,Case déjà occupée,Cell already taken
-ui.reason.act_locked,Disponible à l'acte suivant,Unlocks in the next act
-ui.reason.not_enough_cash,Trésorerie insuffisante,Not enough cash
-ui.reason.locked,Ce bâtiment n'est pas encore accessible,This building is not available yet

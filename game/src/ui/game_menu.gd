@@ -26,6 +26,11 @@ func _build_ui() -> void:
     root.mouse_filter = Control.MOUSE_FILTER_IGNORE
     root.theme = preload("res://scenes/ui/demo_theme.tres")
     add_child(root)
+    var veil := ColorRect.new()
+    veil.color = Color("#0B1026B3")
+    veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    veil.mouse_filter = Control.MOUSE_FILTER_STOP
+    root.add_child(veil)
     _title_panel = _panel(root)
     var title := _content(_title_panel)
     var wordmark := Label.new()
@@ -107,6 +112,12 @@ func _build_ui() -> void:
     _value.add_theme_font_override("font", preload("res://assets/fonts/jetbrainsmono.ttf"))
     _hud.add_child(_value)
     _hud.visible = false
+    for panel in [_title_panel, _pause_panel, _options_panel, _ranking_panel]:
+        panel.visibility_changed.connect(func():
+            veil.visible = _title_panel.visible or _pause_panel.visible or _options_panel.visible or _ranking_panel.visible
+        )
+    var first := title.get_child(1) as Button
+    first.grab_focus()
 
 func _panel(root: Control) -> PanelContainer:
     var panel := PanelContainer.new()
@@ -167,6 +178,13 @@ func _unhandled_input(event: InputEvent) -> void:
     elif _pause_panel.visible:
         _resume()
     elif _started:
+        var placement := get_node_or_null("../Placement")
+        if placement != null and placement.is_building():
+            return
+        for path in ["../BuildingPanel", "../ContractPanel"]:
+            var component := get_node_or_null(path)
+            if component != null and component.get("_panel") != null and component.get("_panel").visible:
+                return
         _pause()
     else:
         return

@@ -181,8 +181,41 @@ func _test_preview(bus: Node, state: Node, placement: Node) -> void:
     placement._confirm()
     _check(state.get_buildings().size() == placed_before + 2, "second placement confirmé")
     _check(placement.get_cost() == 400, "coût après deux copies")
+    _test_reject_reason(bus, placement)
 
     placement.cancel()
+
+
+## Un refus doit rester affiché tant que sa cause persiste, avec sa raison traduite.
+func _test_reject_reason(bus: Node, placement: Node) -> void:
+    var reason_label := placement.get_node_or_null("Reason") as Label3D
+    _check(reason_label != null, "label de raison présent")
+    if reason_label == null:
+        return
+    var ghost := placement.get_node_or_null("Ghost") as MeshInstance3D
+
+    placement._set_hover_point(Vector3(1.0, 0.0, 1.0))
+    _check(reason_label.visible, "raison affichée sur une case occupée")
+    _check(reason_label.text != "ui.reason.occupied", "raison locale traduite")
+
+    bus.emit_signal(&"placement_rejected", &"locked")
+    _check(not placement.is_valid(), "refus de la simulation maintenu après le signal")
+    _check(reason_label.visible, "raison de la simulation affichée")
+    _check(reason_label.text == TranslationServer.translate(&"ui.reason.locked"), "raison traduite")
+    if ghost != null and ghost.material_override is StandardMaterial3D:
+        var material := ghost.material_override as StandardMaterial3D
+        _check(material.albedo_color == placement.REJECT_COLOR, "ghost maintenu en couleur de refus")
+
+    placement._set_hover_point(Vector3(9.0, 0.0, 9.0))
+    _check(
+        placement._reject_reason == PlacementRules.REASON_OK,
+        "changement de case lève le refus de la simulation"
+    )
+    _check(placement._ghost_color() != placement.REJECT_COLOR, "le ghost quitte la couleur de refus")
+    _check(
+        reason_label.visible == (placement._active_reason() != PlacementRules.REASON_OK),
+        "la raison reste affichée tant qu'elle persiste"
+    )
 
 
 func _test_camera_move(main: Node, placement: Node) -> void:

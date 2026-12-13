@@ -12,11 +12,13 @@ const ZOOM_LEVELS := [20.0, 24.0, 30.0]
 const DEFAULT_ZOOM_INDEX := 1
 const ZOOM_SECONDS := 0.15
 
+const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
+
 const PAN_SPEED := 24.0
-const MAP_HALF_SIZE := 32.0
 
 @onready var _camera: Camera3D = $Camera3D
 
+var _map_half := Vector2.ZERO
 var _target_degrees := 0.0
 var _turn_tween: Tween
 var _zoom_tween: Tween
@@ -26,6 +28,7 @@ var _build_mode := false
 
 
 func _ready() -> void:
+    _map_half = GridMath.new(PROFILE.map_size).half_extent()
     _camera.size = ZOOM_LEVELS[_zoom_index]
     var bus := get_node_or_null("/root/EventBus")
     if bus == null:
@@ -95,8 +98,8 @@ func _drag(relative: Vector2) -> void:
 
 
 func _clamp_to_map() -> void:
-    position.x = clampf(position.x, -MAP_HALF_SIZE, MAP_HALF_SIZE)
-    position.z = clampf(position.z, -MAP_HALF_SIZE, MAP_HALF_SIZE)
+    position.x = clampf(position.x, -_map_half.x, _map_half.x)
+    position.z = clampf(position.z, -_map_half.y, _map_half.y)
 
 
 func _set_zoom(index: int) -> void:

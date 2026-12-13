@@ -39,3 +39,12 @@ build_panel.effect.desk,Production : %d slops/min,Production: %d slops/min
 build_panel.effect.rack,Compute : %d UC/min,Compute: %d CU/min
 build_panel.effect.hub,Livraison : %d slops/min,Delivery: %d slops/min
 build_panel.effect.bean,Bureau voisin : +%d %%,Adjacent desk: +%d %%
+build_panel.studio,Studio qualité,Quality studio
+build_panel.pr,Bureau PR,PR office
+build_panel.power,Sous-station,Substation
+build_panel.campus,Campus,Campus
+build_panel.footprint,Emprise : %d × %d,Footprint: %d × %d
+build_panel.effect.studio,Améliore la qualité,Improves quality
+build_panel.effect.pr,Gagne de la réputation,Builds reputation
+build_panel.effect.power,Renforce les racks voisins,Boosts adjacent racks
+build_panel.effect.campus,Débloque l'acte 3,Unlocks Act 3

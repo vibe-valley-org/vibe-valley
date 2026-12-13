@@ -2,7 +2,7 @@ extends CanvasLayer
 ## Panneau de construction : les coûts et le placement restent gérés par R2 et R1.
 
 const LIBRARY: BuildingLibrary = preload("res://data/buildings/building_library.tres")
-const IDS := [&"desk", &"rack", &"hub", &"bean"]
+const IDS := [&"desk", &"rack", &"hub", &"bean", &"studio", &"pr", &"power", &"campus"]
 const BODY_FONT: Font = preload("res://assets/fonts/inter.ttf")
 var _snapshot: Dictionary = {}
 var _cards: Dictionary = {}
@@ -45,9 +45,15 @@ func _create_interface() -> void:
     panel_style.set_content_margin_all(12)
     _panel.add_theme_stylebox_override("panel", panel_style)
     column.add_child(_panel)
+    var scroll := ScrollContainer.new()
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    scroll.follow_focus = true
+    scroll.custom_minimum_size.y = 380
+    _panel.add_child(scroll)
     var cards := VBoxContainer.new()
+    cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     cards.add_theme_constant_override("separation", 8)
-    _panel.add_child(cards)
+    scroll.add_child(cards)
     for id in IDS:
         var button := Button.new()
         button.custom_minimum_size = Vector2(256, 64)
@@ -80,16 +86,24 @@ func _refresh(snapshot: Dictionary) -> void:
     for id in IDS:
         var data := LIBRARY.get_by_id(id)
         var cost: int = GameState.get_purchase_cost(id)
-        var locked := int(snapshot.get("act", 1)) < data.unlock_act
+        var act_locked := int(snapshot.get("act", 1)) < data.unlock_act
+        var locked := act_locked or (
+            float(snapshot.get("reputation", 0.0)) < data.unlock_reputation
+            or float(snapshot.get("commercial_revenue", 0.0)) < data.unlock_revenue
+        )
         var poor := float(snapshot.get("cash", 0.0)) < cost
         var status := tr("build_panel.locked") if locked else (tr("build_panel.not_enough_cash") if poor else "")
         var button: Button = _cards[id]
+        button.visible = not act_locked
         button.disabled = locked or poor
         button.text = tr("build_panel." + str(id)) + "  " + (tr("build_panel.cost") % str(cost)) + "\n" + _effect(data)
-        button.tooltip_text = (tr("build_panel.cost") % str(cost)) + "\n" + (_effect(data) if status.is_empty() else status)
+        button.tooltip_text = (tr("build_panel.footprint") % [data.footprint.x, data.footprint.y]) + "\n" + (_effect(data) if status.is_empty() else status)
 
 func _effect(data: BuildingData) -> String:
     if data.id == &"bean":
         return tr("build_panel.effect.bean") % int(data.synergy_bonus * 100.0)
-    return tr("build_panel.effect." + str(data.id)) % int(data.base_production)
+    var key := "build_panel.effect." + str(data.id)
+    if data.id in [&"desk", &"rack", &"hub"]:
+        return tr(key) % int(data.base_production)
+    return tr(key)
 

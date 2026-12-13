@@ -73,6 +73,7 @@ func _check_level(rack: RackView, level_value: int, previous: int) -> int:
 func _check_demo(demo: Node) -> void:
     _check(_rack_count(demo) == 6, "six racks dans la démo")
     _check(demo.get_node_or_null(^"CameraRig/Camera3D") != null, "caméra isométrique présente")
+    _check_demo_camera(demo)
 
     var labels: Array[Label3D] = []
     for child in demo.get_children():
@@ -97,6 +98,20 @@ func _check_demo(demo: Node) -> void:
     _check(_mesh_triangles(pads.mesh) == 6 * 5 * FlatMeshBuilder.BOX_TRIANGLES, "six pads complets")
     var aabb := pads.get_aabb()
     _check(aabb.size.x >= 11.9 and aabb.size.z >= 13.9, "pads alignés sur la grille 2 x 2")
+
+
+## La taille de la caméra vient du rig, pas d'une écriture externe.
+func _check_demo_camera(demo: Node) -> void:
+    var rig := demo.get_node_or_null(^"CameraRig") as CameraRig
+    var camera := demo.get_node_or_null(^"CameraRig/Camera3D") as Camera3D
+    if rig == null or camera == null:
+        _check(false, "rig de caméra de démo")
+        return
+    _check(is_equal_approx(camera.size, 15.0), "taille de la caméra de démo")
+    _check(
+        is_equal_approx(float(rig._zoom_levels[rig._zoom_index]), camera.size),
+        "l'index de zoom du rig correspond à la taille affichée"
+    )
 
 
 func _mesh_triangles(mesh: Mesh) -> int:

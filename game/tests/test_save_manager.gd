@@ -56,6 +56,7 @@ func _ready() -> void:
     _test_genuine_seed_round_trip()
     _test_economy_mismatch()
     _test_injected_state_source()
+    _test_envelope_rule_is_shared()
 
     _cleanup()
     _finish()
@@ -429,6 +430,46 @@ func _test_injected_state_source() -> void:
 
     manager.queue_free()
     _remove_dir(INJECT_DIR)
+
+
+## MOD-AUT-13 : les quatre lecteurs d'enveloppe appliquent la même règle.
+## Une v0 doit être migrée par `load_slot` et `load_backup`, vue à la version
+## courante par `slot_info`, et rester copiable en `.bak`. Le futur format reste
+## copiable aussi, sans être chargé.
+func _test_envelope_rule_is_shared() -> void:
+    _remove_slot(2)
+    var sim := SimState.new()
+    sim.run_seed = 818
+    sim.cash = 8080.0
+    var version_zero := { "state": sim.to_save_data() }
+    var main := TEST_DIR.path_join("slot_2.json")
+    _write_text(main, JSON.stringify(version_zero))
+
+    var info: Dictionary = _manager.slot_info(2)
+    _expect(not info.corrupted, "v0 lisible par slot_info")
+    _expect(info.compatible, "v0 compatible dans slot_info")
+    _expect(info.version == SAVE_MANAGER_SCRIPT.SAVE_VERSION, "v0 vue à la version courante")
+    _expect(_manager._is_backup_candidate(main), "v0 copiable en backup")
+
+    var loaded: Dictionary = _manager.load_slot(2)
+    _expect(loaded.ok, "la même v0 chargée par load_slot")
+    _expect(is_equal_approx(GameState.get_snapshot().cash, 8080.0), "v0 load_slot garde le cash")
+
+    _write_text(main + SAVE_MANAGER_SCRIPT.BACKUP_SUFFIX, JSON.stringify(version_zero))
+    DirAccess.remove_absolute(main)
+    loaded = _manager.load_backup(2)
+    _expect(loaded.ok, "la même v0 chargée par load_backup")
+    _expect(is_equal_approx(GameState.get_snapshot().cash, 8080.0), "v0 load_backup garde le cash")
+    _expect(GameState.get_snapshot().seed == 818, "v0 load_backup garde le seed")
+
+    var future := {
+        "version": SAVE_MANAGER_SCRIPT.SAVE_VERSION + 1,
+        "profile": str(PROFILE.id),
+        "economy_version": PROFILE.economy_version,
+        "state": sim.to_save_data(),
+    }
+    _write_text(main, JSON.stringify(future))
+    _expect(_manager._is_backup_candidate(main), "version future toujours copiable en backup")
 
 
 func _write_save(slot: int, state: Dictionary) -> void:

@@ -84,7 +84,7 @@ func load_slot(slot: int) -> Dictionary:
     if data.is_empty():
         return _load_result(slot, false, &"corrupted", _backup_info(path))
 
-    var prepared := _prepare(data)
+    var prepared := _validate_envelope(data)
     if not prepared.ok:
         return _load_result(slot, false, StringName(prepared.reason), _backup_info(path))
 
@@ -102,7 +102,7 @@ func load_backup(slot: int) -> Dictionary:
     if not FileAccess.file_exists(backup):
         return _load_result(slot, false, &"no_backup")
 
-    var prepared := _prepare(_read_save(backup))
+    var prepared := _validate_envelope(_read_save(backup))
     if not prepared.ok:
         return _load_result(slot, false, StringName(prepared.reason))
     if not state_source.load_save_data(prepared.data.state):
@@ -126,13 +126,13 @@ func slot_info(slot: int) -> Dictionary:
 
     # Une version illisible, une migration ratée ou un JSON valide mais
     # incohérent ne doivent jamais produire de valeurs inventées.
-    var prepared := _prepare(data)
+    var prepared := _validate_envelope(data)
     if not prepared.has("data"):
         return {
             "exists": true,
             "corrupted": true,
             "backup_available": backup_available,
-            "version": _read_version(data),
+            "version": int(prepared.raw_version),
             "reason": prepared.reason,
         }
 
@@ -142,7 +142,7 @@ func slot_info(slot: int) -> Dictionary:
             "exists": true,
             "corrupted": true,
             "backup_available": backup_available,
-            "version": int(prepared.data.get("version", SAVE_VERSION)),
+            "version": int(prepared.version),
         }
 
     return {
@@ -150,7 +150,7 @@ func slot_info(slot: int) -> Dictionary:
         "corrupted": false,
         "compatible": prepared.ok,
         "backup_available": backup_available,
-        "version": int(prepared.data.get("version", SAVE_VERSION)),
+        "version": int(prepared.version),
         "profile": str(prepared.data.get("profile", "")),
         "economy_version": str(prepared.data.get("economy_version", "")),
         "saved_at": str(prepared.data.get("saved_at", "")),
@@ -201,12 +201,9 @@ func _load_result(
 
 ## Toute sauvegarde lisible dont le numéro de version est connu mérite un `.bak`,
 ## même ancienne : sinon un bump de version écraserait sans copie une v0 encore
-## migrable.
+## migrable. Une version trop récente reste connue, donc copiée aussi.
 func _is_backup_candidate(path: String) -> bool:
-    var data := _read_save(path)
-    if data.is_empty():
-        return false
-    return _read_version(data) >= 0
+    return int(_validate_envelope(_read_save(path)).version) >= 0
 
 
 ## Écrit le fichier, vérifie l'erreur après écriture et après fermeture.
@@ -244,29 +241,39 @@ func _read_save(path: String) -> Dictionary:
     return json.data
 
 
-## Ramène une sauvegarde lue à `SAVE_VERSION`, puis valide l'en-tête et le
-## profil économique. `load_slot` et `load_backup` passent par ici, donc une
-## version ancienne est migrée à l'identique dans les deux cas.
-## Renvoie `{ ok, reason, data }`, `data` présent dès que le JSON est lisible.
-func _prepare(data: Dictionary) -> Dictionary:
+## Valide l'enveloppe d'une sauvegarde lue : version, migration, état et profil.
+## Seul endroit qui lit ces quatre champs. `load_slot`, `load_backup`, `slot_info`
+## et le choix du backup passent tous par ici, donc une version ancienne est
+## traitée de la même façon partout.
+## Renvoie `{ ok, reason, version, raw_version, data }` :
+## - `raw_version` est la version lue dans le fichier, `-1` si le fichier est
+##   illisible ou le champ mal typé ;
+## - `version` est cette version ramenée à `SAVE_VERSION` après migration ;
+## - `data` n'est présent que si l'état est un dictionnaire exploitable, migré
+##   quand c'était possible. `ok` peut rester faux pour un profil économique
+##   différent tout en gardant `data` lisible pour l'aperçu.
+func _validate_envelope(data: Dictionary) -> Dictionary:
     if data.is_empty():
-        return { "ok": false, "reason": &"corrupted" }
+        return { "ok": false, "reason": &"corrupted", "version": -1, "raw_version": -1 }
 
-    var version := _read_version(data)
-    if version < 0:
-        return { "ok": false, "reason": &"migration_failed" }
-    if version > SAVE_VERSION:
-        return { "ok": false, "reason": &"version_too_recent" }
+    var raw_version := _read_version(data)
+    if raw_version < 0:
+        return { "ok": false, "reason": &"migration_failed", "version": raw_version, "raw_version": raw_version }
+    if raw_version > SAVE_VERSION:
+        return { "ok": false, "reason": &"version_too_recent", "version": raw_version, "raw_version": raw_version }
+
+    var version := raw_version
     if version < SAVE_VERSION:
         data = _migrate(data)
         if data.is_empty():
-            return { "ok": false, "reason": &"migration_failed" }
+            return { "ok": false, "reason": &"migration_failed", "version": version, "raw_version": raw_version }
+        version = _read_version(data)
 
     if not data.has("state") or typeof(data.state) != TYPE_DICTIONARY:
-        return { "ok": false, "reason": &"corrupted" }
+        return { "ok": false, "reason": &"corrupted", "version": version, "raw_version": raw_version }
     if str(data.get("profile", "")) != str(PROFILE.id) or str(data.get("economy_version", "")) != PROFILE.economy_version:
-        return { "ok": false, "reason": &"economy_mismatch", "data": data }
-    return { "ok": true, "reason": &"", "data": data }
+        return { "ok": false, "reason": &"economy_mismatch", "version": version, "raw_version": raw_version, "data": data }
+    return { "ok": true, "reason": &"", "version": version, "raw_version": raw_version, "data": data }
 
 
 ## Applique les migrations dans l'ordre jusqu'à `SAVE_VERSION`.

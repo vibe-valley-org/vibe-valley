@@ -160,8 +160,14 @@ func _on_save_requested(slot: int) -> void:
     save(slot)
 
 
+## Le diagnostic de `load_slot` ne doit pas être jeté : l'UI en a besoin pour
+## afficher la bonne raison et proposer le backup.
 func _on_load_requested(slot: int) -> void:
-    load_slot(slot)
+    var result := load_slot(slot)
+    if result.ok:
+        return
+    var reason := StringName(result.get("reason", &"corrupted"))
+    EventBus.load_failed.emit(slot, reason, bool(result.get("backup_available", false)))
 
 
 func _save_result(

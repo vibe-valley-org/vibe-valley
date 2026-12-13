@@ -11,6 +11,9 @@ var _manager: Node
 var _resources_events := 0
 var _loaded_events := 0
 var _saved_events := 0
+var _failed_events := 0
+var _failed_reason := &""
+var _failed_backup := false
 var _failures := 0
 
 
@@ -22,6 +25,7 @@ func _ready() -> void:
     EventBus.resources_changed.connect(_on_resources_changed)
     EventBus.game_loaded.connect(_on_game_loaded)
     EventBus.game_saved.connect(_on_game_saved)
+    EventBus.load_failed.connect(_on_load_failed)
 
     _manager = SAVE_MANAGER_SCRIPT.new()
     _manager.base_dir = TEST_DIR
@@ -37,6 +41,7 @@ func _ready() -> void:
     _test_clocks_restored()
     _test_single_resources_changed()
     _test_invalid_slot_signals()
+    _test_load_failed_signal()
 
     _cleanup()
     _finish()
@@ -226,6 +231,37 @@ func _test_invalid_slot_signals() -> void:
     _expect(_saved_events == 1, "game_saved pour une sauvegarde réelle")
 
 
+func _test_load_failed_signal() -> void:
+    GameState.request_new_run(36)
+    _expect(_manager.save(1).ok, "sauvegarde avant test load_failed")
+    _write_text(TEST_DIR.path_join("slot_1.json"), "corrupt")
+
+    # Seul le gestionnaire de test doit répondre : l'autoload SaveManager
+    # écouterait le même signal sur `user://saves`.
+    EventBus.load_requested.disconnect(SaveManager._on_load_requested)
+
+    _failed_events = 0
+    _failed_reason = &""
+    _failed_backup = false
+    EventBus.load_requested.emit(1)
+    _expect(_failed_events == 1, "load_failed émis sur un échec")
+    _expect(_failed_reason == &"corrupted", "raison corrupted transmise")
+    _expect(_failed_backup, "backup annoncé disponible")
+
+    _failed_events = 0
+    _expect(not _manager.load_slot(1).ok, "slot corrompu toujours refusé")
+    _expect(_failed_events == 0, "load_slot direct n'émet pas load_failed")
+
+
+func _write_text(path: String, text: String) -> void:
+    var file := FileAccess.open(path, FileAccess.WRITE)
+    if file == null:
+        _expect(false, "écriture de test")
+        return
+    file.store_string(text)
+    file.close()
+
+
 func _cleanup() -> void:
     var dir := DirAccess.open(TEST_DIR)
     if dir == null:
@@ -261,6 +297,12 @@ func _on_game_loaded(_slot: int, _ok: bool) -> void:
 
 func _on_game_saved(_slot: int, _ok: bool) -> void:
     _saved_events += 1
+
+
+func _on_load_failed(_slot: int, reason: StringName, backup_available: bool) -> void:
+    _failed_events += 1
+    _failed_reason = reason
+    _failed_backup = backup_available
 
 
 func _expect(condition: bool, label: String) -> void:

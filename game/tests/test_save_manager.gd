@@ -1,8 +1,9 @@
 extends Node
 ## Test headless de SaveManager : slots, rechargement, corruption, backup et migration.
 ##
-## LancÃ© comme scÃ¨ne pour que les autoloads EventBus et GameState existent :
-## godot --headless --path game res://tests/test_save_manager.tscn
+## Lancé via run_node_test.gd pour que les autoloads EventBus et GameState
+## existent :
+## godot4 --headless --path game --script res://tests/run_node_test.gd -- res://tests/test_save_manager.gd
 
 const SAVE_MANAGER_SCRIPT := preload("res://src/autoload/save_manager.gd")
 const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")

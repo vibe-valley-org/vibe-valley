@@ -1,8 +1,9 @@
 extends Node
 ## Test headless de GameState : vitesses, pause, reset et signaux.
 ##
-## Lancé comme scène pour que les autoloads EventBus et GameState existent :
-## godot --headless --path game res://tests/test_game_state.tscn
+## Lancé via run_node_test.gd pour que les autoloads EventBus et GameState
+## existent :
+## godot4 --headless --path game --script res://tests/run_node_test.gd -- res://tests/test_game_state.gd
 
 var _failures := 0
 var _tick_events := 0

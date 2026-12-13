@@ -19,6 +19,7 @@ var _free_mode := false
 var _economy := Economy.new(PROFILE, BUILDINGS)
 var _contracts := ContractManager.new(PROFILE, CONTRACTS)
 var _events := EventManager.new(PROFILE, EVENTS)
+var _builds := BuildService.new(_sim, _economy, PROFILE, BUILDINGS)
 
 
 func _ready() -> void:
@@ -179,49 +180,13 @@ func _on_placement_confirmed(building_id: StringName, cell: Vector2i) -> void:
         EventBus.placement_rejected.emit(&"locked")
         return
 
-    var data := BUILDINGS.get_by_id(building_id)
-    if data == null:
-        push_error("GameState: bâtiment inconnu %s" % building_id)
-        EventBus.placement_rejected.emit(&"locked")
+    var result := _builds.try_place(building_id, cell)
+    if not result.ok:
+        EventBus.placement_rejected.emit(result.reason)
         return
 
-    var footprint := data.footprint
-    if (
-        cell.x < 0
-        or cell.y < 0
-        or cell.x + footprint.x > PROFILE.map_size.x
-        or cell.y + footprint.y > PROFILE.map_size.y
-    ):
-        EventBus.placement_rejected.emit(&"out_of_bounds")
-        return
-    if not _sim.is_area_free(cell, footprint):
-        EventBus.placement_rejected.emit(&"occupied")
-        return
-    if _sim.act < data.unlock_act:
-        EventBus.placement_rejected.emit(&"act_locked")
-        return
-    if _sim.get_buildings().size() >= _building_cap():
-        EventBus.placement_rejected.emit(&"locked")
-        return
-    if data.is_unique and _sim.has_building(data.id):
-        EventBus.placement_rejected.emit(&"locked")
-        return
-    if data.unlock_reputation > 0.0 and _sim.reputation < data.unlock_reputation:
-        EventBus.placement_rejected.emit(&"locked")
-        return
-    if data.unlock_revenue > 0.0 and _sim.commercial_revenue < data.unlock_revenue:
-        EventBus.placement_rejected.emit(&"locked")
-        return
-
-    var cost := _economy.purchase_cost(data, _sim.get_purchase_count(data.id))
-    if _sim.cash < float(cost):
-        EventBus.placement_rejected.emit(&"not_enough_cash")
-        return
-
-    _sim.cash -= float(cost)
-    _sim.add_building(data.id, cell, footprint)
-    _sim.increment_purchase_count(data.id)
-    EventBus.building_placed.emit(data.id, cell, 1)
+    var building: BuildingInstance = result.building
+    EventBus.building_placed.emit(building.id, building.cell, 1)
     EventBus.resources_changed.emit(_sim.get_snapshot())
 
 
@@ -230,32 +195,12 @@ func _on_building_upgrade_requested(building_id: StringName, cell: Vector2i) -> 
         EventBus.upgrade_rejected.emit(&"locked")
         return
 
-    var building := _sim.get_building_at(cell)
-    if building == null or building.id != building_id:
-        EventBus.upgrade_rejected.emit(&"locked")
+    var result := _builds.try_upgrade(building_id, cell)
+    if not result.ok:
+        EventBus.upgrade_rejected.emit(result.reason)
         return
 
-    var data := BUILDINGS.get_by_id(building_id)
-    if data == null:
-        EventBus.upgrade_rejected.emit(&"locked")
-        return
-
-    var max_level := mini(data.max_level, _max_level_for_act())
-    if building.level >= max_level:
-        EventBus.upgrade_rejected.emit(&"max_level")
-        return
-
-    var cost := _economy.upgrade_cost(data, building.level)
-    if _sim.cash < float(cost):
-        EventBus.upgrade_rejected.emit(&"not_enough_cash")
-        return
-
-    if not _sim.upgrade_building(cell, max_level):
-        EventBus.upgrade_rejected.emit(&"locked")
-        return
-
-    _sim.cash -= float(cost)
-    EventBus.building_upgraded.emit(building.id, building.cell, building.level)
+    EventBus.building_upgraded.emit(building_id, cell, int(result.level))
     EventBus.resources_changed.emit(_sim.get_snapshot())
 
 
@@ -416,20 +361,6 @@ func _run_stats() -> Dictionary:
         "agents": _sim.count_buildings(&"desk"),
         "victory": _sim.victory,
     }
-
-
-func _act_index() -> int:
-    ## Borne l'index d'acte au profil. Un acte hors profil ne doit pas planter.
-    var last := mini(PROFILE.building_caps.size(), PROFILE.max_levels.size()) - 1
-    return clampi(_sim.act - 1, 0, last)
-
-
-func _building_cap() -> int:
-    return PROFILE.building_caps[_act_index()]
-
-
-func _max_level_for_act() -> int:
-    return PROFILE.max_levels[_act_index()]
 
 
 ## Vrai quand les entrées joueur et le tick sont gelés. Le mode libre lève ce gel

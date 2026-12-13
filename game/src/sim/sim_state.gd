@@ -328,6 +328,7 @@ func _step_economy(economy: Economy, modifiers: Dictionary) -> void:
     var racks := _active_of(economy, &"rack")
     var hubs := _active_of(economy, &"hub")
     var studios := _active_of(economy, &"studio")
+    var prs := _active_of(economy, &"pr")
 
     var supply := economy.compute_supply_per_min(racks) * compute_multiplier
     var compute_need := economy.compute_demand_per_min(desks, studios)
@@ -355,8 +356,12 @@ func _step_economy(economy: Economy, modifiers: Dictionary) -> void:
     cash += net * dt_min
     compute = supply
     hype = economy.hype_after_tick(hype, sold_tick, 0.0, DT_SECONDS)
+    # La dérive de qualité ne s'applique que si des ventes ont eu lieu ; le gain
+    # des bureaux PR s'applique à chaque tick, indépendamment des ventes (GDD).
+    var reputation_delta := economy.reputation_gain_per_min(prs) * dt_min
     if sold_tick > 0.0:
-        reputation = clampf(reputation + economy.reputation_drift_per_min(quality) * dt_min, 0.0, 100.0)
+        reputation_delta += economy.reputation_drift_per_min(quality) * dt_min
+    reputation = clampf(reputation + reputation_delta, 0.0, 100.0)
     var delivered := slopshare * economy.profile.market_size / 100.0
     slopshare = economy.slopshare(delivered + sold_tick)
 

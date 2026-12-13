@@ -49,21 +49,19 @@ func save(slot: int) -> Dictionary:
     }
     var path := _slot_path(slot)
     var temp := path + TEMP_SUFFIX
+    _discard(temp)
 
-    if FileAccess.file_exists(temp):
-        DirAccess.remove_absolute(temp)
-
-    var file := FileAccess.open(temp, FileAccess.WRITE)
-    if file == null:
+    if not _write_verified(temp, JSON.stringify(data)):
+        _discard(temp)
         return _save_result(slot, false, &"io_error")
-    file.store_string(JSON.stringify(data))
-    file.close()
 
     if FileAccess.file_exists(path) and _is_valid_save_file(path):
         if DirAccess.copy_absolute(path, path + BACKUP_SUFFIX) != OK:
+            _discard(temp)
             return _save_result(slot, false, &"io_error")
 
     if DirAccess.rename_absolute(temp, path) != OK:
+        _discard(temp)
         return _save_result(slot, false, &"io_error")
 
     return _save_result(slot, true)
@@ -182,6 +180,26 @@ func _is_valid_save_file(path: String) -> bool:
 
     var probe := SimState.new()
     return probe.from_save_data(data.state)
+
+
+## Écrit le fichier, vérifie l'erreur après écriture et après fermeture.
+## Le fichier n'est valide que si les deux passes sont propres.
+func _write_verified(path: String, text: String) -> bool:
+    var file := FileAccess.open(path, FileAccess.WRITE)
+    if file == null:
+        return false
+    file.store_string(text)
+    file.flush()
+    var write_error := file.get_error()
+    file.close()
+    if write_error != OK:
+        return false
+    return file.get_error() == OK
+
+
+func _discard(path: String) -> void:
+    if FileAccess.file_exists(path):
+        DirAccess.remove_absolute(path)
 
 
 func _read_save(path: String) -> Dictionary:

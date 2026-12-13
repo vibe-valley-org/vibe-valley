@@ -27,6 +27,7 @@ func _ready() -> void:
     _test_migration()
     _test_version_too_recent()
     _test_backup_migration()
+    _test_temp_cleanup()
     _test_invalid_types()
     _test_genuine_seed_round_trip()
     _test_economy_mismatch()
@@ -238,6 +239,21 @@ func _remove_slot(slot: int) -> void:
         var path := TEST_DIR.path_join("slot_%d.json%s" % [slot, suffix])
         if FileAccess.file_exists(path):
             DirAccess.remove_absolute(path)
+
+
+func _test_temp_cleanup() -> void:
+    _remove_slot(2)
+    var blocked := TEST_DIR.path_join("slot_2.json")
+    _expect(DirAccess.make_dir_recursive_absolute(blocked) == OK, "dossier bloquant créé")
+
+    var saved: Dictionary = _manager.save(2)
+    _expect(not saved.ok, "renommage vers un dossier refusé")
+    _expect(saved.reason == &"io_error", "raison io_error au renommage")
+    _expect(not FileAccess.file_exists(blocked + SAVE_MANAGER_SCRIPT.TEMP_SUFFIX), "temporaire nettoyé")
+
+    DirAccess.remove_absolute(blocked)
+    _expect(_manager.save(2).ok, "sauvegarde suivante acceptée")
+    _expect(not FileAccess.file_exists(blocked + SAVE_MANAGER_SCRIPT.TEMP_SUFFIX), "aucun temporaire après succès")
 
 
 func _test_invalid_types() -> void:

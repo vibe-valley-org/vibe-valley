@@ -49,3 +49,8 @@ event.regulator,Visite du régulateur,Regulator visit
 event.rival_unicorn,Licorne rivale,Rival unicorn
 event.surprise_audit,Audit surprise,Surprise audit
 event.viral_meme,Mème viral,Viral meme
+ui.reason.out_of_bounds,Hors de la carte,Outside the map
+ui.reason.occupied,Case déjà occupée,Cell already taken
+ui.reason.act_locked,Disponible à l'acte suivant,Unlocks in the next act
+ui.reason.not_enough_cash,Trésorerie insuffisante,Not enough cash
+ui.reason.locked,Ce bâtiment n'est pas encore accessible,This building is not available yet

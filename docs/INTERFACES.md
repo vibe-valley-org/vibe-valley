@@ -70,7 +70,7 @@ Tous les signaux sont définis dans `EventBus`. Les identifiants sont en anglais
 | `run_finished` | `victory: bool, stats: Dictionary` | R2 | R3 | IPO, faillite ou shutdown |
 | `speed_changed` | `speed: float` | R3 | R2 | 1x, 2x, 4x, pause |
 | `slop_meter_changed` | `value: int` | R3 | R2 | slider 0 à 100 |
-| `camera_orientation_changed` | `quarter_turns: int` | R1 | R3 | rotation Q ou E |
+| `camera_orientation_changed` | `quarter_turns: int` | R1 | R3 | rotation A ou E, quarts comptés vers la droite |
 
 Notes :
 
@@ -216,7 +216,7 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 - `synergy_tags: Array[StringName]`
 - `synergy_target: StringName`
 - `synergy_bonus: float`
-- `synergy_max_count: int`, nombre maximum de voisins qu'un donneur peut affecter. Le plafond par receveur et par type de source (deux maximum) est appliqué par la simulation.
+- `synergy_max_count: int`, nombre maximum de voisins de ce type comptés pour un même receveur. Le bonus est plafonné par receveur et par type de source, deux voisins maximum.
 - `is_unique: bool`
 
 `BuildingInstance` (runtime, `RefCounted`) :

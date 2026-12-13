@@ -26,6 +26,7 @@ func _ready() -> void:
     _test_slots_and_info()
     _test_migration()
     _test_version_too_recent()
+    _test_broken_migration()
     _test_backup_migration()
     _test_backup_of_older_version()
     _test_temp_cleanup()
@@ -167,6 +168,24 @@ func _test_version_too_recent() -> void:
     loaded = _manager.load_slot(3)
     _expect(not loaded.ok, "version illisible refusée")
     _expect(loaded.reason == &"migration_failed", "raison migration_failed")
+
+
+func _test_broken_migration() -> void:
+    GameState.request_new_run(93)
+    var version_zero := { "state": GameState.get_save_data() }
+    _write_text(TEST_DIR.path_join("slot_3.json"), JSON.stringify(version_zero))
+
+    _manager._migrations[0] = func(data):
+        var broken: Dictionary = data.duplicate(true)
+        broken["version"] = SAVE_MANAGER_SCRIPT.SAVE_VERSION + 1
+        return broken
+
+    var loaded: Dictionary = _manager.load_slot(3)
+    _expect(not loaded.ok, "migration incohérente refusée")
+    _expect(loaded.reason == &"migration_failed", "raison migration_failed sur migration incohérente")
+
+    _manager._migrations[0] = Callable(_manager, "_migrate_v0_to_v1")
+    _expect(_manager.load_slot(3).ok, "migration réparée acceptée")
 
 
 func _test_backup_migration() -> void:

@@ -278,7 +278,7 @@ func _migrate(data: Dictionary) -> Dictionary:
             return {}
         data = migrated
         var next_version := _read_version(data)
-        if next_version <= version:
+        if next_version <= version or next_version > SAVE_VERSION:
             return {}
         version = next_version
     return data

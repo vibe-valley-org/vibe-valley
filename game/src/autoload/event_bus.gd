@@ -26,7 +26,7 @@ signal contract_completed(contract_id: StringName, success: bool)
 
 signal event_triggered(event_id: StringName)
 signal event_choice_made(event_id: StringName, choice_id: StringName)
-signal event_resolved(event_id: StringName, choice_id: StringName)
+signal event_resolved(event_id: StringName, choice_id: StringName, applied: bool)
 
 signal save_requested(slot: int)
 signal game_saved(slot: int, success: bool)

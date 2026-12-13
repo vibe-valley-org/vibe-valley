@@ -5,6 +5,7 @@ const BODY_FONT: Font = preload("res://assets/fonts/inter.ttf")
 var _panel: PanelContainer
 var _list: VBoxContainer
 var _toggle: Button
+var _toast_card: PanelContainer
 var _toast: Label
 var _toast_timer: Timer
 var _signature := ""
@@ -28,6 +29,7 @@ func _build_interface() -> void:
     var root := Control.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    root.theme = preload("res://scenes/ui/demo_theme.tres")
     add_child(root)
     var column := VBoxContainer.new()
     column.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -54,15 +56,17 @@ func _build_interface() -> void:
     _list = VBoxContainer.new()
     _list.add_theme_constant_override("separation", 8)
     _panel.add_child(_list)
+    _toast_card = PanelContainer.new()
+    _toast_card.hide()
+    column.add_child(_toast_card)
     _toast = Label.new()
-    _toast.visible = false
     _toast.add_theme_font_override("font", BODY_FONT)
     _toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    column.add_child(_toast)
+    _toast_card.add_child(_toast)
     _toast_timer = Timer.new()
     _toast_timer.one_shot = true
     _toast_timer.wait_time = 4.0
-    _toast_timer.timeout.connect(func(): _toast.visible = false)
+    _toast_timer.timeout.connect(func(): _toast_card.hide())
     add_child(_toast_timer)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -117,6 +121,7 @@ func _add_offer(offer: Dictionary, active: Dictionary) -> void:
     var actions := HBoxContainer.new()
     card.add_child(actions)
     var accept := Button.new()
+    accept.theme_type_variation = &"PrimaryButton"
     accept.text = tr("contracts_panel.accept")
     var reason := _reason_for(data, active)
     accept.disabled = reason != &""
@@ -142,6 +147,10 @@ func _decline(id: StringName) -> void:
 
 func _on_contract_completed(_id: StringName, success: bool) -> void:
     _toast.text = tr("contracts_panel.success" if success else "contracts_panel.failure")
-    _toast.visible = true
+    var style := _panel.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
+    style.border_width_left = 4
+    style.border_color = Color("#C6FF00" if success else "#FF6B6B")
+    _toast_card.add_theme_stylebox_override("panel", style)
+    _toast_card.show()
     _toast_timer.start()
     call_deferred("_refresh")

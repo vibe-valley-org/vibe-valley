@@ -90,12 +90,20 @@ func _test_success() -> void:
     _completed_id = &""
     _completed_success = false
     _offered = 0
-    var cash_before := float(GameState.get_snapshot().cash)
-    var hype_before := float(GameState.get_snapshot().hype)
     var reputation_before := float(GameState.get_snapshot().reputation)
+    # Mesure isolée du tick de complétion : on retire la recette de production de
+    # ce tick (cash_per_min publié par la simulation) pour ne garder que la prime.
+    var prime_paid := 0.0
+    var hype_gained := 0.0
     for i in range(deadline + 10):
+        var cash_before := float(GameState.get_snapshot().cash)
+        var hype_before := float(GameState.get_snapshot().hype)
         GameState._on_tick()
         if _completed_id != &"":
+            var after := GameState.get_snapshot()
+            var tick_revenue := float(after.cash_per_min) * SimState.DT_SECONDS / 60.0
+            prime_paid = float(after.cash) - cash_before - tick_revenue
+            hype_gained = float(after.hype) - hype_before
             break
 
     _expect(_completed_id == app_id, "app terminée")
@@ -103,8 +111,8 @@ func _test_success() -> void:
     _expect(GameState.get_active_contract().is_empty(), "contrat actif vidé")
     var snapshot := GameState.get_snapshot()
     _expect(is_equal_approx(float(snapshot.reputation), reputation_before + reputation_reward), "réputation de réussite")
-    _expect(float(snapshot.hype) >= hype_before + hype_reward, "hype de réussite")
-    _expect(float(snapshot.cash) >= cash_before + prime, "prime versée")
+    _expect(absf(hype_gained - hype_reward) < 0.1, "hype versée au tick de complétion")
+    _expect(absf(prime_paid - prime) < 0.01, "prime versée au tick de complétion")
     _expect(_offered == 3, "offres réémises après succès")
     _expect(GameState.get_contract_offers().size() == 3, "trois offres après succès")
 

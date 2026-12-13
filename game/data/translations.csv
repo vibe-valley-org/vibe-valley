@@ -20,6 +20,13 @@ ui.hud.compute_hint,Compute fourni et besoin si disponible. Un flux par minute.,
 ui.hud.hype_hint,Notoriété temporaire qui augmente la demande.,Temporary attention that increases demand.
 ui.hud.reputation_hint,Confiance des clients sur 100.,Customer confidence out of 100.
 ui.hud.slopshare_hint,Progression fondée sur les contenus effectivement livrés.,Progress based on content actually delivered.
+demo.rack.level,Niveau %s,Level %s
+demo.rack.idle,En veille,Idle
+ui.reason.out_of_bounds,Hors de la carte,Outside the map
+ui.reason.occupied,Case déjà occupée,Cell already taken
+ui.reason.act_locked,Disponible à l'acte suivant,Unlocks in the next act
+ui.reason.not_enough_cash,Trésorerie insuffisante,Not enough cash
+ui.reason.locked,Ce bâtiment n'est pas encore accessible,This building is not available yet
 contracts_panel.title,Contrats,Contracts
 contracts_panel.app,App douteuse,Shady app
 contracts_panel.meme,Mème sponsorisé,Sponsored meme

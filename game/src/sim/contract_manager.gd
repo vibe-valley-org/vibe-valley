@@ -25,8 +25,8 @@ func _init(economy_profile: EconomyProfile, contract_library: ContractLibrary) -
     library = contract_library
 
 
-func reset(act: int = 1, reputation: float = 60.0, hype: float = 0.0) -> void:
-    tick = 0
+func reset(act: int = 1, reputation: float = 60.0, hype: float = 0.0, start_tick: int = 0) -> void:
+    tick = maxi(0, start_tick)
     offers.clear()
     active.clear()
     recent_sales.clear()

@@ -79,6 +79,8 @@ Notes :
 - `resources_changed` est émis à chaque tick ou changement réel. En pause, il est émis une fois au passage en pause, puis seulement sur changement.
 - `speed_changed` et `slop_meter_changed` sont émis par R3. Exception : au reset d'une run, R2 les réémet pour resynchroniser R3.
 - `run_started` permet aussi à R3 de relire `snapshot.speed` et `snapshot.slop_meter`.
+- `save_requested` et `load_requested` sont des contrats R3 : émetteur livré avec #54 (menu de sauvegarde).
+- `building_selected` et `building_deselected` sont des contrats R1 : émetteur livré avec #17 (panneau bâtiments et tooltips).
 
 ## 4. Snapshot des ressources
 
@@ -336,6 +338,8 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - Les horloges des contrats et des events repartent du `tick` rechargé : contrats et events ne se rejouent pas les premiers 1200 ou 1800 ticks déjà écoulés.
 - Un slot invalide renvoie `invalid_slot` sans émettre `game_saved` ni `game_loaded` : ces signaux ne sortent que pour une tentative réelle.
 - `GameState.get_save_data()` et `GameState.load_save_data(data)` sérialisent et restaurent l'état. Le seed est stocké en chaîne pour rester exact au-delà de 2^53.
+- `SaveManager` ne connaît `GameState` que par un champ `state_source` résolu au démarrage vers l'autoload, ce qui permet de tester les slots avec un double, sans état global.
+- Une seule fonction valide l'enveloppe (`version`, `profile`, `economy_version`, `state`) pour `load_slot`, `load_backup`, `slot_info` et le choix du `.bak` : les quatre chemins appliquent la même règle de migration.
 - La sauvegarde v1 ne conserve pas les bâtiments, contrats ni events. La v2 (#45) les ajoute.
 - R2 seul écrit et lit les fichiers. R3 affiche l'état et les toasts.
 

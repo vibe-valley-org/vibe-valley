@@ -30,6 +30,7 @@ func _ready() -> void:
 
     _test_end_state_persisted()
     _test_legacy_defaults()
+    _test_optional_fields()
     _test_run_finished_save()
     _test_clocks_restored()
     _test_single_resources_changed()
@@ -94,6 +95,32 @@ func _test_legacy_defaults() -> void:
     _expect(not bool(loaded.finished), "défaite par défaut fausse")
     _expect(int(loaded.cash_negative_ticks) == 0, "compteur cash par défaut à zéro")
     _expect(int(loaded.zero_reputation_ticks) == 0, "compteur réputation par défaut à zéro")
+
+
+func _test_optional_fields() -> void:
+    GameState.request_new_run(25)
+    var data := GameState.get_save_data()
+    for key in ["compute", "run_time_s", "hype", "reputation", "slopshare", "commercial_revenue", "slop_meter"]:
+        data.erase(key)
+    _expect(GameState.load_save_data(data), "sauvegarde sans champs non structurants acceptée")
+
+    var loaded := GameState.get_save_data()
+    _expect(int(loaded.slop_meter) == SimState.DEFAULT_SLOP_METER, "slop meter par défaut")
+    _expect(is_equal_approx(float(loaded.hype), 0.0), "hype par défaut")
+    _expect(is_equal_approx(float(loaded.compute), 0.0), "compute par défaut")
+
+    data = GameState.get_save_data()
+    data["tick"] = -1
+    _expect(not GameState.load_save_data(data), "tick négatif refusé")
+
+    data = GameState.get_save_data()
+    data["compute"] = -2.0
+    _expect(not GameState.load_save_data(data), "compute négatif refusé")
+
+    for key in ["cash", "run_seed", "act", "speed"]:
+        data = GameState.get_save_data()
+        data.erase(key)
+        _expect(not GameState.load_save_data(data), "champ structurant %s absent refusé" % key)
 
 
 func _test_run_finished_save() -> void:

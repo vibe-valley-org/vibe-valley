@@ -27,6 +27,7 @@ func _ready() -> void:
     _test_migration()
     _test_version_too_recent()
     _test_backup_migration()
+    _test_backup_of_older_version()
     _test_temp_cleanup()
     _test_invalid_types()
     _test_genuine_seed_round_trip()
@@ -239,6 +240,28 @@ func _remove_slot(slot: int) -> void:
         var path := TEST_DIR.path_join("slot_%d.json%s" % [slot, suffix])
         if FileAccess.file_exists(path):
             DirAccess.remove_absolute(path)
+
+
+func _test_backup_of_older_version() -> void:
+    _remove_slot(2)
+    GameState.request_new_run(91)
+    var old_state := GameState.get_save_data()
+    old_state["cash"] = 6060.0
+    var version_zero := { "state": old_state }
+    _write_text(TEST_DIR.path_join("slot_2.json"), JSON.stringify(version_zero))
+
+    GameState.request_new_run(92)
+    _expect(_manager.save(2).ok, "sauvegarde sur une v0")
+    _expect(
+        FileAccess.file_exists(TEST_DIR.path_join("slot_2.json" + SAVE_MANAGER_SCRIPT.BACKUP_SUFFIX)),
+        "backup créé pour une v0"
+    )
+
+    GameState.request_new_run(1)
+    var backup: Dictionary = _manager.load_backup(2)
+    _expect(backup.ok, "backup v0 relu")
+    _expect(is_equal_approx(GameState.get_snapshot().cash, 6060.0), "backup v0 contient l'ancien état")
+    _expect(GameState.get_snapshot().seed == 91, "backup v0 garde son seed")
 
 
 func _test_temp_cleanup() -> void:

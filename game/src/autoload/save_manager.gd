@@ -55,7 +55,7 @@ func save(slot: int) -> Dictionary:
         _discard(temp)
         return _save_result(slot, false, &"io_error")
 
-    if FileAccess.file_exists(path) and _is_valid_save_file(path):
+    if FileAccess.file_exists(path) and _is_backup_candidate(path):
         if DirAccess.copy_absolute(path, path + BACKUP_SUFFIX) != OK:
             _discard(temp)
             return _save_result(slot, false, &"io_error")
@@ -167,19 +167,14 @@ func _load_result(
     return result
 
 
-func _is_valid_save_file(path: String) -> bool:
+## Toute sauvegarde lisible dont le numéro de version est connu mérite un `.bak`,
+## même ancienne : sinon un bump de version écraserait sans copie une v0 encore
+## migrable.
+func _is_backup_candidate(path: String) -> bool:
     var data := _read_save(path)
     if data.is_empty():
         return false
-    if int(data.get("version", 0)) != SAVE_VERSION:
-        return false
-    if str(data.get("profile", "")) != str(PROFILE.id) or str(data.get("economy_version", "")) != PROFILE.economy_version:
-        return false
-    if not data.has("state") or typeof(data.state) != TYPE_DICTIONARY:
-        return false
-
-    var probe := SimState.new()
-    return probe.from_save_data(data.state)
+    return _read_version(data) >= 0
 
 
 ## Écrit le fichier, vérifie l'erreur après écriture et après fermeture.

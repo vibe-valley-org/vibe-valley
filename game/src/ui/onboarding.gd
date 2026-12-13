@@ -96,7 +96,8 @@ func _refresh() -> void:
     if target != null and target.get("_toggle") != null:
         var button: Control = target.get("_toggle")
         var rect := button.get_global_rect()
-        _card.position = Vector2(rect.position.x, rect.end.y + 8.0)
+        var x := rect.end.x + 8.0 if _step < 3 else rect.position.x - _card.size.x - 8.0
+        _card.position = Vector2(x, rect.position.y)
     else:
         _card.position = Vector2(24, 152)
 

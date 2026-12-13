@@ -74,10 +74,10 @@ func _build_ui() -> void:
     _button(ranking, "menu.back", _back)
     _ranking_panel.visible = false
     _hud = HBoxContainer.new()
-    _hud.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-    _hud.offset_left = 24
+    _hud.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+    _hud.offset_left = -288
     _hud.offset_top = -64
-    _hud.offset_right = 600
+    _hud.offset_right = 288
     _hud.offset_bottom = -24
     _hud.add_theme_constant_override("separation", 8)
     root.add_child(_hud)

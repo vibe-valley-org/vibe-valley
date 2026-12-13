@@ -5,7 +5,8 @@ extends RefCounted
 ## Aucun noeud Godot et aucun signal. `advance()` renvoie les résultats à
 ## appliquer par la simulation. Appeler `reset()` avant la première utilisation.
 
-const WINDOW_TICKS := 600
+const TICKS_PER_MINUTE := SimState.TICKS_PER_SECOND * 60
+const WINDOW_TICKS := TICKS_PER_MINUTE
 const REFRESH_TICKS := 1200
 const MIN_REFERENCE_RATE := 60.0
 const MAX_REFERENCE_RATE := 10000.0
@@ -38,7 +39,7 @@ func reference_rate() -> float:
     var units := 0.0
     for value in recent_sales:
         units += value
-    var minutes := float(recent_sales.size()) / 600.0
+    var minutes := float(recent_sales.size()) / float(TICKS_PER_MINUTE)
     if minutes <= 0.0:
         return MIN_REFERENCE_RATE
     return clampf(units / minutes, MIN_REFERENCE_RATE, MAX_REFERENCE_RATE)
@@ -81,7 +82,7 @@ func accept(index: int, act: int, reputation: float, hype: float) -> Dictionary:
         "quota": offer.quota,
         "prime": offer.prime,
         "progress": 0.0,
-        "deadline_tick": tick + int(data.duration_s * 10.0),
+        "deadline_tick": tick + int(data.duration_s * SimState.TICKS_PER_SECOND),
         "quality_min": data.min_quality,
     }
     offers.remove_at(index)

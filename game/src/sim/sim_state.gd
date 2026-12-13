@@ -17,6 +17,9 @@ const OPTIONAL_FLOAT_BOUNDS := {
     "slopshare": [0.0, 100.0],
 }
 const DEFAULT_SLOP_METER := 50
+## Les seeds et compteurs doivent rester sous 2^53 pour survivre à un JSON
+## qui ne connaît que des flottants.
+const MAX_SAFE_INTEGER := 9007199254740992
 
 var tick: int = 0
 var run_time_s: float = 0.0
@@ -187,6 +190,8 @@ func increment_purchase_count(id: StringName) -> void:
 
 func to_save_data() -> Dictionary:
     # `compute` est un flux : sa valeur sauvegardée sera retirée en v2 (#45).
+    # Le seed est écrit en chaîne : le JSON ne connaît que des flottants et
+    # deux seeds distincts au-delà de 2^53 convergeraient.
     return {
         "tick": tick,
         "run_time_s": run_time_s,
@@ -198,7 +203,7 @@ func to_save_data() -> Dictionary:
         "slopshare": slopshare,
         "slop_meter": slop_meter,
         "speed": speed,
-        "run_seed": run_seed,
+        "run_seed": str(run_seed),
         "act": act,
         "victory": victory,
         "finished": finished,
@@ -250,15 +255,43 @@ func _read_required(data: Dictionary) -> Dictionary:
         return {}
     if not is_allowed_speed(float(data["speed"])):
         return {}
-    if not data.has("run_seed") or not _is_int_value(data["run_seed"]):
+    if not data.has("run_seed"):
+        return {}
+    var seed := _read_seed(data["run_seed"])
+    if seed.is_empty():
         return {}
     return {
         "tick": int(data["tick"]),
         "cash": float(data["cash"]),
         "act": int(data["act"]),
         "speed": float(data["speed"]),
-        "run_seed": int(data["run_seed"]),
+        "run_seed": int(seed.value),
     }
+
+
+## Lit le seed. Format v1 : chaîne d'entier exacte. Un nombre reste accepté
+## pour les sauvegardes v0, à condition qu'il soit entier et sous 2^53.
+func _read_seed(value) -> Dictionary:
+    var number := 0
+    match typeof(value):
+        TYPE_STRING:
+            if not String(value).is_valid_int():
+                return {}
+            number = String(value).to_int()
+        TYPE_INT:
+            number = int(value)
+        TYPE_FLOAT:
+            var float_value := float(value)
+            if is_nan(float_value) or is_inf(float_value) or float_value != floor(float_value):
+                return {}
+            if absf(float_value) >= float(MAX_SAFE_INTEGER):
+                return {}
+            number = int(float_value)
+        _:
+            return {}
+    if absi(number) >= MAX_SAFE_INTEGER:
+        return {}
+    return { "value": number }
 
 
 ## Champs non structurants : valeur par défaut si absents, validation du type et
@@ -382,7 +415,7 @@ func _is_int_value(value) -> bool:
     if typeof(value) != TYPE_FLOAT:
         return false
     var number := float(value)
-    return not is_nan(number) and not is_inf(number) and is_equal_approx(number, round(number))
+    return not is_nan(number) and not is_inf(number) and number == floor(number)
 
 
 func _is_finite_number(value) -> bool:

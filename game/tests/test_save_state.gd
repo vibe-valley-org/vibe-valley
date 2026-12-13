@@ -31,6 +31,7 @@ func _ready() -> void:
     _test_end_state_persisted()
     _test_legacy_defaults()
     _test_optional_fields()
+    _test_seed_precision()
     _test_run_finished_save()
     _test_clocks_restored()
     _test_single_resources_changed()
@@ -121,6 +122,27 @@ func _test_optional_fields() -> void:
         data = GameState.get_save_data()
         data.erase(key)
         _expect(not GameState.load_save_data(data), "champ structurant %s absent refusé" % key)
+
+
+func _test_seed_precision() -> void:
+    GameState.request_new_run(SimState.MAX_SAFE_INTEGER - 1)
+    var data := GameState.get_save_data()
+    _expect(typeof(data.run_seed) == TYPE_STRING, "seed sérialisée en chaîne")
+    _expect(GameState.load_save_data(data), "gros seed rechargé")
+    _expect(GameState.get_snapshot().seed == SimState.MAX_SAFE_INTEGER - 1, "gros seed exact")
+
+    data["run_seed"] = str(SimState.MAX_SAFE_INTEGER)
+    _expect(not GameState.load_save_data(data), "seed hors borne refusée")
+
+    data["run_seed"] = 1.5
+    _expect(not GameState.load_save_data(data), "seed non entière refusée")
+
+    data["run_seed"] = 42.0
+    _expect(GameState.load_save_data(data), "seed numérique rétrocompatible")
+    _expect(GameState.get_snapshot().seed == 42, "seed numérique relue")
+
+    data["run_seed"] = "abc"
+    _expect(not GameState.load_save_data(data), "seed textuelle invalide refusée")
 
 
 func _test_run_finished_save() -> void:

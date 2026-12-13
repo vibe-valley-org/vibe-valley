@@ -26,6 +26,7 @@ func _ready() -> void:
     _test_slots_and_info()
     _test_migration()
     _test_invalid_types()
+    _test_genuine_seed_round_trip()
     _test_economy_mismatch()
 
     _cleanup()
@@ -206,6 +207,17 @@ func _test_invalid_types() -> void:
     _write_save(2, state)
     loaded = _manager.load_slot(2)
     _expect(not loaded.ok, "vitesse invalide refusée")
+
+
+func _test_genuine_seed_round_trip() -> void:
+    GameState.request_new_run(SimState.MAX_SAFE_INTEGER - 1)
+    _expect(_manager.save(1).ok, "sauvegarde du seed maximal")
+    var text := _read_text(TEST_DIR.path_join("slot_1.json"))
+    _expect(text.contains("\"9007199254740991\""), "seed écrite en chaîne dans le JSON")
+
+    GameState.request_new_run(1)
+    _expect(_manager.load_slot(1).ok, "rechargement du seed maximal")
+    _expect(GameState.get_snapshot().seed == SimState.MAX_SAFE_INTEGER - 1, "seed maximale exacte")
 
 
 func _test_economy_mismatch() -> void:

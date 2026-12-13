@@ -1,0 +1,60 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/inter.ttf" id="1_font"]
+
+[sub_resource type="StyleBoxFlat" id="Surface"]
+bg_color = Color(0.082, 0.106, 0.2, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.165, 0.2, 0.322, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+content_margin_left = 12.0
+content_margin_right = 12.0
+content_margin_top = 8.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="Focus"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.776, 1, 0, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="StyleBoxFlat" id="Primary"]
+bg_color = Color(0.486, 0.302, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+content_margin_left = 12.0
+content_margin_right = 12.0
+
+[sub_resource type="StyleBoxFlat" id="Hover"]
+bg_color = Color(0.122, 0.153, 0.278, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[resource]
+default_font = ExtResource("1_font")
+default_font_size = 16
+Button/styles/normal = SubResource("Surface")
+Button/styles/hover = SubResource("Hover")
+Button/styles/pressed = SubResource("Surface")
+Button/colors/font_disabled_color = Color(0.957, 0.945, 0.918, 0.4)
+PrimaryButton/base_type = &"Button"
+PrimaryButton/styles/normal = SubResource("Primary")
+Button/styles/disabled = SubResource("Surface")
+Button/styles/focus = SubResource("Focus")
+TooltipPanel/styles/panel = SubResource("Surface")

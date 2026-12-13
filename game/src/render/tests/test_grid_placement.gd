@@ -117,8 +117,8 @@ func _test_scene() -> void:
     root.add_child(main)
     await process_frame
 
-    var grid_view := main.get_node_or_null("GridView")
-    var placement := main.get_node_or_null("Placement")
+    var grid_view := main.get_node_or_null("GridView") as GridView
+    var placement := main.get_node_or_null("Placement") as PlacementController
     _check(grid_view != null, "noeud GridView présent")
     _check(grid_view != null and grid_view.get_node_or_null("Lines") != null, "maillage de grille généré")
     _check(placement != null, "noeud Placement présent")
@@ -143,7 +143,7 @@ func _test_scene() -> void:
     await process_frame
 
 
-func _test_preview(bus: Node, state: Node, placement: Node) -> void:
+func _test_preview(bus: Node, state: Node, placement: PlacementController) -> void:
     state.request_new_run(1)
     _check(state.get_purchase_cost(&"desk") == 300, "coût initial du bureau")
     placement.begin(&"desk")
@@ -187,7 +187,7 @@ func _test_preview(bus: Node, state: Node, placement: Node) -> void:
 
 
 ## Un refus doit rester affiché tant que sa cause persiste, avec sa raison traduite.
-func _test_reject_reason(bus: Node, placement: Node) -> void:
+func _test_reject_reason(bus: Node, placement: PlacementController) -> void:
     var reason_label := placement.get_node_or_null("Reason") as Label3D
     _check(reason_label != null, "label de raison présent")
     if reason_label == null:
@@ -218,7 +218,7 @@ func _test_reject_reason(bus: Node, placement: Node) -> void:
     )
 
 
-func _test_camera_move(main: Node, placement: Node) -> void:
+func _test_camera_move(main: Node, placement: PlacementController) -> void:
     var rig := main.get_node_or_null("CameraRig") as Node3D
     _check(rig != null, "rig de caméra présent")
     if rig == null:

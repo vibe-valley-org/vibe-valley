@@ -1,3 +1,4 @@
+class_name GridView
 extends Node3D
 ## Grille de 2 m au sol, alignée sur `EconomyProfile.map_size`.
 ##

@@ -1,3 +1,4 @@
+class_name PlacementController
 extends Node3D
 ## Mode placement : surbrillance, ghost, coût et validation locale.
 ##

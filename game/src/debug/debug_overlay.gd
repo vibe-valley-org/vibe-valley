@@ -1,4 +1,5 @@
-﻿extends CanvasLayer
+﻿class_name DebugOverlay
+extends CanvasLayer
 ## Overlay de debug R2 : taux, multiplicateurs et ressources.
 ##
 ## Échantillon fixe pour vérifier les formules avant le placement libre.

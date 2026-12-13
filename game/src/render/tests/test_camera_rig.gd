@@ -5,7 +5,7 @@ const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 
 var _failures := 0
 var _main: Node
-var _rig: Node3D
+var _rig: CameraRig
 
 
 func _initialize() -> void:
@@ -22,7 +22,7 @@ func _run() -> void:
     _main = load("res://scenes/main.tscn").instantiate() as Node
     root.add_child(_main)
     await process_frame
-    _rig = _main.get_node_or_null("CameraRig") as Node3D
+    _rig = _main.get_node_or_null("CameraRig") as CameraRig
     _check(_rig != null, "noeud CameraRig présent")
     if _rig != null:
         _test_clamp()

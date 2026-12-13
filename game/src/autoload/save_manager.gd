@@ -4,6 +4,9 @@ extends Node
 ## R2 seul écrit et lit les fichiers. Une sauvegarde corrompue n'est jamais
 ## écrasée silencieusement : le backup reste disponible.
 
+## Tout changement de schéma de `SimState` doit bumper `SAVE_VERSION` et ajouter
+## une entrée dans `_migrations`, sinon les sauvegardes existantes deviennent
+## illisibles. Une migration ne touche qu'à l'en-tête ou aux champs renommés.
 const SAVE_VERSION := 1
 const SLOT_COUNT := 3
 const SAVE_DIR := "user://saves"
@@ -12,6 +15,12 @@ const TEMP_SUFFIX := ".tmp"
 const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 
 var base_dir: String = SAVE_DIR
+## Migrations par version source : `{ version: Callable(data) -> Dictionary }`.
+var _migrations: Dictionary = {}
+
+
+func _init() -> void:
+    _migrations = { 0: _migrate_v0_to_v1 }
 
 
 func _ready() -> void:
@@ -72,20 +81,11 @@ func load_slot(slot: int) -> Dictionary:
     if data.is_empty():
         return _load_result(slot, false, &"corrupted", _backup_info(path))
 
-    var version := int(data.get("version", 0))
-    if version > SAVE_VERSION:
-        return _load_result(slot, false, &"version_too_recent")
-    if version < SAVE_VERSION:
-        data = _migrate(data)
-        if data.is_empty():
-            return _load_result(slot, false, &"migration_failed", _backup_info(path))
+    var prepared := _prepare(data)
+    if not prepared.ok:
+        return _load_result(slot, false, StringName(prepared.reason), _backup_info(path))
 
-    if str(data.get("profile", "")) != str(PROFILE.id) or str(data.get("economy_version", "")) != PROFILE.economy_version:
-        return _load_result(slot, false, &"economy_mismatch", _backup_info(path))
-
-    if not data.has("state") or typeof(data.state) != TYPE_DICTIONARY:
-        return _load_result(slot, false, &"corrupted", _backup_info(path))
-    if not GameState.load_save_data(data.state):
+    if not GameState.load_save_data(prepared.data.state):
         return _load_result(slot, false, &"corrupted", _backup_info(path))
 
     return _load_result(slot, true)
@@ -99,16 +99,10 @@ func load_backup(slot: int) -> Dictionary:
     if not FileAccess.file_exists(backup):
         return _load_result(slot, false, &"no_backup")
 
-    var data := _read_save(backup)
-    if data.is_empty():
-        return _load_result(slot, false, &"corrupted")
-    if int(data.get("version", 0)) != SAVE_VERSION:
-        return _load_result(slot, false, &"migration_failed")
-    if str(data.get("profile", "")) != str(PROFILE.id) or str(data.get("economy_version", "")) != PROFILE.economy_version:
-        return _load_result(slot, false, &"economy_mismatch")
-    if not data.has("state") or typeof(data.state) != TYPE_DICTIONARY:
-        return _load_result(slot, false, &"corrupted")
-    if not GameState.load_save_data(data.state):
+    var prepared := _prepare(_read_save(backup))
+    if not prepared.ok:
+        return _load_result(slot, false, StringName(prepared.reason))
+    if not GameState.load_save_data(prepared.data.state):
         return _load_result(slot, false, &"corrupted")
 
     return _load_result(slot, true, &"", { "backup": true })
@@ -205,11 +199,83 @@ func _read_save(path: String) -> Dictionary:
     return json.data
 
 
+## Ramène une sauvegarde lue à `SAVE_VERSION`, puis valide l'en-tête et le
+## profil économique. `load_slot` et `load_backup` passent par ici, donc une
+## version ancienne est migrée à l'identique dans les deux cas.
+## Renvoie `{ ok, reason, data }`, `data` présent dès que le JSON est lisible.
+func _prepare(data: Dictionary) -> Dictionary:
+    if data.is_empty():
+        return { "ok": false, "reason": &"corrupted" }
+
+    var version := _read_version(data)
+    if version < 0:
+        return { "ok": false, "reason": &"migration_failed" }
+    if version > SAVE_VERSION:
+        return { "ok": false, "reason": &"version_too_recent" }
+    if version < SAVE_VERSION:
+        data = _migrate(data)
+        if data.is_empty():
+            return { "ok": false, "reason": &"migration_failed" }
+
+    if not data.has("state") or typeof(data.state) != TYPE_DICTIONARY:
+        return { "ok": false, "reason": &"corrupted" }
+    if str(data.get("profile", "")) != str(PROFILE.id) or str(data.get("economy_version", "")) != PROFILE.economy_version:
+        return { "ok": false, "reason": &"economy_mismatch", "data": data }
+    return { "ok": true, "reason": &"", "data": data }
+
+
+## Applique les migrations dans l'ordre jusqu'à `SAVE_VERSION`.
+## `{}` si la version source est inconnue, si le numéro n'avance pas ou si une
+## migration casse le format.
 func _migrate(data: Dictionary) -> Dictionary:
-    # Stub v1 : aucune migration définie avant la version 1.
-    if int(data.get("version", 0)) == SAVE_VERSION:
-        return data
-    return {}
+    var version := _read_version(data)
+    while version < SAVE_VERSION:
+        if not _migrations.has(version):
+            return {}
+        var migrate: Callable = _migrations[version]
+        var migrated = migrate.call(data)
+        if typeof(migrated) != TYPE_DICTIONARY or migrated.is_empty():
+            return {}
+        data = migrated
+        var next_version := _read_version(data)
+        if next_version <= version:
+            return {}
+        version = next_version
+    return data
+
+
+## Version d'une sauvegarde : 0 quand le champ manque (format v0), -1 si le
+## numéro est présent mais n'est pas un entier.
+func _read_version(data: Dictionary) -> int:
+    if not data.has("version"):
+        return 0
+    var value = data["version"]
+    if not _is_integer_number(value):
+        return -1
+    return int(value)
+
+
+## v0 : ni `version`, ni `profile`, ni `economy_version` dans l'en-tête.
+## La v1 les ajoute, le contenu de `state` est déjà compatible.
+func _migrate_v0_to_v1(data: Dictionary) -> Dictionary:
+    var migrated := data.duplicate(true)
+    migrated["version"] = 1
+    if not migrated.has("profile"):
+        migrated["profile"] = str(PROFILE.id)
+    if not migrated.has("economy_version"):
+        migrated["economy_version"] = PROFILE.economy_version
+    if not migrated.has("saved_at"):
+        migrated["saved_at"] = ""
+    return migrated
+
+
+func _is_integer_number(value) -> bool:
+    if typeof(value) == TYPE_INT:
+        return true
+    if typeof(value) != TYPE_FLOAT:
+        return false
+    var number := float(value)
+    return not is_nan(number) and not is_inf(number) and number == floor(number)
 
 
 func _backup_info(path: String) -> Dictionary:

@@ -25,6 +25,8 @@ func _ready() -> void:
     _test_missing_main_recovery()
     _test_slots_and_info()
     _test_migration()
+    _test_version_too_recent()
+    _test_backup_migration()
     _test_invalid_types()
     _test_genuine_seed_round_trip()
     _test_economy_mismatch()
@@ -104,16 +106,77 @@ func _test_slots_and_info() -> void:
 
 
 func _test_migration() -> void:
+    GameState.request_new_run(77)
+    var state := GameState.get_save_data()
+    state["cash"] = 6543.0
+    state["hype"] = 42.0
+    state["act"] = 2
     var version_zero := {
-        "version": 0,
         "saved_at": "2026-12-10T00:00:00",
-        "state": GameState.get_save_data(),
+        "state": state,
     }
     _write_text(TEST_DIR.path_join("slot_3.json"), JSON.stringify(version_zero))
 
+    GameState.request_new_run(1)
     var loaded: Dictionary = _manager.load_slot(3)
-    _expect(not loaded.ok, "version 0 refusÃ©e")
-    _expect(loaded.reason == &"migration_failed", "stub de migration")
+    _expect(loaded.ok, "sauvegarde sans numéro de version migrée")
+    var snapshot := GameState.get_snapshot()
+    _expect(is_equal_approx(snapshot.cash, 6543.0), "cash v0 conservé")
+    _expect(is_equal_approx(snapshot.hype, 42.0), "hype v0 conservée")
+    _expect(snapshot.act == 2, "acte v0 conservé")
+    _expect(snapshot.seed == 77, "seed v0 conservée")
+
+    var info: Dictionary = _manager.slot_info(3)
+    _expect(info.exists, "slot migré visible")
+
+    state = GameState.get_save_data()
+    state["cash"] = 111.0
+    _expect(GameState.load_save_data(state), "état v0 explicite préparé")
+    state["run_seed"] = 42
+    var explicit_zero := {
+        "version": 0,
+        "state": state,
+    }
+    _write_text(TEST_DIR.path_join("slot_3.json"), JSON.stringify(explicit_zero))
+    loaded = _manager.load_slot(3)
+    _expect(loaded.ok, "version 0 explicite migrée")
+    _expect(is_equal_approx(GameState.get_snapshot().cash, 111.0), "état v0 explicite rechargé")
+    _expect(GameState.get_snapshot().seed == 42, "seed numérique v0 relue")
+
+
+func _test_version_too_recent() -> void:
+    var state := GameState.get_save_data()
+    var data := {
+        "version": SAVE_MANAGER_SCRIPT.SAVE_VERSION + 1,
+        "profile": str(PROFILE.id),
+        "economy_version": PROFILE.economy_version,
+        "saved_at": "2026-12-10T00:00:00",
+        "state": state,
+    }
+    _write_text(TEST_DIR.path_join("slot_3.json"), JSON.stringify(data))
+    var loaded: Dictionary = _manager.load_slot(3)
+    _expect(not loaded.ok, "version future refusée")
+    _expect(loaded.reason == &"version_too_recent", "raison version_too_recent")
+
+    data["version"] = "abc"
+    _write_text(TEST_DIR.path_join("slot_3.json"), JSON.stringify(data))
+    loaded = _manager.load_slot(3)
+    _expect(not loaded.ok, "version illisible refusée")
+    _expect(loaded.reason == &"migration_failed", "raison migration_failed")
+
+
+func _test_backup_migration() -> void:
+    _remove_slot(2)
+    GameState.request_new_run(88)
+    var state := GameState.get_save_data()
+    state["cash"] = 777.0
+    var version_zero := { "state": state }
+    _write_text(TEST_DIR.path_join("slot_2.json" + SAVE_MANAGER_SCRIPT.BACKUP_SUFFIX), JSON.stringify(version_zero))
+
+    GameState.request_new_run(1)
+    var backup: Dictionary = _manager.load_backup(2)
+    _expect(backup.ok, "backup v0 migré au chargement")
+    _expect(is_equal_approx(GameState.get_snapshot().cash, 777.0), "état du backup v0 conservé")
 
 
 func _test_corrupt_main_preserves_backup() -> void:

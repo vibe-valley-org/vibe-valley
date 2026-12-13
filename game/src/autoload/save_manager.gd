@@ -25,7 +25,9 @@ func has_save(slot: int) -> bool:
 
 func save(slot: int) -> Dictionary:
     if not _valid_slot(slot):
-        return _save_result(slot, false, &"invalid_slot")
+        return _save_result(slot, false, &"invalid_slot", {}, false)
+    if GameState.is_run_over():
+        return _save_result(slot, false, &"run_finished")
     if not _ensure_dir():
         return _save_result(slot, false, &"io_error")
 
@@ -60,7 +62,7 @@ func save(slot: int) -> Dictionary:
 
 func load_slot(slot: int) -> Dictionary:
     if not _valid_slot(slot):
-        return _load_result(slot, false, &"invalid_slot")
+        return _load_result(slot, false, &"invalid_slot", {}, false)
 
     var path := _slot_path(slot)
     if not FileAccess.file_exists(path):
@@ -91,7 +93,7 @@ func load_slot(slot: int) -> Dictionary:
 
 func load_backup(slot: int) -> Dictionary:
     if not _valid_slot(slot):
-        return _load_result(slot, false, &"invalid_slot")
+        return _load_result(slot, false, &"invalid_slot", {}, false)
 
     var backup := _slot_path(slot) + BACKUP_SUFFIX
     if not FileAccess.file_exists(backup):
@@ -141,22 +143,6 @@ func slot_info(slot: int) -> Dictionary:
     }
 
 
-func delete_slot(slot: int) -> Dictionary:
-    ## Suppression explicite du slot et de son backup après confirmation UI.
-    if not _valid_slot(slot):
-        return { "ok": false, "reason": &"invalid_slot" }
-    var path := _slot_path(slot)
-    var found := false
-    for candidate in [path, path + BACKUP_SUFFIX]:
-        if FileAccess.file_exists(candidate):
-            found = true
-            if DirAccess.remove_absolute(candidate) != OK:
-                return { "ok": false, "reason": &"io_error" }
-    if not found:
-        return { "ok": false, "reason": &"no_save" }
-    return { "ok": true }
-
-
 func _on_save_requested(slot: int) -> void:
     save(slot)
 
@@ -165,21 +151,27 @@ func _on_load_requested(slot: int) -> void:
     load_slot(slot)
 
 
-func _save_result(slot: int, ok: bool, reason: StringName = &"", extra: Dictionary = {}) -> Dictionary:
+func _save_result(
+    slot: int, ok: bool, reason: StringName = &"", extra: Dictionary = {}, notify := true
+) -> Dictionary:
     var result := { "ok": ok, "slot": slot }
     if reason != &"":
         result["reason"] = reason
     result.merge(extra, true)
-    EventBus.game_saved.emit(slot, ok)
+    if notify:
+        EventBus.game_saved.emit(slot, ok)
     return result
 
 
-func _load_result(slot: int, ok: bool, reason: StringName = &"", extra: Dictionary = {}) -> Dictionary:
+func _load_result(
+    slot: int, ok: bool, reason: StringName = &"", extra: Dictionary = {}, notify := true
+) -> Dictionary:
     var result := { "ok": ok, "slot": slot }
     if reason != &"":
         result["reason"] = reason
     result.merge(extra, true)
-    EventBus.game_loaded.emit(slot, ok)
+    if notify:
+        EventBus.game_loaded.emit(slot, ok)
     return result
 
 
@@ -236,3 +228,19 @@ func _valid_slot(slot: int) -> bool:
 
 func _slot_path(slot: int) -> String:
     return base_dir.path_join("slot_%d.json" % slot)
+
+
+func delete_slot(slot: int) -> Dictionary:
+    ## Suppression explicite du slot et de son backup après confirmation UI.
+    if not _valid_slot(slot):
+        return { "ok": false, "reason": &"invalid_slot" }
+    var path := _slot_path(slot)
+    var found := false
+    for candidate in [path, path + BACKUP_SUFFIX]:
+        if FileAccess.file_exists(candidate):
+            found = true
+            if DirAccess.remove_absolute(candidate) != OK:
+                return { "ok": false, "reason": &"io_error" }
+    if not found:
+        return { "ok": false, "reason": &"no_save" }
+    return { "ok": true }

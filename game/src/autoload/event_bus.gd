@@ -26,7 +26,7 @@ signal contract_completed(contract_id: StringName, success: bool)
 
 signal event_triggered(event_id: StringName)
 signal event_choice_made(event_id: StringName, choice_id: StringName)
-signal event_resolved(event_id: StringName, choice_id: StringName)
+signal event_resolved(event_id: StringName, choice_id: StringName, applied: bool)
 
 signal save_requested(slot: int)
 signal game_saved(slot: int, success: bool)
@@ -40,3 +40,5 @@ signal run_finished(victory: bool, stats: Dictionary)
 signal speed_changed(speed: float)
 signal slop_meter_changed(value: int)
 signal camera_orientation_changed(quarter_turns: int)
+
+signal onboarding_replay_requested()

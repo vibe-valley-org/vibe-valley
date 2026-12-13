@@ -1,8 +1,8 @@
 extends Node3D
 ## Grille de 2 m au sol, alignée sur `EconomyProfile.map_size`.
 ##
-## Les lignes sont dessinées en une seule surface, sans ombre et sans test de
-## profondeur, à quelques centimètres au-dessus du sol pour éviter le z-fighting.
+## Les lignes sont dessinées en une seule surface, sans ombre et légèrement
+## au-dessus du sol pour éviter le z-fighting.
 
 const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 

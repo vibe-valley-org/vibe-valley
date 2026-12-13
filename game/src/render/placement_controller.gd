@@ -9,12 +9,12 @@ const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 const LIBRARY: BuildingLibrary = preload("res://data/buildings/building_library.tres")
 
 const GHOST_HEIGHT := 1.4
-const VALID_COLOR := Color(0.42, 0.86, 0.52, 0.42)
-const INVALID_COLOR := Color(0.94, 0.36, 0.36, 0.42)
-const REJECT_COLOR := Color(1.0, 0.2, 0.2, 0.7)
-const HOVER_COLOR := Color(0.94, 0.97, 1.0, 0.1)
-const REJECT_SECONDS := 0.25
+const VALID_COLOR := Color(0.32, 0.95, 0.44, 0.6)
+const INVALID_COLOR := Color(1.0, 0.24, 0.24, 0.6)
+const REJECT_COLOR := Color(1.0, 0.1, 0.1, 0.9)
+const HOVER_COLOR := Color(1.0, 1.0, 1.0, 0.16)
 const COST_LABEL_HEIGHT := 0.6
+const REASON_LABEL_HEIGHT := 0.55
 
 var _grid := GridMath.new()
 var _event_bus: Node
@@ -24,16 +24,18 @@ var _snapshot: Dictionary = {}
 var _building: BuildingData
 var _cell := Vector2i.ZERO
 var _valid := false
+var _has_cell := false
 var _cost := 0
 var _mouse_position := Vector2.ZERO
-var _rejecting := false
+var _reason: StringName = PlacementRules.REASON_OK
+var _reject_reason: StringName = PlacementRules.REASON_OK
 
 var _hover: MeshInstance3D
 var _ghost: MeshInstance3D
 var _ghost_mesh: BoxMesh
 var _ghost_material: StandardMaterial3D
 var _cost_label: Label3D
-var _flash_tween: Tween
+var _reason_label: Label3D
 
 
 func _ready() -> void:
@@ -43,7 +45,9 @@ func _ready() -> void:
     _build_hover()
     _build_ghost()
     _build_cost_label()
+    _build_reason_label()
     _bind_bus()
+    _bind_camera()
     _read_snapshot()
 
 
@@ -56,6 +60,19 @@ func _bind_bus() -> void:
     ]:
         if not _event_bus.is_connected(signal_name, _handler_for(signal_name)):
             _event_bus.connect(signal_name, _handler_for(signal_name))
+
+
+## Écoute le rig de caméra : la vue peut bouger sans la souris.
+func _bind_camera() -> void:
+    var rig := get_node_or_null(^"../CameraRig")
+    if rig == null or not rig.has_signal(&"camera_moved"):
+        return
+    rig.connect(&"camera_moved", _on_camera_moved)
+
+
+## Recalcule le survol avec la position souris courante quand la vue change.
+func _on_camera_moved() -> void:
+    _update_hover(get_viewport().get_mouse_position())
 
 
 func _handler_for(signal_name: StringName) -> Callable:
@@ -98,16 +115,15 @@ func begin(building_id: StringName) -> void:
         push_warning("Placement: bâtiment inconnu %s" % building_id)
         return
     _building = data
-    _rejecting = false
+    _reject_reason = PlacementRules.REASON_OK
+    _clear_preview()
     _update_hover(_mouse_position)
 
 
 ## Quitte le mode placement et masque le ghost.
 func cancel() -> void:
     _building = null
-    _valid = false
-    _ghost.visible = false
-    _cost_label.visible = false
+    _clear_preview()
     if _event_bus != null:
         _event_bus.emit_signal(&"build_mode_cancelled")
     else:
@@ -118,24 +134,43 @@ func is_building() -> bool:
     return _building != null
 
 
+func is_valid() -> bool:
+    return _valid
+
+
+func has_cell() -> bool:
+    return _has_cell
+
+
 func get_preview_cell() -> Vector2i:
     return _cell
+
+
+func get_cost() -> int:
+    return _cost
 
 
 func _update_hover(screen_position: Vector2) -> void:
     _mouse_position = screen_position
     var point: Variant = _ground_point(screen_position)
     if point == null:
-        _hide_preview()
+        _clear_preview()
         return
+    _set_hover_point(point)
+
+
+## Place la prévisualisation sur une case, valide ou non.
+func _set_hover_point(point: Vector3) -> void:
     var cell := _grid.cell_at(point)
-    if not _grid.is_in_bounds(cell):
-        _hide_preview()
-        return
-    _hover.visible = true
-    _hover.position = _grid.cell_center(cell) + Vector3(0.0, 0.03, 0.0)
+    if cell != _cell:
+        _reject_reason = PlacementRules.REASON_OK
+    _cell = cell
+    _has_cell = true
+    var in_bounds := _grid.is_in_bounds(_cell)
+    _hover.visible = in_bounds
+    if in_bounds:
+        _hover.position = _grid.cell_center(_cell) + Vector3(0.0, 0.03, 0.0)
     if _building != null:
-        _cell = cell
         _refresh_ghost()
 
 
@@ -148,14 +183,19 @@ func _ground_point(screen_position: Vector2) -> Variant:
     return Plane(Vector3.UP, 0.0).intersects_ray(from, direction)
 
 
-func _hide_preview() -> void:
+## Masque tout et oublie la case courante : plus aucun placement n'est possible.
+func _clear_preview() -> void:
+    _has_cell = false
+    _valid = false
+    _reason = PlacementRules.REASON_OK
     _hover.visible = false
     _ghost.visible = false
     _cost_label.visible = false
+    _reason_label.visible = false
 
 
 func _confirm() -> void:
-    if _building == null or not _valid:
+    if _building == null or not _valid or not _has_cell:
         return
     if get_viewport().gui_get_hovered_control() != null:
         return
@@ -166,10 +206,17 @@ func _confirm() -> void:
 
 
 func _refresh_ghost() -> void:
-    if _building == null or _grid.is_in_bounds(_cell) == false:
+    if _building == null:
+        return
+    if not _has_cell:
+        _valid = false
+        _reason = PlacementRules.REASON_OK
+        _ghost.visible = false
+        _cost_label.visible = false
+        _reason_label.visible = false
         return
     _cost = _purchase_cost(_building.id)
-    var reason := PlacementRules.validate(
+    _reason = PlacementRules.validate(
         _building,
         _cell,
         _grid,
@@ -178,7 +225,7 @@ func _refresh_ghost() -> void:
         int(_snapshot.get("act", 1)),
         _cost
     )
-    _valid = reason == PlacementRules.REASON_OK
+    _valid = _reason == PlacementRules.REASON_OK and _reject_reason == PlacementRules.REASON_OK
 
     _ghost_mesh.size = Vector3(
         float(_building.footprint.x) * GridMath.CELL_SIZE,
@@ -194,10 +241,29 @@ func _refresh_ghost() -> void:
     _cost_label.text = _format_cost(_cost)
     _cost_label.position = _ghost.position + Vector3(0.0, GHOST_HEIGHT * 0.5 + COST_LABEL_HEIGHT, 0.0)
     _cost_label.visible = true
+    _refresh_reason_label()
+
+
+## Affiche la raison du refus, tant qu'elle persiste sur la case courante.
+func _refresh_reason_label() -> void:
+    var reason := _active_reason()
+    _reason_label.visible = reason != PlacementRules.REASON_OK
+    if _reason_label.visible:
+        _reason_label.text = tr("ui.reason." + str(reason))
+    _reason_label.position = _ghost.position + Vector3(
+        0.0, GHOST_HEIGHT * 0.5 + COST_LABEL_HEIGHT + REASON_LABEL_HEIGHT, 0.0
+    )
+
+
+## Raison affichée : le refus de la simulation prime sur la validation locale.
+func _active_reason() -> StringName:
+    if _reject_reason != PlacementRules.REASON_OK:
+        return _reject_reason
+    return _reason
 
 
 func _ghost_color() -> Color:
-    if _rejecting:
+    if _reject_reason != PlacementRules.REASON_OK:
         return REJECT_COLOR
     return VALID_COLOR if _valid else INVALID_COLOR
 
@@ -237,8 +303,7 @@ func _on_build_mode_requested(building_id: StringName) -> void:
 
 func _on_build_mode_cancelled() -> void:
     _building = null
-    _valid = false
-    _hide_preview()
+    _clear_preview()
 
 
 func _on_resources_changed(snapshot: Dictionary) -> void:
@@ -253,22 +318,12 @@ func _on_building_placed(_building_id: StringName, _cell: Vector2i, _level: int)
         _refresh_ghost()
 
 
-func _on_placement_rejected(_reason: StringName) -> void:
+## Le refus de la simulation tient tant que la case de survol ne change pas.
+func _on_placement_rejected(reason: StringName) -> void:
     if _building == null:
         return
-    _rejecting = true
+    _reject_reason = reason
     _refresh_ghost()
-    if _flash_tween != null:
-        _flash_tween.kill()
-    _flash_tween = create_tween()
-    _flash_tween.tween_interval(REJECT_SECONDS)
-    _flash_tween.tween_callback(_end_reject)
-
-
-func _end_reject() -> void:
-    _rejecting = false
-    if _building != null:
-        _refresh_ghost()
 
 
 func _on_run_started(_seed_value: int) -> void:
@@ -318,13 +373,29 @@ func _build_cost_label() -> void:
     _cost_label.name = "Cost"
     _cost_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     _cost_label.no_depth_test = true
-    _cost_label.font_size = 48
-    _cost_label.pixel_size = 0.01
-    _cost_label.outline_size = 14
-    _cost_label.modulate = Color(0.96, 0.96, 0.92)
-    _cost_label.outline_modulate = Color(0.05, 0.07, 0.12)
+    _cost_label.render_priority = 2
+    _cost_label.font_size = 64
+    _cost_label.pixel_size = 0.012
+    _cost_label.outline_size = 20
+    _cost_label.modulate = Color(1.0, 1.0, 1.0)
+    _cost_label.outline_modulate = Color(0.03, 0.05, 0.09)
     _cost_label.visible = false
     add_child(_cost_label)
+
+
+func _build_reason_label() -> void:
+    _reason_label = Label3D.new()
+    _reason_label.name = "Reason"
+    _reason_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    _reason_label.no_depth_test = true
+    _reason_label.render_priority = 2
+    _reason_label.font_size = 56
+    _reason_label.pixel_size = 0.012
+    _reason_label.outline_size = 20
+    _reason_label.modulate = Color(1.0, 0.55, 0.55)
+    _reason_label.outline_modulate = Color(0.03, 0.05, 0.09)
+    _reason_label.visible = false
+    add_child(_reason_label)
 
 
 func _preview_material(color: Color) -> StandardMaterial3D:

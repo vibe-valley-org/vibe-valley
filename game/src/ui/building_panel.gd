@@ -23,6 +23,7 @@ func _create_interface() -> void:
     var root := Control.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    root.theme = preload("res://scenes/ui/demo_theme.tres")
     add_child(root)
     var column := VBoxContainer.new()
     column.position = Vector2(24, 88)
@@ -84,8 +85,8 @@ func _refresh(snapshot: Dictionary) -> void:
         var status := tr("build_panel.locked") if locked else (tr("build_panel.not_enough_cash") if poor else "")
         var button: Button = _cards[id]
         button.disabled = locked or poor
-        button.text = tr("build_panel." + str(id)) + "  " + (tr("build_panel.cost") % cost) + "\n" + _effect(data)
-        button.tooltip_text = _effect(data) + ("\n" + status if not status.is_empty() else "")
+        button.text = tr("build_panel." + str(id)) + "  " + (tr("build_panel.cost") % str(cost)) + "\n" + _effect(data)
+        button.tooltip_text = (tr("build_panel.cost") % str(cost)) + "\n" + (_effect(data) if status.is_empty() else status)
 
 func _effect(data: BuildingData) -> String:
     if data.id == &"bean":

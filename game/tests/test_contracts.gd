@@ -27,6 +27,8 @@ func _initialize() -> void:
     _test_offer_index()
     _test_locked_offer()
     _test_availability()
+    _test_missing_slot_ignored()
+    _test_reset_start_tick()
 
     if _failures > 0:
         push_error("test_contracts: %d erreur(s)" % _failures)
@@ -217,6 +219,16 @@ func _test_offer_selection() -> void:
     _expect(_manager.offers[2].contract_id == &"meme", "meme sinon")
 
 
+func _test_missing_slot_ignored() -> void:
+    var library := ContractLibrary.new()
+    library.contracts.append(LIBRARY.get_by_id(&"app"))
+    var manager := ContractManager.new(PROFILE, library)
+    manager.reset()
+    _expect(manager.offers.size() == 1, "slot sans contrat ignoré")
+    if manager.offers.size() == 1:
+        _expect(manager.offers[0].contract_id == &"app", "slot rempli conservé")
+
+
 func _test_decline() -> void:
     _manager.reset()
     var declined := _manager.decline(1)
@@ -264,6 +276,16 @@ func _find_offer(id: StringName) -> int:
         if _manager.offers[i].contract_id == id:
             return i
     return -1
+
+
+func _test_reset_start_tick() -> void:
+    _manager.reset(1, 60.0, 0.0, 5000)
+    _expect(_manager.tick == 5000, "horloge des contrats restaurée à 5000")
+    _manager.advance(1000, 1, 60.0, 0.0, 0.0, 100.0)
+    _expect(_manager.tick == 6000, "contrats alignés sur l'horloge de la run")
+
+    _manager.reset()
+    _expect(_manager.tick == 0, "nouvelle partie repart de zéro")
 
 
 func _expect(condition: bool, label: String) -> void:

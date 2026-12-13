@@ -1,8 +1,8 @@
 name: tests
 
-# Lance la suite headless du jeu sur chaque pull request et sur main.
-# La version de Godot est verrouillée : le projet est en 4.7.2, une montée de
-# version se fait ici et dans project.godot en même temps.
+# Deux jobs obligatoires : les règles du dépôt sans Godot, puis la suite
+# headless. La version de Godot est verrouillée ici et dans project.godot :
+# une montée de version se fait aux deux endroits en même temps.
 
 on:
   pull_request:
@@ -22,10 +22,35 @@ env:
   GODOT_BIN: godot4
 
 jobs:
+  regles:
+    name: Règles du dépôt
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Récupère le dépôt
+        uses: actions/checkout@v4
+
+      - name: Vérifie les règles d'AGENTS.md
+        run: bash game/tests/check_rules.sh
+
+      - name: Vérifie le titre de la pull request
+        if: github.event_name == 'pull_request'
+        env:
+          TITRE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          motif='^(feat|fix|refactor|perf|test|docs|chore|ci|art|content|tech)(\([a-z0-9._-]+\))?: .{3,}'
+          if ! printf '%s' "$TITRE" | grep -qE "$motif"; then
+            echo "::error::Titre non conventionnel : '$TITRE'"
+            echo "Attendu : type(portée optionnelle): description en français."
+            exit 1
+          fi
+
   headless:
     name: Suite headless
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       - name: Récupère le dépôt
@@ -38,26 +63,24 @@ jobs:
           url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${archive}"
           curl -fsSL -o /tmp/godot.zip "$url"
           unzip -q /tmp/godot.zip -d /tmp/godot
-          install -m 0755 /tmp/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/${GODOT_BIN}
-          ${GODOT_BIN} --version
+          install -m 0755 /tmp/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 "/usr/local/bin/${GODOT_BIN}"
+          "${GODOT_BIN}" --version
 
-      - name: Vérifie que le projet charge
+      - name: Importe le projet et refuse toute erreur de script
         run: |
           set -euo pipefail
-          # L'import génère .godot/, les traductions compilées et le cache des
-          # class_name. Sans lui, les tests échouent ou bouclent.
-          ${GODOT_BIN} --headless --path game --import
-          test -f game/data/translations.fr.translation
+          # L'import compile les scripts, génère .godot/, les traductions et le
+          # cache des class_name. Une erreur de parse n'y fait pas échouer
+          # Godot, donc on la cherche explicitement dans la sortie.
+          "${GODOT_BIN}" --headless --path game --import 2>&1 | tee /tmp/import.log
+          if grep -qE 'Parse Error|SCRIPT ERROR|Failed to load script' /tmp/import.log; then
+            echo "::error::Erreur de script détectée pendant l'import."
+            exit 1
+          fi
+          test -f game/data/translations.fr.translation || {
+            echo "::error::Traductions non générées : game/data/translations.fr.translation absent."
+            exit 1
+          }
 
       - name: Lance la suite de tests
         run: bash game/tests/run_all.sh
-
-      - name: Vérifie les .uid des scripts
-        if: always()
-        run: |
-          set -uo pipefail
-          manquants=0
-          while IFS= read -r file; do
-            [ -f "${file}.uid" ] || { echo "::warning file=${file}::uid manquant"; manquants=$((manquants + 1)); }
-          done < <(git ls-files 'game/**/*.gd')
-          echo "${manquants} script(s) sans .uid"

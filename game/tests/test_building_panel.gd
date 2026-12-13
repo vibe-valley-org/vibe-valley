@@ -18,6 +18,13 @@ func _test_panel() -> void:
     var desk: Button = panel._cards[&"desk"]
     assert(not desk.disabled)
     assert(desk.text.contains(str(root.get_node("GameState").get_purchase_cost(&"desk"))))
+    assert(desk.tooltip_text.split("\n").size() == 2)
+    var cancel := InputEventAction.new()
+    cancel.action = &"ui_cancel"
+    cancel.pressed = true
+    panel._unhandled_input(cancel)
+    assert(not panel._panel.visible)
+    panel._toggle.pressed.emit()
     desk.pressed.emit()
     assert(not panel._panel.visible)
     assert(main.get_node("Placement")._building.id == &"desk")

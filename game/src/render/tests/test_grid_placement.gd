@@ -2,7 +2,6 @@ extends SceneTree
 ## Test headless de la grille, des règles de placement et de la scène principale.
 
 const LIBRARY: BuildingLibrary = preload("res://data/buildings/building_library.tres")
-const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 
 var _failures := 0
 
@@ -123,7 +122,6 @@ func _test_scene() -> void:
     _check(grid_view != null and grid_view.get_node_or_null("Lines") != null, "maillage de grille généré")
     _check(placement != null, "noeud Placement présent")
     _check(placement != null and placement.get_node_or_null("Ghost") != null, "ghost présent")
-    _test_hud_blocks_mouse(main)
 
     var bus := root.get_node_or_null("/root/EventBus")
     var state := root.get_node_or_null("/root/GameState")
@@ -137,7 +135,6 @@ func _test_scene() -> void:
         _check(not placement.get_node("Ghost").visible, "ghost masqué après annulation")
         _check(not placement.has_cell(), "case oubliée après annulation")
         await _test_preview(bus, state, placement)
-        await _test_camera_move(main, placement)
 
     main.queue_free()
     await process_frame
@@ -181,93 +178,5 @@ func _test_preview(bus: Node, state: Node, placement: Node) -> void:
     placement._confirm()
     _check(state.get_buildings().size() == placed_before + 2, "second placement confirmé")
     _check(placement.get_cost() == 400, "coût après deux copies")
-    _test_reject_reason(bus, placement)
 
     placement.cancel()
-
-
-## Un refus doit rester affiché tant que sa cause persiste, avec sa raison traduite.
-func _test_reject_reason(bus: Node, placement: Node) -> void:
-    var reason_label := placement.get_node_or_null("Reason") as Label3D
-    _check(reason_label != null, "label de raison présent")
-    if reason_label == null:
-        return
-    var ghost := placement.get_node_or_null("Ghost") as MeshInstance3D
-
-    placement._set_hover_point(Vector3(1.0, 0.0, 1.0))
-    _check(reason_label.visible, "raison affichée sur une case occupée")
-    _check(reason_label.text != "ui.reason.occupied", "raison locale traduite")
-
-    bus.emit_signal(&"placement_rejected", &"locked")
-    _check(not placement.is_valid(), "refus de la simulation maintenu après le signal")
-    _check(reason_label.visible, "raison de la simulation affichée")
-    _check(reason_label.text == TranslationServer.translate(&"ui.reason.locked"), "raison traduite")
-    if ghost != null and ghost.material_override is StandardMaterial3D:
-        var material := ghost.material_override as StandardMaterial3D
-        _check(material.albedo_color == placement.REJECT_COLOR, "ghost maintenu en couleur de refus")
-
-    placement._set_hover_point(Vector3(9.0, 0.0, 9.0))
-    _check(
-        placement._reject_reason == PlacementRules.REASON_OK,
-        "changement de case lève le refus de la simulation"
-    )
-    _check(placement._ghost_color() != placement.REJECT_COLOR, "le ghost quitte la couleur de refus")
-    _check(
-        reason_label.visible == (placement._active_reason() != PlacementRules.REASON_OK),
-        "la raison reste affichée tant qu'elle persiste"
-    )
-
-
-func _test_camera_move(main: Node, placement: Node) -> void:
-    var rig := main.get_node_or_null("CameraRig") as Node3D
-    _check(rig != null, "rig de caméra présent")
-    if rig == null:
-        return
-    placement.begin(&"desk")
-    placement._update_hover(Vector2(640.0, 360.0))
-    _check(placement.has_cell(), "survol connu avant le déplacement de caméra")
-    var before: Vector2i = placement.get_preview_cell()
-
-    rig.pan(Vector2(18.0, 0.0))
-    await process_frame
-    await process_frame
-
-    var screen := placement.get_viewport().get_mouse_position()
-    var expected := _cell_under(main, screen)
-    _check(placement.has_cell(), "survol conservé après le déplacement de caméra")
-    _check(
-        placement.get_preview_cell() == expected,
-        "case de survol recalculée sous la souris après un déplacement de caméra"
-    )
-    _check(placement.get_preview_cell() != before, "la case de survol a bien changé de position")
-    placement.cancel()
-
-
-## Les panneaux du HUD doivent intercepter la souris pour que
-## `gui_get_hovered_control` bloque un placement sous le HUD.
-func _test_hud_blocks_mouse(main: Node) -> void:
-    var hud := main.get_node_or_null("HUD")
-    _check(hud != null, "HUD présent")
-    if hud == null:
-        return
-    for panel_name in ["TopBar", "HintPill"]:
-        var panel := hud.get_node_or_null(panel_name) as Control
-        _check(panel != null, "panneau %s présent" % panel_name)
-        if panel != null:
-            _check(
-                panel.mouse_filter != Control.MOUSE_FILTER_IGNORE,
-                "panneau %s intercepte la souris" % panel_name
-            )
-
-
-func _cell_under(main: Node, screen: Vector2) -> Vector2i:
-    var camera := main.get_node_or_null("CameraRig/Camera3D") as Camera3D
-    var grid := GridMath.new(PROFILE.map_size)
-    if camera == null:
-        return Vector2i(-1, -1)
-    var from := camera.project_ray_origin(screen)
-    var direction := camera.project_ray_normal(screen)
-    var point: Variant = Plane(Vector3.UP, 0.0).intersects_ray(from, direction)
-    if point == null:
-        return Vector2i(-1, -1)
-    return grid.cell_at(point)

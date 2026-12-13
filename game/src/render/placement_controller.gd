@@ -149,18 +149,21 @@ func get_cost() -> int:
 
 func _update_hover(screen_position: Vector2) -> void:
     _mouse_position = screen_position
-    var point: Variant = GridProjection.point_at_screen(
-        get_viewport().get_camera_3d(), screen_position
+    var cell: Variant = GridProjection.cell_at_screen(
+        get_viewport().get_camera_3d(), screen_position, _grid
     )
-    if point == null:
+    if cell == null:
         _clear_preview()
         return
-    _set_hover_point(point)
+    _set_hover_cell(cell)
+
+
+func _set_hover_point(point: Vector3) -> void:
+    _set_hover_cell(_grid.cell_at(point))
 
 
 ## Place la prévisualisation sur une case, valide ou non.
-func _set_hover_point(point: Vector3) -> void:
-    var cell := _grid.cell_at(point)
+func _set_hover_cell(cell: Vector2i) -> void:
     if cell != _cell:
         _reject_reason = PlacementRules.REASON_OK
     _cell = cell

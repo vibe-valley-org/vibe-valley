@@ -37,6 +37,7 @@ func _ready() -> void:
     _test_game_state_suspension()
     _test_burnout_sleep()
     _test_event_data_copy()
+    _test_gravity_floor()
 
     if _failures > 0:
         push_error("test_events: %d erreur(s)" % _failures)
@@ -362,6 +363,16 @@ func _test_event_data_copy() -> void:
     data.i18n_key = &"mutated"
     var fresh := GameState.get_event_data(&"data_leak")
     _expect(fresh != null and fresh.i18n_key != &"mutated", "event data renvoyé en copie")
+
+
+func _test_gravity_floor() -> void:
+    var harsh: EconomyProfile = PROFILE.duplicate()
+    harsh.event_gravity = 4.0
+    var manager := EventManager.new(harsh, EVENTS)
+    manager.reset(1)
+    _expect(is_equal_approx(manager._gravity_multiplier(0.5), 0.0), "gravité bornée à zéro")
+    _expect(manager._gravity_multiplier(0.5) >= 0.0, "multiplicateur jamais négatif")
+    _expect(is_equal_approx(manager._gravity_multiplier(2.0), 2.0), "bonus supérieur à 1 non réduit")
 
 
 func _new_manager(seed_value: int = 42) -> EventManager:

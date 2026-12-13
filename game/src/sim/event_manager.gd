@@ -232,7 +232,8 @@ func _condition_met(effect: EventEffect, context: Dictionary) -> bool:
 func _gravity_multiplier(value: float) -> float:
     if value >= 1.0:
         return value
-    return 1.0 - (1.0 - value) * profile.event_gravity
+    # GDD : réduction = max(0, 1 - p * gravité), jamais de multiplicateur négatif.
+    return maxf(0.0, 1.0 - (1.0 - value) * profile.event_gravity)
 
 
 func _fine_amount(context: Dictionary) -> int:

@@ -28,6 +28,10 @@ signal event_triggered(event_id: StringName)
 signal event_choice_made(event_id: StringName, choice_id: StringName)
 signal event_resolved(event_id: StringName, choice_id: StringName, applied: bool)
 
+## Contrats en attente d'émetteur côté UI (#17, #54). Ne pas supprimer :
+## `save_requested` et `load_requested` seront émis par R3 avec le menu de
+## sauvegarde (#54), `building_selected` et `building_deselected` par R1 avec le
+## panneau bâtiments (#17). Les consommateurs existent déjà.
 signal save_requested(slot: int)
 signal game_saved(slot: int, success: bool)
 signal load_requested(slot: int)

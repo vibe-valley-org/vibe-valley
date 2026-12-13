@@ -70,7 +70,11 @@ func _build_ui() -> void:
     _ranking_panel = _panel(root)
     var ranking := _content(_ranking_panel)
     _label(ranking, "menu.ranking")
-    _label(ranking, "menu.ranking_pending")
+    var board := preload("res://src/ui/leaderboard.gd").new()
+    board.name = "Leaderboard"
+    ranking.add_child(board)
+    _ranking_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+    _ranking_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
     _button(ranking, "menu.back", _back)
     _ranking_panel.visible = false
     _hud = HBoxContainer.new()

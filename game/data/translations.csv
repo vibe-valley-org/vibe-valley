@@ -117,3 +117,10 @@ ui.end.export,Exporter en PNG,Export PNG
 ui.end.error,Export impossible,Export failed
 ui.end.replay,Rejouer,Play again
 ui.end.free,Continuer en mode libre,Continue in free play
+ui.rank.copy,Copier le code,Copy code
+ui.rank.paste,Collez un code VV1,Paste a VV1 code
+ui.rank.compare,Comparer,Compare
+ui.rank.empty,Aucune partie enregistrée,No runs yet
+ui.rank.error,Écriture du classement impossible,Could not save leaderboard
+ui.rank.invalid,Code de partie invalide,Invalid run code
+ui.rank.stats,Seed %s · %.2f %% · %d $ · Acte %d · %s · %d s,Seed %s · %.2f %% · $%d · Act %d · %s · %d s

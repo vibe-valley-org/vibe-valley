@@ -37,7 +37,7 @@ func _new_victory_run(seed_value: int) -> void:
     _expect(GameState.get_buildings().size() == 1, "desk placé pour le test")
     GameState._sim.victory = true
     # En jeu réel, `_on_tick` a déjà posé le drapeau avant le gel.
-    GameState._run_finished_emitted = true
+    GameState._finish_signal_sent = true
 
 
 func _test_without_victory() -> void:

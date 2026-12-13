@@ -2,10 +2,12 @@ class_name SimState
 extends RefCounted
 ## État pur de la simulation, sans aucun noeud Godot.
 ##
-## Le tick est fixe : 10 ticks par seconde simulée, soit 0,1 seconde par tick.
+## Le tick est fixe, voir `SimClock`.
 
-const TICKS_PER_SECOND := 10
-const DT_SECONDS := 0.1
+## Déprécié, utiliser SimClock.
+const TICKS_PER_SECOND := SimClock.TICKS_PER_SECOND
+## Déprécié, utiliser SimClock.
+const DT_SECONDS := SimClock.DT_SECONDS
 ## Source unique des vitesses acceptées, partagée avec `GameState`.
 const ALLOWED_SPEEDS := [0.0, 1.0, 2.0, 4.0]
 ## Bornes des champs flottants non structurants : nom -> [min, max].
@@ -43,6 +45,10 @@ var price_per_unit: float = 0.0
 var revenue_per_min: float = 0.0
 var upkeep_per_min: float = 0.0
 var quality: float = 0.0
+## Ratio compute fourni sur besoin, plafonné à 1. Vaut 1 quand rien ne consomme.
+var compute_ratio: float = 1.0
+## Somme des bonus d'adjacence des bâtiments actifs. Lecture seule, pour le debug.
+var synergy_bonus: float = 0.0
 
 var slop_meter: int = 50
 var speed: float = 1.0
@@ -85,7 +91,7 @@ func apply_config(config: SimConfig) -> void:
 func advance_tick(economy: Economy, modifiers: Dictionary = {}) -> void:
     assert(economy != null, "Economy manquante pour le tick.")
     tick += 1
-    run_time_s = tick * DT_SECONDS
+    run_time_s = tick * SimClock.DT_SECONDS
     _step_economy(economy, modifiers)
 
 
@@ -367,7 +373,7 @@ func _apply_save_values(values: Dictionary) -> void:
     clear_buildings()
 
     tick = int(values.tick)
-    run_time_s = tick * DT_SECONDS
+    run_time_s = tick * SimClock.DT_SECONDS
     cash = float(values.cash)
     commercial_revenue = float(values.commercial_revenue)
     # La fenêtre de 60 s est reconstruite après le chargement. #45 v2.
@@ -469,6 +475,8 @@ func get_snapshot() -> Dictionary:
         "run_time_s": run_time_s,
         "victory": victory,
         "finished": finished,
+        "compute_ratio": compute_ratio,
+        "synergy_bonus": synergy_bonus,
     }
 
 
@@ -483,10 +491,12 @@ func _step_economy(economy: Economy, modifiers: Dictionary) -> void:
     var hubs := _active_of(economy, &"hub")
     var studios := _active_of(economy, &"studio")
     var prs := _active_of(economy, &"pr")
+    synergy_bonus = _total_synergy_bonus(economy)
 
     var supply := economy.compute_supply_per_min(racks) * compute_multiplier
     var compute_need := economy.compute_demand_per_min(desks, studios)
     var ratio := economy.compute_ratio(supply, compute_need)
+    compute_ratio = ratio
     quality = economy.quality(slop_meter, studios.size(), ratio, quality_bonus)
     var production := economy.production_per_min(desks, ratio, slop_meter, production_multiplier)
     var hub_capacity := economy.hub_capacity_per_min(hubs)
@@ -495,21 +505,21 @@ func _step_economy(economy: Economy, modifiers: Dictionary) -> void:
     var price := economy.price_per_unit(quality)
     var revenue := economy.revenue_per_min(sold, price)
     var upkeep := economy.upkeep_per_min(_upkeep_buildings())
-    var net := economy.net_per_min(revenue, upkeep)
+    var net := revenue - upkeep
     var waste := economy.waste_per_min(production, sold)
 
-    var dt_min := DT_SECONDS / 60.0
+    var dt_min := SimClock.minutes_for_ticks(1)
     var sold_tick := sold * dt_min
     var revenue_tick := revenue * dt_min
     commercial_revenue += revenue_tick
     commercial_revenue_60s += revenue_tick
     recent_revenue.append(revenue_tick)
-    if recent_revenue.size() > TICKS_PER_SECOND * 60:
+    if recent_revenue.size() > SimClock.TICKS_PER_SECOND * 60:
         commercial_revenue_60s -= recent_revenue.pop_front()
     commercial_revenue_60s = maxf(0.0, commercial_revenue_60s)
     cash += net * dt_min
     compute = supply
-    hype = economy.hype_after_tick(hype, sold_tick, 0.0, DT_SECONDS)
+    hype = economy.hype_after_tick(hype, sold_tick, 0.0, SimClock.DT_SECONDS)
     # La dérive de qualité ne s'applique que si des ventes ont eu lieu ; le gain
     # des bureaux PR s'applique à chaque tick, indépendamment des ventes (GDD).
     var reputation_delta := economy.reputation_gain_per_min(prs) * dt_min
@@ -543,8 +553,8 @@ func _step_economy(economy: Economy, modifiers: Dictionary) -> void:
     if not victory and economy.ipo_reached(act, slopshare, reputation):
         victory = true
     if not victory and not finished:
-        var cash_limit := int(economy.profile.fail_negative_cash_seconds * TICKS_PER_SECOND)
-        var reputation_limit := int(economy.profile.fail_zero_reputation_seconds * TICKS_PER_SECOND)
+        var cash_limit := SimClock.ticks_for_seconds(economy.profile.fail_negative_cash_seconds)
+        var reputation_limit := SimClock.ticks_for_seconds(economy.profile.fail_zero_reputation_seconds)
         if cash_limit > 0 and cash_negative_ticks >= cash_limit:
             finished = true
         elif reputation_limit > 0 and zero_reputation_ticks >= reputation_limit:
@@ -570,6 +580,8 @@ func _reset_rates() -> void:
     revenue_per_min = 0.0
     upkeep_per_min = 0.0
     quality = 0.0
+    compute_ratio = 1.0
+    synergy_bonus = 0.0
 
 
 func _active_of(economy: Economy, id: StringName) -> Array[Dictionary]:
@@ -593,6 +605,17 @@ func _upkeep_buildings() -> Array[Dictionary]:
             "sleeping": not building.active and not building.burnout,
         })
     return result
+
+
+## Somme des bonus d'adjacence des bâtiments actifs. C'est la valeur réelle que
+## le debug affiche, calculée là où l'adjacence est connue.
+func _total_synergy_bonus(economy: Economy) -> float:
+    var total := 0.0
+    for building in buildings:
+        if not building.active:
+            continue
+        total += _adjacency_bonus(building, economy)
+    return total
 
 
 func _adjacency_bonus(target: BuildingInstance, economy: Economy) -> float:

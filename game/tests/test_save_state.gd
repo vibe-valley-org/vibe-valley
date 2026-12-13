@@ -8,6 +8,9 @@ const SAVE_MANAGER_SCRIPT := preload("res://src/autoload/save_manager.gd")
 const TEST_DIR := "user://test_save_state"
 
 var _manager: Node
+var _resources_events := 0
+var _loaded_events := 0
+var _saved_events := 0
 var _failures := 0
 
 
@@ -15,6 +18,10 @@ func _ready() -> void:
     var timer := GameState.get_node_or_null("TickTimer") as Timer
     if timer != null:
         timer.stop()
+
+    EventBus.resources_changed.connect(_on_resources_changed)
+    EventBus.game_loaded.connect(_on_game_loaded)
+    EventBus.game_saved.connect(_on_game_saved)
 
     _manager = SAVE_MANAGER_SCRIPT.new()
     _manager.base_dir = TEST_DIR
@@ -25,6 +32,7 @@ func _ready() -> void:
     _test_legacy_defaults()
     _test_run_finished_save()
     _test_clocks_restored()
+    _test_single_resources_changed()
 
     _cleanup()
     _finish()
@@ -123,6 +131,15 @@ func _test_clocks_restored() -> void:
     )
 
 
+func _test_single_resources_changed() -> void:
+    GameState.request_new_run(34)
+    _expect(_manager.save(1).ok, "sauvegarde avant comptage")
+    _resources_events = 0
+    var loaded: Dictionary = _manager.load_slot(1)
+    _expect(loaded.ok, "chargement compté")
+    _expect(_resources_events == 1, "un seul resources_changed au chargement")
+
+
 func _cleanup() -> void:
     var dir := DirAccess.open(TEST_DIR)
     if dir == null:
@@ -146,6 +163,18 @@ func _finish() -> void:
 
     print("test_save_state: état de fin et horloges OK")
     get_tree().quit(0)
+
+
+func _on_resources_changed(_snapshot: Dictionary) -> void:
+    _resources_events += 1
+
+
+func _on_game_loaded(_slot: int, _ok: bool) -> void:
+    _loaded_events += 1
+
+
+func _on_game_saved(_slot: int, _ok: bool) -> void:
+    _saved_events += 1
 
 
 func _expect(condition: bool, label: String) -> void:

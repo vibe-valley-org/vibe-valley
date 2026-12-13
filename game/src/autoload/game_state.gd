@@ -14,6 +14,7 @@ const ALLOWED_SPEEDS := [0.0, 1.0, 2.0, 4.0]
 var _sim := SimState.new()
 var _timer: Timer
 var _was_paused := false
+var _loading := false
 var _run_finished_emitted := false
 var _economy := Economy.new(PROFILE, BUILDINGS)
 var _contracts := ContractManager.new(PROFILE, CONTRACTS)
@@ -106,8 +107,11 @@ func load_save_data(data: Dictionary) -> bool:
     _events.reset(_sim.run_seed, _sim.tick)
     _was_paused = is_zero_approx(_sim.speed)
     EventBus.run_started.emit(_sim.run_seed)
+    # Les setters sont muets pendant le chargement : une seule émission finale.
+    _loading = true
     EventBus.speed_changed.emit(_sim.speed)
     EventBus.slop_meter_changed.emit(_sim.slop_meter)
+    _loading = false
     EventBus.resources_changed.emit(_sim.get_snapshot())
     _emit_contract_offers()
     return true
@@ -120,14 +124,14 @@ func set_speed(value: float) -> void:
 
     _sim.speed = value
     _was_paused = is_zero_approx(value)
-    EventBus.resources_changed.emit(_sim.get_snapshot())
+    _emit_resources_changed()
 
 
 func set_slop_meter(value: int) -> void:
     if is_run_over():
         return
     _sim.slop_meter = clampi(value, 0, 100)
-    EventBus.resources_changed.emit(_sim.get_snapshot())
+    _emit_resources_changed()
 
 
 func set_building_active(cell: Vector2i, active: bool) -> bool:
@@ -417,3 +421,10 @@ func _is_allowed_speed(value: float) -> bool:
         if is_equal_approx(value, allowed):
             return true
     return false
+
+
+## N'émet pas pendant un chargement : `load_save_data` garde une émission finale.
+func _emit_resources_changed() -> void:
+    if _loading:
+        return
+    EventBus.resources_changed.emit(_sim.get_snapshot())

@@ -9,7 +9,6 @@ const BUILDINGS: BuildingLibrary = preload("res://data/buildings/building_librar
 const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 const CONTRACTS: ContractLibrary = preload("res://data/contracts/contract_library.tres")
 const EVENTS: EventLibrary = preload("res://data/events/event_library.tres")
-const ALLOWED_SPEEDS := [0.0, 1.0, 2.0, 4.0]
 
 var _sim := SimState.new()
 var _timer: Timer
@@ -440,10 +439,7 @@ func _is_input_blocked() -> bool:
 
 
 func _is_allowed_speed(value: float) -> bool:
-    for allowed in ALLOWED_SPEEDS:
-        if is_equal_approx(value, allowed):
-            return true
-    return false
+    return SimState.is_allowed_speed(value)
 
 
 ## N'émet pas pendant un chargement : `load_save_data` garde une émission finale.

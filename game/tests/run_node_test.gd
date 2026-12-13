@@ -20,6 +20,7 @@ func _run() -> void:
         push_error("run_node_test: chemin du test manquant")
         quit(2)
         return
+    create_timer(TIMEOUT_SECONDS).timeout.connect(_on_timeout)
     var script: Script = load(args[0])
     if script == null:
         push_error("run_node_test: script introuvable %s" % args[0])
@@ -30,7 +31,6 @@ func _run() -> void:
         push_error("run_node_test: le script doit étendre Node")
         quit(2)
         return
-    create_timer(TIMEOUT_SECONDS).timeout.connect(_on_timeout)
     root.add_child(test as Node)
 
 

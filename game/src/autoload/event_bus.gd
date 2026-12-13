@@ -32,6 +32,8 @@ signal save_requested(slot: int)
 signal game_saved(slot: int, success: bool)
 signal load_requested(slot: int)
 signal game_loaded(slot: int, success: bool)
+## Émis quand un chargement échoue : raison machine et présence d'un backup.
+signal load_failed(slot: int, reason: StringName, backup_available: bool)
 
 signal new_run_requested(seed: int)
 signal run_started(seed: int)

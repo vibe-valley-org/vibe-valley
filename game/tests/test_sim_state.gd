@@ -52,6 +52,8 @@ func _initialize() -> void:
     _test_zero_fail_limits()
     _test_event_modifiers()
     _test_revenue_window()
+    _test_pr_reputation()
+    _test_pr_level_gain()
 
     if _failures > 0:
         push_error("test_sim_state: %d erreur(s)" % _failures)
@@ -151,6 +153,31 @@ func _test_revenue_window() -> void:
     var window_before := sim.commercial_revenue_60s
     sim.cash += 1000.0
     _expect(is_equal_approx(sim.commercial_revenue_60s, window_before), "subvention hors recettes commerciales")
+
+
+func _test_pr_reputation() -> void:
+    var economy := Economy.new(PROFILE, LIBRARY)
+    var sim := SimState.new()
+    var config := SimConfig.new()
+    config.start_reputation = 60.0
+    sim.apply_config(config)
+    sim.add_building(&"pr", Vector2i(0, 0), Vector2i.ONE)
+    for i in range(TICKS):
+        sim.advance_tick(economy)
+    _expect(sim.sold_per_min == 0.0, "PR seul sans vente")
+    _expect(is_equal_approx(sim.reputation, 61.5), "PR gagne 1,5 R/min sans vente")
+
+
+func _test_pr_level_gain() -> void:
+    var economy := Economy.new(PROFILE, LIBRARY)
+    var sim := SimState.new()
+    var config := SimConfig.new()
+    config.start_reputation = 60.0
+    sim.apply_config(config)
+    sim.add_building(&"pr", Vector2i(0, 0), Vector2i.ONE, 2)
+    for i in range(TICKS):
+        sim.advance_tick(economy)
+    _expect(is_equal_approx(sim.reputation, 62.4), "PR niveau 2 gagne 2,4 R/min")
 
 
 func _sim_with_buildings() -> SimState:

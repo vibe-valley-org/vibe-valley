@@ -43,7 +43,7 @@ offset_bottom = 80.0
 grow_horizontal = 2
 theme = SubResource("Theme_hud")
 theme_override_styles/panel = SubResource("Bar_clear")
-mouse_filter = 2
+mouse_filter = 0
 
 [node name="Margin" type="MarginContainer" parent="TopBar"]
 layout_mode = 2
@@ -87,7 +87,7 @@ offset_bottom = -18.0
 grow_vertical = 0
 theme = SubResource("Theme_hud")
 theme_override_styles/panel = SubResource("Hint_pill")
-mouse_filter = 2
+mouse_filter = 0
 
 [node name="Hint" type="Label" parent="HintPill"]
 layout_mode = 2

@@ -23,6 +23,7 @@ func _initialize() -> void:
     _test_upkeep()
     _test_reputation()
     _test_reputation_gain_pr()
+    _test_missing_building_data()
 
     if _failures > 0:
         push_error("test_economy: %d erreur(s)" % _failures)
@@ -141,6 +142,14 @@ func _test_reputation_gain_pr() -> void:
     _expect(is_equal_approx(_economy.reputation_gain_per_min(level_two), 2.4), "PR niveau 2 multiplié par 1,6")
     var two_prs: Array[Dictionary] = [{ "level": 1 }, { "level": 2 }]
     _expect(is_equal_approx(_economy.reputation_gain_per_min(two_prs), 3.9), "gain cumulé de deux PR")
+
+
+func _test_missing_building_data() -> void:
+    var racks: Array[Dictionary] = [{ "level": 1 }]
+    var empty := Economy.new(PROFILE, BuildingLibrary.new())
+    _expect(is_equal_approx(empty.compute_supply_per_min(racks), 0.0), "bibliothèque sans rack neutralisée")
+    var without_library := Economy.new(PROFILE, null)
+    _expect(is_equal_approx(without_library.reputation_gain_per_min(racks), 0.0), "bibliothèque absente neutralisée")
 
 
 func _desks(count: int, level: int = 1) -> Array[Dictionary]:

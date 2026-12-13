@@ -64,37 +64,16 @@ func _refresh() -> void:
 func _value(key: String) -> String:
     if not _snapshot.has(key):
         return tr("ui.hud.pending")
-    var amount := _number(_snapshot[key], 2 if key == "cash" else 1)
+    var formatted := NumberFormat.amount(_snapshot[key], 2 if key == "cash" else 1)
     match key:
         "cash":
-            if _snapshot[key] < 0 and not TranslationServer.get_locale().begins_with("fr"):
-                return "-" + (tr("ui.hud.cash_value") % _number(absf(_snapshot[key]), 2))
-            return tr("ui.hud.cash_value") % amount
+            return NumberFormat.money(_snapshot[key])
         "compute":
             if _snapshot.has("compute_consumed_per_min"):
-                return tr("ui.hud.compute_pair") % [amount, _number(_snapshot["compute_consumed_per_min"], 1)]
-            return tr("ui.hud.compute_value") % amount
+                var consumed := NumberFormat.amount(_snapshot["compute_consumed_per_min"], 1)
+                return tr("ui.hud.compute_pair") % [formatted, consumed]
+            return tr("ui.hud.compute_value") % formatted
         "slopshare":
-            return tr("ui.hud.percent_value") % amount
+            return tr("ui.hud.percent_value") % formatted
         _:
-            return tr("ui.hud.points_value") % amount
-
-
-func _number(value: float, decimals: int) -> String:
-    if absf(value) >= 1e15:
-        return "%.2e" % value
-    for scale in [1e9, 1e6, 1e3]:
-        if absf(value) >= scale * (10.0 if scale == 1e3 else 1.0):
-            var suffix: String = {1e9: "ui.hud.billion", 1e6: "ui.hud.million", 1e3: "ui.hud.thousand"}[scale]
-            return _number(value / scale, 2) + tr(suffix)
-    var french := TranslationServer.get_locale().begins_with("fr")
-    var parts := (("%." + str(decimals) + "f") % absf(value)).split(".")
-    var integer: String = parts[0]
-    var grouped := ""
-    for index in integer.length():
-        if index > 0 and (integer.length() - index) % 3 == 0:
-            grouped += " " if french else ","
-        grouped += integer[index]
-    if decimals > 0:
-        grouped += ("," if french else ".") + parts[1]
-    return ("-" if value < 0.0 else "") + grouped
+            return tr("ui.hud.points_value") % formatted

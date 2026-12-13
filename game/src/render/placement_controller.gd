@@ -277,14 +277,7 @@ func _read_snapshot() -> void:
 
 
 func _format_cost(value: int) -> String:
-    var french := TranslationServer.get_locale().begins_with("fr")
-    var digits := str(value)
-    var grouped := ""
-    for index in digits.length():
-        if index > 0 and (digits.length() - index) % 3 == 0:
-            grouped += "\u202f" if french else ","
-        grouped += digits[index]
-    return tr("ui.hud.cash_value") % grouped
+    return tr("ui.hud.cash_value") % NumberFormat.amount(float(value), 0)
 
 
 func _on_build_mode_requested(building_id: StringName) -> void:

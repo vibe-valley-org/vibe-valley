@@ -152,7 +152,9 @@ func get_cost() -> int:
 
 func _update_hover(screen_position: Vector2) -> void:
     _mouse_position = screen_position
-    var point: Variant = _ground_point(screen_position)
+    var point: Variant = GridProjection.point_at_screen(
+        get_viewport().get_camera_3d(), screen_position
+    )
     if point == null:
         _clear_preview()
         return
@@ -172,15 +174,6 @@ func _set_hover_point(point: Vector3) -> void:
         _hover.position = _grid.cell_center(_cell) + Vector3(0.0, 0.03, 0.0)
     if _building != null:
         _refresh_ghost()
-
-
-func _ground_point(screen_position: Vector2) -> Variant:
-    var camera := get_viewport().get_camera_3d()
-    if camera == null:
-        return null
-    var from := camera.project_ray_origin(screen_position)
-    var direction := camera.project_ray_normal(screen_position)
-    return Plane(Vector3.UP, 0.0).intersects_ray(from, direction)
 
 
 ## Masque tout et oublie la case courante : plus aucun placement n'est possible.

@@ -233,7 +233,15 @@ func _test_camera_move(main: Node, placement: Node) -> void:
     await process_frame
 
     var screen := placement.get_viewport().get_mouse_position()
-    var expected := _cell_under(main, screen)
+    var camera := main.get_node_or_null("CameraRig/Camera3D") as Camera3D
+    var grid := GridMath.new(PROFILE.map_size)
+    var expected: Variant = GridProjection.cell_at_screen(camera, screen, grid)
+    var point: Variant = GridProjection.point_at_screen(camera, screen)
+    _check(expected != null, "la projection touche le sol sous la souris")
+    _check(
+        point != null and grid.cell_at(point) == expected,
+        "point et case de la projection concordent"
+    )
     _check(placement.has_cell(), "survol conservé après le déplacement de caméra")
     _check(
         placement.get_preview_cell() == expected,
@@ -258,16 +266,3 @@ func _test_hud_blocks_mouse(main: Node) -> void:
                 panel.mouse_filter != Control.MOUSE_FILTER_IGNORE,
                 "panneau %s intercepte la souris" % panel_name
             )
-
-
-func _cell_under(main: Node, screen: Vector2) -> Vector2i:
-    var camera := main.get_node_or_null("CameraRig/Camera3D") as Camera3D
-    var grid := GridMath.new(PROFILE.map_size)
-    if camera == null:
-        return Vector2i(-1, -1)
-    var from := camera.project_ray_origin(screen)
-    var direction := camera.project_ray_normal(screen)
-    var point: Variant = Plane(Vector3.UP, 0.0).intersects_ray(from, direction)
-    if point == null:
-        return Vector2i(-1, -1)
-    return grid.cell_at(point)

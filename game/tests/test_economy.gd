@@ -22,6 +22,7 @@ func _initialize() -> void:
     _test_costs()
     _test_upkeep()
     _test_reputation()
+    _test_reputation_gain_pr()
 
     if _failures > 0:
         push_error("test_economy: %d erreur(s)" % _failures)
@@ -129,6 +130,17 @@ func _test_reputation() -> void:
     _expect(is_equal_approx(_economy.reputation_drift_per_min(60.0), 0.0), "réputation neutre à qualité 60")
     _expect(is_equal_approx(_economy.reputation_drift_per_min(90.0), 2.0), "réputation gagnée par la qualité")
     _expect(is_equal_approx(_economy.reputation_drift_per_min(30.0), -2.0), "réputation perdue par le volume")
+
+
+func _test_reputation_gain_pr() -> void:
+    var no_prs: Array[Dictionary] = []
+    _expect(is_equal_approx(_economy.reputation_gain_per_min(no_prs), 0.0), "aucun gain sans bureau PR")
+    var level_one: Array[Dictionary] = [{ "level": 1 }]
+    _expect(is_equal_approx(_economy.reputation_gain_per_min(level_one), 1.5), "PR niveau 1 à 1,5 R/min")
+    var level_two: Array[Dictionary] = [{ "level": 2 }]
+    _expect(is_equal_approx(_economy.reputation_gain_per_min(level_two), 2.4), "PR niveau 2 multiplié par 1,6")
+    var two_prs: Array[Dictionary] = [{ "level": 1 }, { "level": 2 }]
+    _expect(is_equal_approx(_economy.reputation_gain_per_min(two_prs), 3.9), "gain cumulé de deux PR")
 
 
 func _desks(count: int, level: int = 1) -> Array[Dictionary]:

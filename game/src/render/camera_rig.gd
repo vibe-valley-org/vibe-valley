@@ -1,9 +1,13 @@
+class_name CameraRig
 extends Node3D
 ## Rig de la caméra isométrique.
 ##
 ## Tourne par paliers de 90° avec A et E, zoome sur trois niveaux à la molette,
 ## et se déplace avec ZQSD ou les flèches, ou au clic droit glissé, sans sortir de la carte.
 ## L'inclinaison de 35° et la projection orthogonale vivent dans la scène.
+## Émet `camera_moved` dès que la vue change, pour que le survol du placement suive.
+
+signal camera_moved
 
 const STEP_DEGREES := 90.0
 const TURN_SECONDS := 0.25
@@ -12,21 +16,29 @@ const ZOOM_LEVELS := [20.0, 24.0, 30.0]
 const DEFAULT_ZOOM_INDEX := 1
 const ZOOM_SECONDS := 0.15
 
+const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
+
 const PAN_SPEED := 24.0
-const MAP_HALF_SIZE := 32.0
 
 @onready var _camera: Camera3D = $Camera3D
 
+var _map_half := Vector2.ZERO
 var _target_degrees := 0.0
 var _turn_tween: Tween
 var _zoom_tween: Tween
+var _zoom_levels: Array = ZOOM_LEVELS.duplicate()
 var _zoom_index := DEFAULT_ZOOM_INDEX
 var _dragging := false
 var _build_mode := false
+var _last_transform := Transform3D.IDENTITY
+var _last_size := 0.0
 
 
 func _ready() -> void:
-    _camera.size = ZOOM_LEVELS[_zoom_index]
+    _map_half = GridMath.new(PROFILE.map_size).half_extent()
+    _camera.size = _zoom_levels[_zoom_index]
+    _last_transform = transform
+    _last_size = _camera.size
     var bus := get_node_or_null("/root/EventBus")
     if bus == null:
         return
@@ -47,12 +59,34 @@ func _on_build_mode_cancelled() -> void:
 
 
 func _process(delta: float) -> void:
+    _poll_drag()
     var direction := Input.get_vector(
         &"camera_pan_left", &"camera_pan_right", &"camera_pan_up", &"camera_pan_down"
     )
-    if direction == Vector2.ZERO:
+    if direction != Vector2.ZERO:
+        pan(Vector2(direction.x, -direction.y) * PAN_SPEED * delta)
+    _notify_camera_moved()
+
+
+## Signale la vue courante dès qu'elle change : translation, rotation ou zoom.
+func _notify_camera_moved() -> void:
+    var unchanged := transform.is_equal_approx(_last_transform)
+    if unchanged and is_equal_approx(_camera.size, _last_size):
         return
-    pan(Vector2(direction.x, -direction.y) * PAN_SPEED * delta)
+    _last_transform = transform
+    _last_size = _camera.size
+    camera_moved.emit()
+
+
+## Coupe le glissé quand le relâchement du clic droit s'est perdu.
+func _poll_drag() -> void:
+    if _dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+        _dragging = false
+
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+        _dragging = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -95,24 +129,56 @@ func _drag(relative: Vector2) -> void:
 
 
 func _clamp_to_map() -> void:
-    position.x = clampf(position.x, -MAP_HALF_SIZE, MAP_HALF_SIZE)
-    position.z = clampf(position.z, -MAP_HALF_SIZE, MAP_HALF_SIZE)
+    position.x = clampf(position.x, -_map_half.x, _map_half.x)
+    position.z = clampf(position.z, -_map_half.y, _map_half.y)
 
 
 func _set_zoom(index: int) -> void:
-    var target_index := clampi(index, 0, ZOOM_LEVELS.size() - 1)
+    var target_index := clampi(index, 0, _zoom_levels.size() - 1)
     if target_index == _zoom_index:
         return
     _zoom_index = target_index
     if _zoom_tween != null:
         _zoom_tween.kill()
     _zoom_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-    _zoom_tween.tween_property(_camera, ^"size", ZOOM_LEVELS[_zoom_index], ZOOM_SECONDS)
+    _zoom_tween.tween_property(_camera, ^"size", _zoom_levels[_zoom_index], ZOOM_SECONDS)
+
+
+## Remplace les paliers de zoom et applique l'index demandé.
+##
+## La taille de la caméra reste ainsi pilotée par le rig, sans écriture externe
+## sur `camera.size` qui désynchroniserait l'index.
+func configure_zoom(levels: Array, index := 0) -> void:
+    if levels.is_empty():
+        return
+    _zoom_levels = levels.duplicate()
+    _zoom_index = clampi(index, 0, _zoom_levels.size() - 1)
+    _camera.size = _zoom_levels[_zoom_index]
+    _last_size = _camera.size
 
 
 func _turn(direction: float) -> void:
-    _target_degrees += direction * STEP_DEGREES
+    _target_degrees = fposmod(_target_degrees + direction * STEP_DEGREES, 360.0)
+    _emit_orientation()
     if _turn_tween != null:
         _turn_tween.kill()
+    var current := fposmod(rotation_degrees.y, 360.0)
+    rotation_degrees.y = current
+    var delta := wrapf(_target_degrees - current, -STEP_DEGREES * 2.0, STEP_DEGREES * 2.0)
     _turn_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-    _turn_tween.tween_property(self, ^"rotation_degrees:y", _target_degrees, TURN_SECONDS)
+    _turn_tween.tween_property(self, ^"rotation_degrees:y", current + delta, TURN_SECONDS)
+    _turn_tween.tween_callback(_normalize_rotation)
+
+
+## Ramène l'angle affiché sur le tour cible, dans [0, 360).
+func _normalize_rotation() -> void:
+    rotation_degrees.y = _target_degrees
+
+
+## Préviens l'UI du quart de tour courant, normalisé de 0 à 3.
+func _emit_orientation() -> void:
+    var bus := get_node_or_null("/root/EventBus")
+    if bus == null or not bus.has_signal(&"camera_orientation_changed"):
+        return
+    var quarter_turns := int(round(_target_degrees / STEP_DEGREES)) % 4
+    bus.emit_signal(&"camera_orientation_changed", quarter_turns)

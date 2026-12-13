@@ -25,9 +25,7 @@ func has_save(slot: int) -> bool:
 
 func save(slot: int) -> Dictionary:
     if not _valid_slot(slot):
-        return _save_result(slot, false, &"invalid_slot", {}, false)
-    if GameState.is_run_over():
-        return _save_result(slot, false, &"run_finished")
+        return _save_result(slot, false, &"invalid_slot")
     if not _ensure_dir():
         return _save_result(slot, false, &"io_error")
 
@@ -62,7 +60,7 @@ func save(slot: int) -> Dictionary:
 
 func load_slot(slot: int) -> Dictionary:
     if not _valid_slot(slot):
-        return _load_result(slot, false, &"invalid_slot", {}, false)
+        return _load_result(slot, false, &"invalid_slot")
 
     var path := _slot_path(slot)
     if not FileAccess.file_exists(path):
@@ -93,7 +91,7 @@ func load_slot(slot: int) -> Dictionary:
 
 func load_backup(slot: int) -> Dictionary:
     if not _valid_slot(slot):
-        return _load_result(slot, false, &"invalid_slot", {}, false)
+        return _load_result(slot, false, &"invalid_slot")
 
     var backup := _slot_path(slot) + BACKUP_SUFFIX
     if not FileAccess.file_exists(backup):
@@ -151,27 +149,21 @@ func _on_load_requested(slot: int) -> void:
     load_slot(slot)
 
 
-func _save_result(
-    slot: int, ok: bool, reason: StringName = &"", extra: Dictionary = {}, notify := true
-) -> Dictionary:
+func _save_result(slot: int, ok: bool, reason: StringName = &"", extra: Dictionary = {}) -> Dictionary:
     var result := { "ok": ok, "slot": slot }
     if reason != &"":
         result["reason"] = reason
     result.merge(extra, true)
-    if notify:
-        EventBus.game_saved.emit(slot, ok)
+    EventBus.game_saved.emit(slot, ok)
     return result
 
 
-func _load_result(
-    slot: int, ok: bool, reason: StringName = &"", extra: Dictionary = {}, notify := true
-) -> Dictionary:
+func _load_result(slot: int, ok: bool, reason: StringName = &"", extra: Dictionary = {}) -> Dictionary:
     var result := { "ok": ok, "slot": slot }
     if reason != &"":
         result["reason"] = reason
     result.merge(extra, true)
-    if notify:
-        EventBus.game_loaded.emit(slot, ok)
+    EventBus.game_loaded.emit(slot, ok)
     return result
 
 

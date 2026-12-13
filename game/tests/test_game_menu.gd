@@ -24,6 +24,19 @@ func _test_menu() -> void:
     assert(TranslationServer.get_locale() == "en")
     menu._back()
     assert(menu._title_panel.visible)
+    var saves := root.get_node("SaveManager")
+    saves.base_dir = "user://test_menu_continue"
+    menu._new_run()
+    menu._slider.value = 100
+    assert(state.get_snapshot().slop_meter == 100)
+    menu._pause()
+    var saved: Dictionary = saves.save(1)
+    assert(saved.ok)
+    menu._return_title()
+    menu._continue_run()
+    assert(not menu._title_panel.visible and state.get_snapshot().speed == 1.0)
+    menu._slider.value = 0
+    assert(state.get_snapshot().slop_meter == 0)
     main.queue_free()
     print("Game menu: PASS")
     quit()

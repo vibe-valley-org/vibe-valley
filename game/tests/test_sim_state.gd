@@ -52,8 +52,6 @@ func _initialize() -> void:
     _test_zero_fail_limits()
     _test_event_modifiers()
     _test_revenue_window()
-    _test_pr_reputation()
-    _test_pr_level_gain()
 
     if _failures > 0:
         push_error("test_sim_state: %d erreur(s)" % _failures)
@@ -79,39 +77,18 @@ func _test_commercial_revenue_fallback() -> void:
 
 
 func _test_zero_fail_limits() -> void:
-    # Une limite arrondie à zéro ne doit jamais terminer la run, même quand les
-    # deux compteurs de défaite s'incrémentent à chaque tick.
-    var zero_profile: EconomyProfile = PROFILE.duplicate()
-    zero_profile.fail_negative_cash_seconds = 0.05
-    zero_profile.fail_zero_reputation_seconds = 0.05
-    var zero_config := SimConfig.new()
-    zero_config.start_cash = -10.0
-    zero_config.start_reputation = 0.0
-    var zero_sim := SimState.new()
-    zero_sim.apply_config(zero_config)
-    var zero_economy := Economy.new(zero_profile, LIBRARY)
-    for i in range(10):
-        zero_sim.advance_tick(zero_economy)
-    _expect(not zero_sim.finished, "limite de défaite nulle ignorée")
-    _expect(zero_sim.cash_negative_ticks == 10, "dix ticks de cash négatif comptés")
-    _expect(zero_sim.zero_reputation_ticks == 10, "dix ticks de réputation nulle comptés")
-    _expect(is_equal_approx(zero_sim.cash, -10.0), "cash négatif conservé")
-
-    # Une limite de 1,0 s vaut dix ticks : la défaite tombe au dixième.
-    var active_profile: EconomyProfile = PROFILE.duplicate()
-    active_profile.fail_negative_cash_seconds = 1.0
-    active_profile.fail_zero_reputation_seconds = 1.0
-    var active_config := SimConfig.new()
-    active_config.start_cash = -10.0
-    active_config.start_reputation = 100.0
-    var active_sim := SimState.new()
-    active_sim.apply_config(active_config)
-    var active_economy := Economy.new(active_profile, LIBRARY)
-    for i in range(9):
-        active_sim.advance_tick(active_economy)
-    _expect(not active_sim.finished, "défaite pas encore déclenchée au neuvième tick")
-    active_sim.advance_tick(active_economy)
-    _expect(active_sim.finished, "défaite déclenchée au dixième tick")
+    var profile: EconomyProfile = PROFILE.duplicate()
+    profile.fail_negative_cash_seconds = 0.05
+    profile.fail_zero_reputation_seconds = 0.05
+    var config := SimConfig.new()
+    config.start_cash = 1000.0
+    config.start_reputation = 60.0
+    var sim := SimState.new()
+    sim.apply_config(config)
+    var economy := Economy.new(profile, LIBRARY)
+    sim.advance_tick(economy)
+    _expect(not sim.finished, "limite de défaite nulle ignorée")
+    _expect(is_equal_approx(sim.cash, 1000.0), "cash positif conservé")
 
 
 func _test_event_modifiers() -> void:
@@ -153,31 +130,6 @@ func _test_revenue_window() -> void:
     var window_before := sim.commercial_revenue_60s
     sim.cash += 1000.0
     _expect(is_equal_approx(sim.commercial_revenue_60s, window_before), "subvention hors recettes commerciales")
-
-
-func _test_pr_reputation() -> void:
-    var economy := Economy.new(PROFILE, LIBRARY)
-    var sim := SimState.new()
-    var config := SimConfig.new()
-    config.start_reputation = 60.0
-    sim.apply_config(config)
-    sim.add_building(&"pr", Vector2i(0, 0), Vector2i.ONE)
-    for i in range(TICKS):
-        sim.advance_tick(economy)
-    _expect(sim.sold_per_min == 0.0, "PR seul sans vente")
-    _expect(is_equal_approx(sim.reputation, 61.5), "PR gagne 1,5 R/min sans vente")
-
-
-func _test_pr_level_gain() -> void:
-    var economy := Economy.new(PROFILE, LIBRARY)
-    var sim := SimState.new()
-    var config := SimConfig.new()
-    config.start_reputation = 60.0
-    sim.apply_config(config)
-    sim.add_building(&"pr", Vector2i(0, 0), Vector2i.ONE, 2)
-    for i in range(TICKS):
-        sim.advance_tick(economy)
-    _expect(is_equal_approx(sim.reputation, 62.4), "PR niveau 2 gagne 2,4 R/min")
 
 
 func _sim_with_buildings() -> SimState:

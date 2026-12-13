@@ -7,9 +7,30 @@ extends Node
 const SAVE_MANAGER_SCRIPT := preload("res://src/autoload/save_manager.gd")
 const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 const TEST_DIR := "user://test_saves"
+const INJECT_DIR := "user://test_saves_injected"
 
 var _manager: Node
 var _failures := 0
+
+
+## Double de `GameState` : aucun autoload, aucun état global.
+class FakeStateSource:
+    extends RefCounted
+
+    var run_over := false
+    var data: Dictionary = {}
+    var loaded: Dictionary = {}
+
+    func is_run_over() -> bool:
+        return run_over
+
+    func get_save_data() -> Dictionary:
+        return data.duplicate(true)
+
+    func load_save_data(state: Dictionary) -> bool:
+        loaded = state.duplicate(true)
+        data = state.duplicate(true)
+        return true
 
 
 func _ready() -> void:
@@ -34,6 +55,7 @@ func _ready() -> void:
     _test_invalid_types()
     _test_genuine_seed_round_trip()
     _test_economy_mismatch()
+    _test_injected_state_source()
 
     _cleanup()
     _finish()
@@ -378,6 +400,37 @@ func _test_economy_mismatch() -> void:
     _expect(loaded.reason == &"economy_mismatch", "raison economy_mismatch")
 
 
+## MOD-AUT-06 : SaveManager ne doit dépendre d'aucun autoload pour ses slots.
+## Un double de `GameState` suffit à faire un aller-retour complet.
+func _test_injected_state_source() -> void:
+    var fake := FakeStateSource.new()
+    var origin := SimState.new()
+    origin.cash = 1357.0
+    origin.run_seed = 4242
+    fake.data = origin.to_save_data()
+
+    var manager := SAVE_MANAGER_SCRIPT.new()
+    manager.base_dir = INJECT_DIR
+    manager.state_source = fake
+    add_child(manager)
+
+    var saved: Dictionary = manager.save(1)
+    _expect(saved.ok, "sauvegarde sur source injectée")
+
+    fake.data = SimState.new().to_save_data()
+    fake.loaded = {}
+    var loaded: Dictionary = manager.load_slot(1)
+    _expect(loaded.ok, "chargement sur source injectée")
+    _expect(is_equal_approx(float(fake.loaded.get("cash", 0.0)), 1357.0), "état restauré dans la source injectée")
+    _expect(int(String(fake.loaded.get("run_seed", "0"))) == 4242, "seed restauré dans la source injectée")
+
+    fake.run_over = true
+    _expect(manager.save(1).reason == &"run_finished", "run terminée refusée via la source injectée")
+
+    manager.queue_free()
+    _remove_dir(INJECT_DIR)
+
+
 func _write_save(slot: int, state: Dictionary) -> void:
     var data := {
         "version": 1,
@@ -407,7 +460,11 @@ func _read_text(path: String) -> String:
 
 
 func _cleanup() -> void:
-    var dir := DirAccess.open(TEST_DIR)
+    _remove_dir(TEST_DIR)
+
+
+func _remove_dir(path: String) -> void:
+    var dir := DirAccess.open(path)
     if dir == null:
         return
 
@@ -415,10 +472,10 @@ func _cleanup() -> void:
     var entry := dir.get_next()
     while entry != "":
         if not dir.current_is_dir():
-            DirAccess.remove_absolute(TEST_DIR.path_join(entry))
+            DirAccess.remove_absolute(path.path_join(entry))
         entry = dir.get_next()
     dir.list_dir_end()
-    DirAccess.remove_absolute(TEST_DIR)
+    DirAccess.remove_absolute(path)
 
 
 func _finish() -> void:

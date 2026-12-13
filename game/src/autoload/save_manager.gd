@@ -15,6 +15,9 @@ const TEMP_SUFFIX := ".tmp"
 const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 
 var base_dir: String = SAVE_DIR
+## Source de l'état de jeu : l'autoload `GameState` en production, ou un double
+## injecté avant `_ready` pour tester les slots sans état global.
+var state_source: Object = null
 ## Migrations par version source : `{ version: Callable(data) -> Dictionary }`.
 var _migrations: Dictionary = {}
 
@@ -24,6 +27,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
+    if state_source == null:
+        state_source = get_node("/root/GameState")
     EventBus.save_requested.connect(_on_save_requested)
     EventBus.load_requested.connect(_on_load_requested)
 
@@ -35,7 +40,7 @@ func has_save(slot: int) -> bool:
 func save(slot: int) -> Dictionary:
     if not _valid_slot(slot):
         return _save_result(slot, false, &"invalid_slot", {}, false)
-    if GameState.is_run_over():
+    if state_source.is_run_over():
         return _save_result(slot, false, &"run_finished")
     if not _ensure_dir():
         return _save_result(slot, false, &"io_error")
@@ -45,7 +50,7 @@ func save(slot: int) -> Dictionary:
         "profile": str(PROFILE.id),
         "economy_version": PROFILE.economy_version,
         "saved_at": Time.get_datetime_string_from_system(true),
-        "state": GameState.get_save_data(),
+        "state": state_source.get_save_data(),
     }
     var path := _slot_path(slot)
     var temp := path + TEMP_SUFFIX
@@ -83,7 +88,7 @@ func load_slot(slot: int) -> Dictionary:
     if not prepared.ok:
         return _load_result(slot, false, StringName(prepared.reason), _backup_info(path))
 
-    if not GameState.load_save_data(prepared.data.state):
+    if not state_source.load_save_data(prepared.data.state):
         return _load_result(slot, false, &"corrupted", _backup_info(path))
 
     return _load_result(slot, true)
@@ -100,7 +105,7 @@ func load_backup(slot: int) -> Dictionary:
     var prepared := _prepare(_read_save(backup))
     if not prepared.ok:
         return _load_result(slot, false, StringName(prepared.reason))
-    if not GameState.load_save_data(prepared.data.state):
+    if not state_source.load_save_data(prepared.data.state):
         return _load_result(slot, false, &"corrupted")
 
     return _load_result(slot, true, &"", { "backup": true })

@@ -33,6 +33,7 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 | D-027 | 2026-12-10 | Rotation de la caméra sur A et E, déplacement sur ZQSD, flèches et clic droit glissé | Sur AZERTY, le Q de ZQSD occupe la touche que le GDD réservait à la rotation, donc la rotation passe sur A | Validé |
 | D-028 | 2026-12-11 | Grille de 2 m, `map_size` cases centrées sur l'origine, case (0, 0) au nord-ouest, x vers l'est et y vers le sud | Un repère unique et documenté évite les erreurs de conversion entre rendu, UI et simulation | Validé |
 | D-029 | 2026-12-11 | Les bâtiments sont des meshes procéduraux en GDScript | Sans Blender ni asset externe, les paliers de niveau et l'état en veille restent une source unique, versionnable et sans import binaire | Validé |
+| D-030 | 2026-12-11 | Les bâtiments de la démo sont construits en GDScript procédural, sans GLB ni Blender | Les props de niveau et la veille se pilotent par matériaux et visibilité, les triangles restent comptés en test, et il n'y a aucun asset binaire à importer | Validé |
 
 ## Modèle
 

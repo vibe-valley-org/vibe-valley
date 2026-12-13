@@ -6,6 +6,8 @@ extends RefCounted
 
 const TICKS_PER_SECOND := 10
 const DT_SECONDS := 0.1
+## Source unique des vitesses acceptées, partagée avec `GameState`.
+const ALLOWED_SPEEDS := [0.0, 1.0, 2.0, 4.0]
 
 var tick: int = 0
 var run_time_s: float = 0.0
@@ -242,7 +244,7 @@ func from_save_data(data: Dictionary) -> bool:
         return false
     if saved_act < 1 or saved_act > 3:
         return false
-    if not _is_allowed_speed(saved_speed):
+    if not is_allowed_speed(saved_speed):
         return false
 
     # La sauvegarde v1 ne contient pas les bâtiments. La v2 les ajoute (#45).
@@ -315,7 +317,12 @@ func _is_finite_number(value) -> bool:
 
 
 func _is_allowed_speed(value: float) -> bool:
-    for allowed in [0.0, 1.0, 2.0, 4.0]:
+    return is_allowed_speed(value)
+
+
+## Règle unique des vitesses : `GameState` et le chargement passent par ici.
+static func is_allowed_speed(value: float) -> bool:
+    for allowed in ALLOWED_SPEEDS:
         if is_equal_approx(value, allowed):
             return true
     return false

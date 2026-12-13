@@ -2,8 +2,9 @@ class_name CameraRig
 extends Node3D
 ## Rig de la caméra isométrique.
 ##
-## Tourne par paliers de 90° avec A et E, zoome sur trois niveaux à la molette,
-## et se déplace avec ZQSD ou les flèches, ou au clic droit glissé, sans sortir de la carte.
+## Tourne par paliers de 90° avec A et E (E fait partir la vue à droite, A à gauche),
+## zoome sur trois niveaux à la molette, et se déplace avec ZQSD ou les flèches,
+## ou au clic droit glissé, sans sortir de la carte.
 ## L'inclinaison de 35° et la projection orthogonale vivent dans la scène.
 ## Émet `camera_moved` dès que la vue change, pour que le survol du placement suive.
 
@@ -157,6 +158,11 @@ func configure_zoom(levels: Array, index := 0) -> void:
     _last_size = _camera.size
 
 
+## Applique un quart de tour : 1 vers la droite (E), -1 vers la gauche (A).
+##
+## `_target_degrees` compte les quarts tournés vers la droite, de 0 à 270, et reste
+## la source de `quarter_turns`. La scène prend l'angle opposé pour que la vue parte
+## effectivement du côté de la touche, comme dans un jeu de gestion classique.
 func _turn(direction: float) -> void:
     _target_degrees = fposmod(_target_degrees + direction * STEP_DEGREES, 360.0)
     _emit_orientation()
@@ -164,7 +170,8 @@ func _turn(direction: float) -> void:
         _turn_tween.kill()
     var current := fposmod(rotation_degrees.y, 360.0)
     rotation_degrees.y = current
-    var delta := wrapf(_target_degrees - current, -STEP_DEGREES * 2.0, STEP_DEGREES * 2.0)
+    var desired := fposmod(-_target_degrees, 360.0)
+    var delta := wrapf(desired - current, -STEP_DEGREES * 2.0, STEP_DEGREES * 2.0)
     _turn_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
     _turn_tween.tween_property(self, ^"rotation_degrees:y", current + delta, TURN_SECONDS)
     _turn_tween.tween_callback(_normalize_rotation)
@@ -172,10 +179,11 @@ func _turn(direction: float) -> void:
 
 ## Ramène l'angle affiché sur le tour cible, dans [0, 360).
 func _normalize_rotation() -> void:
-    rotation_degrees.y = _target_degrees
+    rotation_degrees.y = fposmod(-_target_degrees, 360.0)
 
 
 ## Préviens l'UI du quart de tour courant, normalisé de 0 à 3.
+## Les quarts se comptent vers la droite : E donne 1, A depuis zéro donne 3.
 func _emit_orientation() -> void:
     var bus := get_node_or_null("/root/EventBus")
     if bus == null or not bus.has_signal(&"camera_orientation_changed"):

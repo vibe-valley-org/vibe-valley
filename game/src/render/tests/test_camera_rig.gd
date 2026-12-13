@@ -50,24 +50,45 @@ func _test_clamp() -> void:
 
 
 func _test_turn() -> void:
-    _rig._turn(1.0)
-    _check(is_equal_approx(_rig._target_degrees, 90.0), "un tour à droite vaut 90°")
+    _reset_turn()
+    _press(&"camera_rotate_right")
     await _wait_turn()
-    _check(is_equal_approx(_rig.rotation_degrees.y, 90.0), "angle affiché après un tour")
-
-    for _index in 3:
-        _rig._turn(1.0)
-    await _wait_turn()
-    _check(is_equal_approx(_rig._target_degrees, 0.0), "quatre tours ramènent l'angle cible à zéro")
+    _check(is_equal_approx(_rig._target_degrees, 90.0), "un appui sur E tourne d'un quart à droite")
     _check(
-        is_equal_approx(_rig.rotation_degrees.y, 0.0),
-        "angle affiché normalisé après quatre tours"
+        is_equal_approx(_rig.rotation_degrees.y, 270.0),
+        "la scène prend le sens opposé pour que la vue parte à droite"
     )
 
-    _rig._turn(-1.0)
+    for _index in 3:
+        _press(&"camera_rotate_right")
     await _wait_turn()
-    _check(is_equal_approx(_rig._target_degrees, 270.0), "un tour à gauche depuis zéro")
-    _check(is_equal_approx(_rig.rotation_degrees.y, 270.0), "angle affiché après un tour à gauche")
+    _check(
+        is_equal_approx(_rig._target_degrees, 0.0),
+        "quatre appuis à droite ramènent l'angle cible à zéro"
+    )
+    _check(
+        is_equal_approx(_rig.rotation_degrees.y, 0.0),
+        "angle affiché normalisé après quatre appuis à droite"
+    )
+
+    _press(&"camera_rotate_left")
+    await _wait_turn()
+    _check(
+        is_equal_approx(_rig._target_degrees, 270.0),
+        "un appui sur A depuis zéro tourne à gauche"
+    )
+    _check(
+        is_equal_approx(_rig.rotation_degrees.y, 90.0),
+        "la scène prend le sens opposé pour que la vue parte à gauche"
+    )
+
+
+## Simule un appui clavier sur une action de rotation, comme au clavier.
+func _press(action: StringName) -> void:
+    var event := InputEventAction.new()
+    event.action = action
+    event.pressed = true
+    _rig._unhandled_input(event)
 
 
 func _wait_turn() -> void:
@@ -83,18 +104,23 @@ func _test_orientation_signal() -> void:
     bus.connect(&"camera_orientation_changed", func(turns: int) -> void: received.append(turns))
 
     _reset_turn()
-    _rig._turn(1.0)
-    _rig._turn(1.0)
-    _check(received == [1, 2], "deux tours à droite émettent 1 puis 2")
+    _press(&"camera_rotate_right")
+    _press(&"camera_rotate_right")
+    _check(received == [1, 2], "deux appuis sur E émettent 1 puis 2")
 
-    _rig._turn(-1.0)
-    _check(received == [1, 2, 1], "un tour à gauche depuis deux revient à 1")
+    _press(&"camera_rotate_left")
+    _check(received == [1, 2, 1], "un appui sur A depuis deux revient à 1")
 
     _reset_turn()
     received.clear()
     for _index in 4:
-        _rig._turn(1.0)
-    _check(received == [1, 2, 3, 0], "quatre tours à droite finissent sur zéro")
+        _press(&"camera_rotate_right")
+    _check(received == [1, 2, 3, 0], "quatre appuis sur E finissent sur zéro")
+
+    _reset_turn()
+    received.clear()
+    _press(&"camera_rotate_left")
+    _check(received == [3], "un appui sur A depuis zéro émet le quart 3")
 
 
 func _test_drag_recovery() -> void:

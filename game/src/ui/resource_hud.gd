@@ -54,7 +54,10 @@ func _disconnect_source() -> void:
 func _refresh() -> void:
     for index in KEYS.size():
         var key: String = KEYS[index]
-        var card := _row.get_node(NODES[index])
+        var card := _row.get_node_or_null(NODES[index])
+        if card == null:
+            push_error("resource_hud: carte %s introuvable" % NODES[index])
+            continue
         card.set_content(tr("ui.hud." + key), _value(key), tr("ui.hud." + key + "_hint"), _alert(key))
 
 

@@ -7,6 +7,7 @@ const EVENTS: EventLibrary = preload("res://data/events/event_library.tres")
 var _failures := 0
 var _triggered := 0
 var _resolved := 0
+var _last_applied := false
 var _triggered_ids: Array[StringName] = []
 var _context := {
     "act": 1,
@@ -97,9 +98,11 @@ func _test_effects() -> void:
     low_rep["reputation"] = 20.0
     results = manager.trigger(&"regulator", low_rep)
     _expect(is_equal_approx(_sum(results, "cash"), -130.0), "amende régulateur")
+    _expect(_applied(results), "régulateur appliqué")
     manager = _new_manager(1)
     results = manager.trigger(&"regulator", _context)
     _expect(is_zero_approx(_sum(results, "cash")), "régulateur protégé")
+    _expect(not _applied(results), "régulateur protégé non appliqué")
     manager = _new_manager(1)
     var window_only := low_rep.duplicate()
     window_only["commercial_revenue"] = 999999.0
@@ -198,6 +201,7 @@ func _test_choice() -> void:
     var choice_results := manager.choose(&"data_leak", &"pay_fine", _context)
     _expect(not manager.is_waiting(), "fuite reprise après choix")
     _expect(_filter(choice_results, "event_resolved").size() == 1, "fuite résolue")
+    _expect(_applied(choice_results), "fuite appliquée")
     _expect(is_equal_approx(_sum(choice_results, "cash"), -130.0), "fuite amende")
 
     manager = _new_manager(1)
@@ -330,6 +334,10 @@ func _test_burnout_sleep() -> void:
     var cell: Vector2i = buildings[0].cell
     GameState._apply_event_result({ "type": "burnout_start", "cell": cell })
     _expect(not buildings[0].active, "bureau inopérant pendant le burnout")
+    _expect(not GameState.set_building_active(cell, true), "réactivation refusée pendant le burnout")
+    _expect(not buildings[0].active and buildings[0].burnout, "burnout toujours actif après refus")
+    GameState._on_tick()
+    _expect(is_equal_approx(float(GameState.get_snapshot().upkeep_per_min), 20.0), "burnout garde les charges")
     GameState.set_building_active(cell, false)
     GameState._apply_event_result({ "type": "burnout_end", "cell": cell })
     _expect(not buildings[0].active, "burnout ne réveille pas un bureau mis en veille")
@@ -390,8 +398,14 @@ func _on_triggered(event_id: StringName) -> void:
     _triggered_ids.append(event_id)
 
 
-func _on_resolved(_event_id: StringName, _choice_id: StringName) -> void:
+func _on_resolved(_event_id: StringName, _choice_id: StringName, applied: bool) -> void:
     _resolved += 1
+    _last_applied = applied
+
+
+func _applied(results: Array[Dictionary]) -> bool:
+    var resolved := _filter(results, "event_resolved")
+    return not resolved.is_empty() and bool(resolved[0].get("applied", false))
 
 
 func _expect(condition: bool, label: String) -> void:

@@ -124,3 +124,16 @@ ui.rank.empty,Aucune partie enregistrée,No runs yet
 ui.rank.error,Écriture du classement impossible,Could not save leaderboard
 ui.rank.invalid,Code de partie invalide,Invalid run code
 ui.rank.stats,Seed %s · %.2f %% · %d $ · Acte %d · %s · %d s,Seed %s · %.2f %% · $%d · Act %d · %s · %d s
+ui.pref.Master,Volume général,Master volume
+ui.pref.Music,Musique,Music
+ui.pref.SFX,Effets sonores,Sound effects
+ui.pref.Voice,Voix,Voice
+ui.pref.size,Taille des menus,Menu text size
+ui.pref.contrast,Contraste renforcé,High contrast
+ui.pref.palette,Daltonisme · HUD bleu et orange,Colorblind mode · Blue and orange HUD
+ui.pref.fullscreen,Plein écran,Fullscreen
+ui.pref.credits,Crédits,Credits
+ui.pref.team,Mattia · Rendu   Lucas · Simulation   Julien · Interface,Mattia · Art   Lucas · Simulation   Julien · UI
+ui.pref.fonts,Bricolage Grotesque · Inter · JetBrains Mono · OFL 1.1,Bricolage Grotesque · Inter · JetBrains Mono · OFL 1.1
+ui.pref.art,Icônes Lucide · ISC   Modèles · Équipe Vibe Valley,Lucide icons · ISC   Models · Team Vibe Valley
+ui.pref.error,Enregistrement des options impossible,Could not save options

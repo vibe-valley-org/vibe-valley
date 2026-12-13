@@ -158,9 +158,13 @@ func end_burnout(cell: Vector2i) -> bool:
     return true
 
 
-func upgrade_building(cell: Vector2i) -> bool:
+## `max_level` vient de l'appelant : plafond absolu de `BuildingData` croisé
+## avec le plafond d'acte du profil, comme dans GameState.
+func upgrade_building(cell: Vector2i, max_level: int) -> bool:
     var building := get_building_at(cell)
     if building == null:
+        return false
+    if building.level >= max_level:
         return false
     building.level += 1
     return true

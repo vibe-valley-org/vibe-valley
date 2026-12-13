@@ -227,7 +227,7 @@ func _on_building_upgrade_requested(building_id: StringName, cell: Vector2i) -> 
         EventBus.upgrade_rejected.emit(&"not_enough_cash")
         return
 
-    if not _sim.upgrade_building(cell):
+    if not _sim.upgrade_building(cell, max_level):
         EventBus.upgrade_rejected.emit(&"locked")
         return
 

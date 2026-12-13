@@ -49,12 +49,18 @@ func refresh_offers(act: int, reputation: float, hype: float) -> void:
     var rate := reference_rate()
     offers.clear()
     for slot in [0, 1, 2]:
-        offers.append(_select_offer(slot, rate, act, reputation, hype))
+        var offer := _select_offer(slot, rate, act, reputation, hype)
+        if offer.is_empty():
+            continue
+        offers.append(offer)
 
 
 func _select_offer(slot: int, rate: float, act: int, reputation: float, hype: float) -> Dictionary:
+    ## `assert` est inopérant en release : un slot sans candidat est ignoré.
     var candidates := library.get_by_slot(slot)
-    assert(not candidates.is_empty(), "Aucun contrat pour le slot %d" % slot)
+    if candidates.is_empty():
+        push_error("Aucun contrat pour le slot %d" % slot)
+        return {}
 
     var data: ContractData = candidates[candidates.size() - 1]
     for candidate in candidates:

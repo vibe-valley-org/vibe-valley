@@ -50,12 +50,24 @@ func _on_build_mode_cancelled() -> void:
 
 
 func _process(delta: float) -> void:
+    _poll_drag()
     var direction := Input.get_vector(
         &"camera_pan_left", &"camera_pan_right", &"camera_pan_up", &"camera_pan_down"
     )
     if direction == Vector2.ZERO:
         return
     pan(Vector2(direction.x, -direction.y) * PAN_SPEED * delta)
+
+
+## Coupe le glissé quand le relâchement du clic droit s'est perdu.
+func _poll_drag() -> void:
+    if _dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+        _dragging = false
+
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+        _dragging = false
 
 
 func _unhandled_input(event: InputEvent) -> void:

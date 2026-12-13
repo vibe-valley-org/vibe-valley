@@ -28,6 +28,7 @@ func _run() -> void:
         _test_clamp()
         await _test_turn()
         _test_orientation_signal()
+        _test_drag_recovery()
     _main.queue_free()
     await process_frame
     print("Caméra: ", "PASS" if _failures == 0 else "FAIL (%d)" % _failures)
@@ -88,6 +89,16 @@ func _test_orientation_signal() -> void:
     for _index in 4:
         _rig._turn(1.0)
     _check(received == [1, 2, 3, 0], "quatre tours à droite finissent sur zéro")
+
+
+func _test_drag_recovery() -> void:
+    _rig._dragging = true
+    _rig._poll_drag()
+    _check(not _rig._dragging, "le glissé tombe quand le clic droit n'est plus enfoncé")
+
+    _rig._dragging = true
+    _rig.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+    _check(not _rig._dragging, "le glissé tombe quand la fenêtre perd le focus")
 
 
 func _reset_turn() -> void:

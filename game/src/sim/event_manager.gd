@@ -151,6 +151,9 @@ func choose(event_id: StringName, choice_id: StringName, context: Dictionary) ->
 func _trigger_tick(context: Dictionary) -> Array[Dictionary]:
     var data := _pick_event()
     if data == null:
+        # Bibliothèque vide ou entièrement filtrée : replanifier pour ne pas
+        # rescanner la bibliothèque à chaque tick.
+        next_event_tick = tick + _rng.randi_range(MIN_INTERVAL_TICKS, MAX_INTERVAL_TICKS)
         return []
     return trigger(data.id, context)
 

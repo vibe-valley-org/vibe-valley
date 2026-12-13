@@ -106,3 +106,14 @@ ui.act.3,Acte 3 · Datacenter,Act 3 · Data center
 ui.act.1.detail,Garage · Bureau + rack + hub pour vendre. Visez 15 000 $ de recettes commerciales.,Garage · Build a desk + rack + hub to sell. Reach $15 000 in sales.
 ui.act.2.detail,Open space · Studio + PR + sous-station disponibles. Construisez le campus à 80 000 $ de ventes et 40 de réputation.,Open office · Studio + PR + substation unlocked. Build the campus at $80 000 in sales and 40 reputation.
 ui.act.3.detail,Datacenter · Niveau 5 débloqué ! Pour l’IPO atteignez 50 % de slopshare et au moins 10 de réputation.,Data center · Level 5 unlocked! Reach 50% slopshare and at least 10 reputation for the IPO.
+ui.end.ipo,IPO réussie · Slop City entre en Bourse,IPO complete · Slop City goes public
+ui.end.bankruptcy,Faillite · Réduisez les frais avant la prochaine expansion.,Bankruptcy · Cut upkeep before expanding again.
+ui.end.shutdown,Shutdown · Préservez votre réputation en réduisant le slop.,Shutdown · Protect your reputation by lowering slop.
+ui.end.solo,PDG du garage et de la machine à café,CEO of the garage and the coffee machine
+ui.end.team,Ministre des prompts à la chaîne,Chief prompt assembly officer
+ui.end.stats,Seed %d   ·   Slopshare %.2f %%   ·   %d agents,Seed %d   ·   Slopshare %.2f %%   ·   %d agents
+ui.end.money,Trésorerie %.0f $   ·   Ventes %.0f $,Cash $%.0f   ·   Sales $%.0f
+ui.end.export,Exporter en PNG,Export PNG
+ui.end.error,Export impossible,Export failed
+ui.end.replay,Rejouer,Play again
+ui.end.free,Continuer en mode libre,Continue in free play

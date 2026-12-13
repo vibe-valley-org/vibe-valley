@@ -199,79 +199,98 @@ func to_save_data() -> Dictionary:
 
 
 func from_save_data(data: Dictionary) -> bool:
+    var values := validate_save_data(data)
+    if values.is_empty():
+        return false
+    _apply_save_values(values)
+    return true
+
+
+## Valide un état sauvegardé et renvoie ses valeurs normalisées, ou `{}` si
+## l'état est invalide. `SaveManager.slot_info` passe par ici : le chargement
+## et l'aperçu d'un slot partagent exactement la même validation.
+func validate_save_data(data: Dictionary) -> Dictionary:
     for key in ["tick", "slop_meter", "run_seed", "act"]:
         if not data.has(key) or not _is_int_value(data[key]):
-            return false
+            return {}
     for key in ["run_time_s", "cash", "compute", "hype", "reputation", "slopshare", "speed"]:
         if not data.has(key) or not _is_finite_number(data[key]):
-            return false
+            return {}
 
     var saved_revenue := 0.0
     if data.has("commercial_revenue"):
         if not _is_finite_number(data["commercial_revenue"]):
-            return false
+            return {}
         saved_revenue = float(data["commercial_revenue"])
         if saved_revenue < 0.0:
-            return false
+            return {}
 
     var end_state := _read_end_state(data)
     if end_state.is_empty():
-        return false
+        return {}
 
-    var saved_tick := int(data.tick)
-    var saved_time := float(data.run_time_s)
-    var saved_cash := float(data.cash)
-    var saved_compute := float(data.compute)
-    var saved_hype := float(data.hype)
-    var saved_reputation := float(data.reputation)
-    var saved_slopshare := float(data.slopshare)
-    var saved_meter := int(data.slop_meter)
-    var saved_speed := float(data.speed)
-    var saved_seed := int(data.run_seed)
-    var saved_act := int(data.act)
+    var values := {
+        "tick": int(data.tick),
+        "run_time_s": float(data.run_time_s),
+        "cash": float(data.cash),
+        "commercial_revenue": saved_revenue,
+        "compute": float(data.compute),
+        "hype": float(data.hype),
+        "reputation": float(data.reputation),
+        "slopshare": float(data.slopshare),
+        "slop_meter": int(data.slop_meter),
+        "speed": float(data.speed),
+        "run_seed": int(data.run_seed),
+        "act": int(data.act),
+    }
+    values.merge(end_state)
+    return values if _is_coherent(values) else {}
 
-    if saved_tick < 0 or saved_time < 0.0:
-        return false
-    if saved_compute < 0.0:
-        return false
-    if saved_hype < 0.0 or saved_hype > 100.0:
-        return false
-    if saved_reputation < 0.0 or saved_reputation > 100.0:
-        return false
-    if saved_slopshare < 0.0 or saved_slopshare > 100.0:
-        return false
-    if saved_meter < 0 or saved_meter > 100:
-        return false
-    if saved_act < 1 or saved_act > 3:
-        return false
-    if not is_allowed_speed(saved_speed):
-        return false
 
+## Bornes et invariants des valeurs lues.
+func _is_coherent(values: Dictionary) -> bool:
+    if int(values.tick) < 0 or float(values.run_time_s) < 0.0:
+        return false
+    if float(values.compute) < 0.0:
+        return false
+    if float(values.hype) < 0.0 or float(values.hype) > 100.0:
+        return false
+    if float(values.reputation) < 0.0 or float(values.reputation) > 100.0:
+        return false
+    if float(values.slopshare) < 0.0 or float(values.slopshare) > 100.0:
+        return false
+    if int(values.slop_meter) < 0 or int(values.slop_meter) > 100:
+        return false
+    if int(values.act) < 1 or int(values.act) > 3:
+        return false
+    return is_allowed_speed(float(values.speed))
+
+
+func _apply_save_values(values: Dictionary) -> void:
     # La sauvegarde v1 ne contient pas les bâtiments. La v2 les ajoute (#45).
     # Un acte 3 chargé sans campus reste acte 3 : l'invariant sera revérifié en v2.
     clear_buildings()
 
-    tick = saved_tick
+    tick = int(values.tick)
     run_time_s = tick * DT_SECONDS
-    cash = saved_cash
-    commercial_revenue = saved_revenue
+    cash = float(values.cash)
+    commercial_revenue = float(values.commercial_revenue)
     # La fenêtre de 60 s est reconstruite après le chargement. #45 v2.
     commercial_revenue_60s = 0.0
     recent_revenue.clear()
-    compute = saved_compute
-    hype = saved_hype
-    reputation = saved_reputation
-    slopshare = saved_slopshare
-    slop_meter = saved_meter
-    speed = saved_speed
-    run_seed = saved_seed
-    act = saved_act
-    victory = bool(end_state.victory)
-    finished = bool(end_state.finished)
-    cash_negative_ticks = int(end_state.cash_negative_ticks)
-    zero_reputation_ticks = int(end_state.zero_reputation_ticks)
+    compute = float(values.compute)
+    hype = float(values.hype)
+    reputation = float(values.reputation)
+    slopshare = float(values.slopshare)
+    slop_meter = int(values.slop_meter)
+    speed = float(values.speed)
+    run_seed = int(values.run_seed)
+    act = int(values.act)
+    victory = bool(values.victory)
+    finished = bool(values.finished)
+    cash_negative_ticks = int(values.cash_negative_ticks)
+    zero_reputation_ticks = int(values.zero_reputation_ticks)
     _reset_rates()
-    return true
 
 
 ## Lit l'état de fin de run. Une clé absente garde la valeur par défaut de la v1,

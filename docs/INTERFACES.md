@@ -59,7 +59,7 @@ Tous les signaux sont définis dans `EventBus`. Les identifiants sont en anglais
 | `contract_completed` | `contract_id: StringName, success: bool` | R2 | R3 | réussite, échec ou abandon |
 | `event_triggered` | `event_id: StringName` | R2 | R3 | event |
 | `event_choice_made` | `event_id: StringName, choice_id: StringName` | R3 | R2 | choix dans la carte |
-| `event_resolved` | `event_id: StringName, choice_id: StringName` | R2 | R3 | après application des effets |
+| `event_resolved` | `event_id: StringName, choice_id: StringName, applied: bool` | R2 | R3 | après application des effets ; `applied` est faux si aucun effet n'a été appliqué (protection ou cible absente) |
 | `save_requested` | `slot: int` | R3 | R2 | menu ou sauvegarde auto |
 | `game_saved` | `slot: int, success: bool` | R2 | R3 | après écriture |
 | `load_requested` | `slot: int` | R3 | R2 | menu |
@@ -111,11 +111,13 @@ Notes :
 
 Aucun consommateur ne modifie le dictionnaire. R3 formate les nombres, R1 utilise `act`, `speed` et `tick` pour les effets.
 
-`GameState.get_buildings()` renvoie une copie du tableau des `BuildingInstance` de la run pour R1 et R3, avec `id`, `cell`, `footprint`, `level` et `active`. Le tableau et les instances sont en lecture seule : R1 et R3 ne doivent ni ajouter, ni retirer, ni modifier un bâtiment. R1 recharge les vues sur `run_started` et les met à jour sur `building_placed` et `building_upgraded`.
+`GameState.get_buildings()` renvoie une copie du tableau des `BuildingInstance` de la run pour R1 et R3, avec `id`, `cell`, `footprint`, `level`, `active` et `burnout`. Le tableau et les instances sont en lecture seule : R1 et R3 ne doivent ni ajouter, ni retirer, ni modifier un bâtiment. R1 recharge les vues sur `run_started` et les met à jour sur `building_placed` et `building_upgraded`.
 
 `GameState.get_purchase_cost(building_id)` renvoie le coût réel de la prochaine copie, inflation comprise. R1 l'affiche sur le ghost et R3 dans le panneau : ni l'un ni l'autre ne recalcule ce prix.
 
 `GameState.get_contract_offers()` renvoie une copie des dictionnaires d'offres de contrat, avec `contract_id`, `quota`, `prime`, `locked`, `reason` et `data` (Resource `ContractData` partagée en lecture seule). `GameState.get_active_contract()` renvoie une copie du dictionnaire du contrat actif, avec `contract_id`, `quota`, `prime`, `progress`, `deadline_tick`, `remaining_ticks`, `quality_min` et `data`. R3 utilise `remaining_ticks` pour le compte à rebours et lit le reste sans le modifier.
+
+`GameState.get_active_event()` renvoie une copie de l'event actif, avec `event_id`, `started_tick` et `data` (Resource `EventData` en lecture seule). `GameState.get_event_data(event_id)` renvoie une copie de l'`EventData` du catalogue, utile pour un event instantané déjà résolu. R3 lit les clés i18n et les choix sans modifier les Resources.
 
 ## 5. Flux de construction
 
@@ -160,10 +162,14 @@ Les contrats ne sont pas encore sauvegardés en v1. #45 les ajoute en v2.
 Events :
 
 1. R2 émet `event_triggered(event_id)`.
-2. R3 affiche la carte et les choix.
+2. R3 lit `GameState.get_active_event()` ou `GameState.get_event_data(event_id)` et affiche la carte et les choix.
 3. R3 émet `event_choice_made(event_id, choice_id)`.
-4. R2 applique les effets et émet `event_resolved`.
+4. R2 applique les effets et émet `event_resolved(event_id, choice_id, applied)`.
 5. R3 ferme la carte et met à jour le HUD via `resources_changed`.
+
+Un event sans choix est résolu dans le tick avec `choice_id = auto`. Si l'event a des choix et que `EconomyProfile.choice_events_enabled` est vrai, R2 suspend le tick et les contrats jusqu'à `event_choice_made`. Le drapeau reste à `false` tant que l'interface de choix (#55) n'est pas livrée : `EventManager` écarte alors les events à choix du tirage et la partie continue. Il passera à `true` avec l'UI. `applied` vaut `false` quand aucun effet n'a été appliqué, par exemple quand les protections ont bloqué l'event ou qu'aucun bureau actif n'était disponible.
+
+Les events ne sont pas encore sauvegardés en v1. #45 les ajoute en v2.
 
 ## 7. Flux sauvegarde et run
 
@@ -213,7 +219,7 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 
 `BuildingInstance` (runtime, `RefCounted`) :
 
-- `id: StringName`, `cell: Vector2i`, `footprint: Vector2i`, `level: int`, `active: bool`.
+- `id: StringName`, `cell: Vector2i`, `footprint: Vector2i`, `level: int`, `active: bool`, `burnout: bool`.
 
 `BuildingLibrary` :
 
@@ -237,6 +243,8 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 - `building_caps: Array[int]`, `max_levels: Array[int]`
 - `act2_revenue`, `act3_revenue`, `act3_min_reputation`
 - `inflation`, `fail_negative_cash_seconds`, `fail_zero_reputation_seconds`
+- `event_gravity`, gravité des réductions et des amendes
+- `choice_events_enabled: bool`, autorise le tirage des events à choix. Faux tant que #55 n'est pas livrée.
 
 `Economy` :
 
@@ -267,9 +275,32 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 - `advance` renvoie les résultats de réussite ou d'échec ; `GameState` applique les effets et émet les signaux.
 - `abandon` renvoie le même type de résultat qu'un échec, avec `abandoned: true`.
 
+`EventEffect` :
+
+- `kind: String`, une valeur de `none`, `production_multiplier`, `compute_multiplier`, `demand_multiplier`, `quality_bonus`, `hype`, `reputation`, `fine`, `subsidy`, `burnout`.
+- `value: float`, `duration_s: float`.
+- `condition_kind: String`, une valeur de `none`, `reputation_below`, `reputation_below_without_pr2`, avec `condition_value: float`.
+
+`EventChoice` :
+
+- `id: StringName`, `i18n_key: StringName`, `effects: Array[EventEffect]`.
+
 `EventData` :
 
-- `id`, `i18n_key`, `choices`, `effects`.
+- `id: StringName`, `i18n_key: StringName`, `effects: Array[EventEffect]`, `choices: Array[EventChoice]`.
+- `has_choices() -> bool`.
+
+`EventLibrary` :
+
+- `events: Array[EventData]`, `get_by_id(id: StringName) -> EventData`.
+
+`EventManager` :
+
+- Cycle de vie pur, sans noeud ni signal.
+- Cadence : premier event à 180 s, puis un toutes les 120 à 180 s, jamais le même deux fois de suite. Les events à choix sont exclus du tirage tant que `choice_events_enabled` est faux.
+- Gravité : `EconomyProfile.event_gravity` s'applique aux multiplicateurs inférieurs à 1 et aux amendes, pas aux bonus.
+- `trigger`, `advance`, `choose`, `get_modifiers`, `get_active_event`, `is_waiting`.
+- `advance` et `choose` renvoient les résultats ; `GameState` applique les effets et émet les signaux.
 
 R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les modifie pas. R1 lit `view_id` pour choisir la scène visuelle. Les textes sont des clés i18n, jamais des phrases.
 
@@ -323,6 +354,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - R2 : overlay de debug `F3`, taux réels de la run et multiplicateurs.
 - R2 : tests des contrats `test_contracts` et `test_contract_runtime`.
 - R2 : test de progression `test_progression_act2`.
+- R2 : test des events `test_events`.
 - R2 : test de progression `test_progression_act3`.
 - R2 : les tests qui étendent `Node` ne se lancent pas avec `--script` direct. Les exécuter via `godot4 --headless --path game --script res://tests/run_node_test.gd -- res://tests/test_building_inventory.gd`.
 - R1 : test manuel de la caméra, de la grille, du ghost, des placements et des refus.

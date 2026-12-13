@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://src/sim/event_data.gd" id="1_event"]
+[ext_resource type="Script" path="res://src/sim/event_effect.gd" id="2_effect"]
+[ext_resource type="Script" path="res://src/sim/event_choice.gd" id="3_choice"]
+
+[sub_resource type="Resource" id="choice_1_effect_1"]
+script = ExtResource("2_effect")
+kind = "fine"
+value = 0.0
+duration_s = 0.0
+condition_kind = "none"
+condition_value = 0.0
+
+[sub_resource type="Resource" id="choice_1"]
+script = ExtResource("3_choice")
+id = &"pay_fine"
+i18n_key = &"event.data_leak.pay_fine"
+effects = Array[EventEffect]([SubResource("choice_1_effect_1")])
+
+[sub_resource type="Resource" id="choice_2_effect_1"]
+script = ExtResource("2_effect")
+kind = "reputation"
+value = -4.0
+duration_s = 0.0
+condition_kind = "none"
+condition_value = 0.0
+
+[sub_resource type="Resource" id="choice_2"]
+script = ExtResource("3_choice")
+id = &"accept_reputation"
+i18n_key = &"event.data_leak.accept_reputation"
+effects = Array[EventEffect]([SubResource("choice_2_effect_1")])
+
+[resource]
+script = ExtResource("1_event")
+id = &"data_leak"
+i18n_key = &"event.data_leak"
+effects = Array[EventEffect]([])
+choices = Array[EventChoice]([SubResource("choice_1"), SubResource("choice_2")])

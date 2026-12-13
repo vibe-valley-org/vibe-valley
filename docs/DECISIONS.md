@@ -33,6 +33,8 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 | D-027 | 2026-12-10 | Rotation de la caméra sur A et E, déplacement sur ZQSD, flèches et clic droit glissé | Sur AZERTY, le Q de ZQSD occupe la touche que le GDD réservait à la rotation, donc la rotation passe sur A | Validé |
 | D-028 | 2026-12-11 | Grille de 2 m, `map_size` cases centrées sur l'origine, case (0, 0) au nord-ouest, x vers l'est et y vers le sud | Un repère unique et documenté évite les erreurs de conversion entre rendu, UI et simulation | Validé |
 | D-030 | 2026-12-11 | Les bâtiments de la démo sont construits en GDScript procédural, sans GLB ni Blender | Les props de niveau et la veille se pilotent par matériaux et visibilité, les triangles restent comptés en test, et il n'y a aucun asset binaire à importer | Validé |
+| D-031 | 2026-12-12 | Les events à choix restent hors tirage tant que #55 n'est pas livrée : `choice_events_enabled` vaut `false` et `EventManager` les écarte. | Le tick ne peut pas se suspendre sans interface de choix ; le drapeau sera activé avec l'UI. | Validé |
+| D-032 | 2026-12-12 | Au chargement d'une sauvegarde v1, la fenêtre `commercial_revenue_60s` repart à zéro ; la v2 (#45) la sauvegarde et la restaure. | La v1 ne contient pas cette fenêtre ; la reconstruire à zéro évite d'inventer des recettes, et la v2 corrige la persistance. | Validé |
 
 ## Modèle
 

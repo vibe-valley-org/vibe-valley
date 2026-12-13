@@ -1,5 +1,5 @@
 extends Node
-## Wrapper mince autour de SimState et ContractManager.
+## Wrapper mince autour de SimState, ContractManager et EventManager.
 ##
 ## Écrit par R2, lu par R1 et R3 via EventBus. Le tick tourne à 10 Hz et
 ## avance 1, 2 ou 4 ticks par période selon la vitesse choisie.
@@ -8,6 +8,7 @@ const DEFAULT_CONFIG: SimConfig = preload("res://data/sim_config.tres")
 const BUILDINGS: BuildingLibrary = preload("res://data/buildings/building_library.tres")
 const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 const CONTRACTS: ContractLibrary = preload("res://data/contracts/contract_library.tres")
+const EVENTS: EventLibrary = preload("res://data/events/event_library.tres")
 const ALLOWED_SPEEDS := [0.0, 1.0, 2.0, 4.0]
 
 var _sim := SimState.new()
@@ -16,12 +17,14 @@ var _was_paused := false
 var _run_finished_emitted := false
 var _economy := Economy.new(PROFILE, BUILDINGS)
 var _contracts := ContractManager.new(PROFILE, CONTRACTS)
+var _events := EventManager.new(PROFILE, EVENTS)
 
 
 func _ready() -> void:
     _sim.apply_config(DEFAULT_CONFIG)
     _run_finished_emitted = false
     _contracts.reset(_sim.act, _sim.reputation, _sim.hype)
+    _events.reset(_sim.run_seed)
 
     _timer = Timer.new()
     _timer.name = "TickTimer"
@@ -38,6 +41,7 @@ func _ready() -> void:
     EventBus.contract_accepted.connect(_on_contract_accepted)
     EventBus.contract_declined.connect(_on_contract_declined)
     EventBus.contract_abandon_requested.connect(_on_contract_abandon_requested)
+    EventBus.event_choice_made.connect(_on_event_choice_made)
     call_deferred("_emit_contract_offers")
 
 
@@ -71,6 +75,17 @@ func get_active_contract() -> Dictionary:
     return copy
 
 
+func get_active_event() -> Dictionary:
+    return _events.get_active_event()
+
+
+func get_event_data(event_id: StringName) -> EventData:
+    var data := EVENTS.get_by_id(event_id)
+    if data == null:
+        return null
+    return data.duplicate(true)
+
+
 func get_save_data() -> Dictionary:
     return _sim.to_save_data()
 
@@ -83,6 +98,9 @@ func load_save_data(data: Dictionary) -> bool:
     if not _contracts.active.is_empty():
         push_warning("GameState: contrat actif perdu au chargement, la sauvegarde v1 ne le contient pas.")
     _contracts.reset(_sim.act, _sim.reputation, _sim.hype)
+    if _events.is_waiting():
+        push_warning("GameState: event actif perdu au chargement, la sauvegarde v1 ne le contient pas.")
+    _events.reset(_sim.run_seed)
     _was_paused = is_zero_approx(_sim.speed)
     EventBus.run_started.emit(_sim.run_seed)
     EventBus.speed_changed.emit(_sim.speed)
@@ -123,6 +141,7 @@ func request_new_run(seed_value: int) -> void:
     _sim.run_seed = seed_value
     _run_finished_emitted = false
     _contracts.reset(_sim.act, _sim.reputation, _sim.hype)
+    _events.reset(seed_value)
     _was_paused = false
 
     EventBus.speed_changed.emit(_sim.speed)
@@ -218,7 +237,7 @@ func _on_building_upgrade_requested(building_id: StringName, cell: Vector2i) -> 
 
 
 func _on_tick() -> void:
-    if _sim.finished:
+    if _sim.finished or _events.is_waiting():
         return
 
     var ticks := int(_sim.speed)
@@ -230,7 +249,7 @@ func _on_tick() -> void:
 
     _was_paused = false
     for i in range(ticks):
-        _sim.advance_tick(_economy)
+        _sim.advance_tick(_economy, _events.get_modifiers())
         var results := _contracts.advance(
             1,
             _sim.act,
@@ -247,6 +266,12 @@ func _on_tick() -> void:
             _emit_contract_offers()
         elif _contracts.tick % ContractManager.REFRESH_TICKS == 0:
             _emit_contract_offers()
+
+        var event_results := _events.advance(1, _event_context())
+        for event_result in event_results:
+            _apply_event_result(event_result)
+        if _events.is_waiting():
+            break
         if _sim.finished or (_sim.victory and not _run_finished_emitted):
             break
 
@@ -260,6 +285,46 @@ func _on_tick() -> void:
 
     EventBus.tick_advanced.emit(_sim.tick)
     EventBus.resources_changed.emit(_sim.get_snapshot())
+
+
+func _on_event_choice_made(event_id: StringName, choice_id: StringName) -> void:
+    var results := _events.choose(event_id, choice_id, _event_context())
+    for result in results:
+        _apply_event_result(result)
+    EventBus.resources_changed.emit(_sim.get_snapshot())
+
+
+func _apply_event_result(result: Dictionary) -> void:
+    match String(result.get("type", "")):
+        "event_triggered":
+            EventBus.event_triggered.emit(result.event_id)
+        "event_resolved":
+            EventBus.event_resolved.emit(result.event_id, result.choice_id, bool(result.get("applied", false)))
+        "hype":
+            _sim.hype = clampf(_sim.hype + float(result.value), 0.0, 100.0)
+        "reputation":
+            _sim.reputation = clampf(_sim.reputation + float(result.value), 0.0, 100.0)
+        "cash":
+            _sim.cash += float(result.value)
+        "burnout_start":
+            _sim.start_burnout(result.cell)
+        "burnout_end":
+            _sim.end_burnout(result.cell)
+
+
+func _event_context() -> Dictionary:
+    var desks: Array[Vector2i] = []
+    for building in _sim.get_buildings():
+        if building.active and building.id == &"desk":
+            desks.append(building.cell)
+    return {
+        "act": _sim.act,
+        "reputation": _sim.reputation,
+        "hype": _sim.hype,
+        "commercial_revenue_60s": _sim.commercial_revenue_60s,
+        "has_pr2": _sim.has_building_at_level(&"pr", 2),
+        "active_desks": desks,
+    }
 
 
 func _on_contract_accepted(contract_id: StringName) -> void:

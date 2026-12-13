@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EventLibrary" load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://src/sim/event_library.gd" id="1_library"]
+[ext_resource type="Resource" path="res://data/events/influencer.tres" id="event_0"]
+[ext_resource type="Resource" path="res://data/events/hallucination.tres" id="event_1"]
+[ext_resource type="Resource" path="res://data/events/power_outage.tres" id="event_2"]
+[ext_resource type="Resource" path="res://data/events/bad_buzz.tres" id="event_3"]
+[ext_resource type="Resource" path="res://data/events/regulator.tres" id="event_4"]
+[ext_resource type="Resource" path="res://data/events/data_leak.tres" id="event_5"]
+[ext_resource type="Resource" path="res://data/events/rival_unicorn.tres" id="event_6"]
+[ext_resource type="Resource" path="res://data/events/viral_meme.tres" id="event_7"]
+[ext_resource type="Resource" path="res://data/events/agent_burnout.tres" id="event_8"]
+[ext_resource type="Resource" path="res://data/events/new_model.tres" id="event_9"]
+[ext_resource type="Resource" path="res://data/events/ai_grant.tres" id="event_10"]
+[ext_resource type="Resource" path="res://data/events/surprise_audit.tres" id="event_11"]
+
+[resource]
+script = ExtResource("1_library")
+events = Array[EventData]([ExtResource("event_0"), ExtResource("event_1"), ExtResource("event_2"), ExtResource("event_3"), ExtResource("event_4"), ExtResource("event_5"), ExtResource("event_6"), ExtResource("event_7"), ExtResource("event_8"), ExtResource("event_9"), ExtResource("event_10"), ExtResource("event_11")])

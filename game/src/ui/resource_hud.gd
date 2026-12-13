@@ -55,10 +55,18 @@ func _refresh() -> void:
     for index in KEYS.size():
         var key: String = KEYS[index]
         var card := _row.get_node(NODES[index])
-        var alert: bool = key == "cash" and _snapshot.get(key, 0.0) < 0.0
-        if key == "compute" and _snapshot.has("compute_consumed_per_min"):
-            alert = _snapshot.get(key, 0.0) < _snapshot["compute_consumed_per_min"]
-        card.set_content(tr("ui.hud." + key), _value(key), tr("ui.hud." + key + "_hint"), alert)
+        card.set_content(tr("ui.hud." + key), _value(key), tr("ui.hud." + key + "_hint"), _alert(key))
+
+
+## Une alerte ne se calcule que sur une valeur réellement reçue.
+func _alert(key: String) -> bool:
+    if not _snapshot.has(key):
+        return false
+    if key == "cash":
+        return _snapshot[key] < 0.0
+    if key == "compute" and _snapshot.has("compute_consumed_per_min"):
+        return _snapshot[key] < _snapshot["compute_consumed_per_min"]
+    return false
 
 
 func _value(key: String) -> String:

@@ -51,6 +51,11 @@ func _build_interface() -> void:
     content.add_theme_font_override("font", BODY_FONT)
     content.add_theme_constant_override("separation", 8)
     _panel.add_child(content)
+    var title := Label.new()
+    title.text = "save_panel.title"
+    title.add_theme_font_override("font", preload("res://assets/fonts/bricolage_grotesque.ttf"))
+    title.add_theme_font_size_override("font_size", 28)
+    content.add_child(title)
     _rows = VBoxContainer.new()
     _rows.add_theme_constant_override("separation", 8)
     content.add_child(_rows)
@@ -62,6 +67,9 @@ func _build_interface() -> void:
     close.pressed.connect(_close)
     content.add_child(close)
     _confirm = ConfirmationDialog.new()
+    _confirm.theme = root.theme
+    _confirm.exclusive = true
+    _confirm.get_ok_button().theme_type_variation = &"PrimaryButton"
     _confirm.confirmed.connect(_confirmed)
     _confirm.canceled.connect(_cancel_pending)
     root.add_child(_confirm)
@@ -73,7 +81,8 @@ func _open() -> void:
     _message.text = ""
     _refresh()
     _panel.visible = true
-    _panel.get_viewport().gui_release_focus()
+    var close := _panel.get_child(0).get_child(-1) as Button
+    close.grab_focus()
 
 func _close() -> void:
     _panel.visible = false

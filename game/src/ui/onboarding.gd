@@ -46,6 +46,7 @@ func _build_ui() -> void:
     _text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     box.add_child(_text)
     _skip = Button.new()
+    _skip.custom_minimum_size.y = 48
     _skip.text = "onboarding.skip"
     _skip.pressed.connect(stop)
     box.add_child(_skip)
@@ -95,7 +96,8 @@ func _refresh() -> void:
     if target != null and target.get("_toggle") != null:
         var button: Control = target.get("_toggle")
         var rect := button.get_global_rect()
-        _card.position = Vector2(rect.position.x, rect.end.y + 8.0)
+        var x := rect.end.x + 8.0 if _step < 3 else rect.position.x - _card.size.x - 8.0
+        _card.position = Vector2(x, rect.position.y)
     else:
         _card.position = Vector2(24, 152)
 

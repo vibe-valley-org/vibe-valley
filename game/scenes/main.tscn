@@ -16,6 +16,8 @@
 
 [ext_resource type="Script" path="res://src/ui/save_panel.gd" id="ui_save_panel"]
 
+[ext_resource type="Script" path="res://src/render/placed_buildings.gd" id="placed_buildings"]
+
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.27, 0.47, 0.72, 1)
 sky_horizon_color = Color(0.76, 0.8, 0.86, 1)
@@ -91,3 +93,6 @@ script = ExtResource("ui_onboarding")
 
 [node name="SavePanel" type="CanvasLayer" parent="."]
 script = ExtResource("ui_save_panel")
+
+[node name="PlacedBuildings" type="Node3D" parent="."]
+script = ExtResource("placed_buildings")

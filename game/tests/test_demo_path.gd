@@ -10,6 +10,30 @@ func _check(condition: bool, label: String) -> void:
         _failures += 1
         push_error(label)
 
+func _click(position: Vector2) -> void:
+    var motion := InputEventMouseMotion.new()
+    motion.position = position
+    root.push_input(motion, true)
+    for pressed in [true, false]:
+        var event := InputEventMouseButton.new()
+        event.position = position
+        event.button_index = MOUSE_BUTTON_LEFT
+        event.pressed = pressed
+        root.push_input(event, true)
+
+func _escape() -> void:
+    for pressed in [true, false]:
+        var event := InputEventKey.new()
+        event.keycode = KEY_ESCAPE
+        event.pressed = pressed
+        root.push_input(event, true)
+
+func _capture(name: String) -> void:
+    if DisplayServer.get_name() == "headless":
+        return
+    await RenderingServer.frame_post_draw
+    root.get_texture().get_image().save_png(OS.get_environment("VV_CAPTURES").path_join(name + ".png"))
+
 func _run() -> void:
     var main: Node = load("res://scenes/main.tscn").instantiate()
     var state := root.get_node("GameState")
@@ -21,28 +45,71 @@ func _run() -> void:
     var buildings := main.get_node("BuildingPanel")
     var placement := main.get_node("Placement")
     var saves := main.get_node("SavePanel")
-    menu._new_run()
+    await process_frame
+    await _capture("titre")
+    var start := menu._title_panel.get_child(0).get_child(1) as Button
+    _click(start.get_global_rect().get_center())
+    _check(menu._started, "Nouvelle partie par clic")
+    await process_frame
+    _click(buildings._toggle.get_global_rect().get_center())
+    await process_frame
+    _check(buildings._panel.visible, "Panneau ouvert par clic")
+    await _capture("construction")
+    _escape()
+    _check(not buildings._panel.visible and not menu._pause_panel.visible, "Échap ferme la construction avant la pause")
+    var camera: Camera3D = main.get_node("CameraRig/Camera3D")
     for entry in [[&"desk", -6.0], [&"rack", -2.0], [&"hub", 2.0]]:
-        buildings._toggle.pressed.emit()
-        buildings._cards[entry[0]].pressed.emit()
-        placement._set_hover_point(Vector3(entry[1], 0, 0))
-        _check(placement.is_valid(), "Aperçu valide pour " + str(entry[0]))
-        placement._confirm()
+        _click(buildings._toggle.get_global_rect().get_center())
+        await process_frame
+        var card: Button = buildings._cards[entry[0]]
+        _click(card.get_global_rect().get_center())
+        _check(placement.is_building(), "Mode placement : " + str(entry[0]))
+        _click(camera.unproject_position(Vector3(entry[1], 0, 0)))
+        await process_frame
     _check(state.get_buildings().size() == 3, "Trois bâtiments placés")
+    _check(main.get_node("PlacedBuildings").get_child_count() == 3, "Trois vues 3D visibles")
+    _escape()
+    _check(not placement.is_building(), "Échap quitte le placement")
+    var contracts := main.get_node("ContractPanel")
+    _click(contracts._toggle.get_global_rect().get_center())
+    await process_frame
+    _check(contracts._panel.visible, "Contrats ouverts par clic")
+    await _capture("contrats")
+    _escape()
+    _check(not contracts._panel.visible and not menu._pause_panel.visible, "Échap ferme les contrats avant la pause")
     for i in range(600):
         state._on_tick()
     var before: Dictionary = state.get_snapshot()
+    print("Acte 1, ventes/min : ", before.sold_per_min, ", recettes/min : ", before.revenue_per_min, ", charges/min : ", before.upkeep_per_min)
+    await _capture("boucle-acte-1")
     _check(before.slop_per_min > 0 and before.sold_per_min > 0, "Production et ventes actives")
     _check(before.commercial_revenue > 0, "Recettes commerciales positives")
-    saves._request_save(1)
+    _escape()
+    _check(menu._pause_panel.visible, "Échap ouvre le menu pause")
+    before = state.get_snapshot()
+    await process_frame
+    var save_entry := menu._pause_panel.get_child(0).get_child(2) as Button
+    _click(save_entry.get_global_rect().get_center())
+    await process_frame
+    _check(saves._panel.visible, "Sauvegardes ouvertes par le menu pause")
+    await _capture("sauvegardes")
+    var first_slot: HBoxContainer = saves._rows.get_child(0).get_child(1)
+    var save_button := first_slot.get_child(0) as Button
+    _click(save_button.get_global_rect().get_center())
     _check(save.has_save(1), "Sauvegarde depuis le panneau")
     state.request_new_run(77)
     _check(state.get_buildings().is_empty(), "Nouvelle partie vierge")
-    saves._load(1)
+    await process_frame
+    first_slot = saves._rows.get_child(0).get_child(1)
+    var load_button := first_slot.get_child(1) as Button
+    _click(load_button.get_global_rect().get_center())
+    await process_frame
+    _check(main.get_node("PlacedBuildings").get_child_count() == 3, "Trois vues 3D restaurées")
     _check(state.get_buildings().size() == 3, "Trois bâtiments restaurés")
     var after: Dictionary = state.get_snapshot()
     _check(is_equal_approx(before.cash, after.cash), "Trésorerie restaurée")
     _check(is_equal_approx(before.commercial_revenue, after.commercial_revenue), "Recettes restaurées")
+    menu._resume()
     state._on_tick()
     _check(state.get_snapshot().sold_per_min > 0, "Ventes reprises après chargement")
     save.delete_slot(1)

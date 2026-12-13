@@ -67,6 +67,8 @@ Tous les signaux sont définis dans `EventBus`. Les identifiants sont en anglais
 | `new_run_requested` | `seed: int` | R3 | R2 | écran titre |
 | `run_started` | `seed: int` | R2 | R1, R3 | après reset |
 | `run_finished` | `victory: bool, stats: Dictionary` | R2 | R3 | IPO, faillite ou shutdown |
+| `free_mode_requested` | aucun | R3 | R2 | bouton « continuer en libre » de l'écran de fin |
+| `free_mode_started` | aucun | R2 | R1, R3 | passage en mode libre accepté après une victoire |
 | `speed_changed` | `speed: float` | R3 | R2 | 1x, 2x, 4x, pause |
 | `slop_meter_changed` | `value: int` | R3 | R2 | slider 0 à 100 |
 | `camera_orientation_changed` | `quarter_turns: int` | R1 | R3 | rotation A ou E, quarts comptés vers la droite |
@@ -187,10 +189,11 @@ Run :
 3. R1 vide les vues. R3 vide le HUD et affiche le seed.
 4. R2 émet `run_finished(victory, stats)` à l'IPO, à la faillite ou au shutdown.
 5. R3 affiche la carte d'empire et le post-mortem.
+6. Optionnel, après une victoire : R3 émet `free_mode_requested`, R2 appelle `GameState.enter_free_mode()`, émet `free_mode_started` et lève le gel.
 
 `stats` : `seed`, `act`, `cash`, `commercial_revenue`, `reputation`, `slopshare`, `run_time_s`, `buildings`, `agents`, `victory`.
 
-Après une victoire, `victory` passe à vrai et le tick s'arrête : `finished` reste faux, `run_finished` n'est émis qu'une fois et toutes les entrées joueur sont ignorées (placement, amélioration, contrats, slop meter). Après une défaite, `finished` passe à vrai et le tick s'arrête aussi.
+Après une victoire, `victory` passe à vrai et le tick s'arrête : `finished` reste faux, `run_finished` n'est émis qu'une fois et toutes les entrées joueur sont ignorées (placement, amélioration, contrats, slop meter). Le mode libre n'est disponible que sur action explicite : `GameState.enter_free_mode()` renvoie vrai, le tick et les entrées repartent, `is_run_over()` reste vrai pour l'écran de fin. Un second appel renvoie faux et n'émet pas `free_mode_started`. Après une défaite, `finished` passe à vrai, le tick s'arrête et le mode libre est refusé.
 
 ## 8. Données de gameplay
 
@@ -325,6 +328,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - API : `save(slot)`, `load_slot(slot)`, `load_backup(slot)`, `has_save(slot)`, `slot_info(slot)`.
 - Raisons : `invalid_slot`, `no_save`, `corrupted`, `version_too_recent`, `economy_mismatch`, `migration_failed`, `no_backup`, `io_error`, `run_finished`.
 - Une run terminée, gagnée ou perdue, ne peut plus être sauvegardée : `save` renvoie `run_finished`.
+- Le mode libre n'est pas sauvegardé : une run gagnée reste terminée pour la sauvegarde, le mode libre repart de l'action du joueur sur l'écran de fin.
 - Les horloges des contrats et des events repartent du `tick` rechargé : contrats et events ne se rejouent pas les premiers 1200 ou 1800 ticks déjà écoulés.
 - Un slot invalide renvoie `invalid_slot` sans émettre `game_saved` ni `game_loaded` : ces signaux ne sortent que pour une tentative réelle.
 - `GameState.get_save_data()` et `GameState.load_save_data(data)` sérialisent et restaurent l'état.
@@ -359,6 +363,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - R2 : test de progression `test_progression_act2`.
 - R2 : test des events `test_events`.
 - R2 : test de progression `test_progression_act3`.
+- R2 : test du mode libre `test_free_mode`.
 - R2 : les tests qui étendent `Node` ne se lancent pas avec `--script` direct. Les exécuter via `godot4 --headless --path game --script res://tests/run_node_test.gd -- res://tests/test_building_inventory.gd`.
 - R1 : test manuel de la caméra, de la grille, du ghost, des placements et des refus.
 - R1 : test headless `test_grid_placement`, conversions et bornes de la grille, règles de placement, chargement de la scène principale.

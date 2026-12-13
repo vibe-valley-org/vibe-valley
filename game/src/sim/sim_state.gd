@@ -192,6 +192,7 @@ func buildings_to_save_data() -> Dictionary:
             "level": building.level,
             "active": building.active,
             "burnout": building.burnout,
+            "sleep_after_burnout": building.sleep_after_burnout,
         })
 
     var counts := {}
@@ -231,7 +232,11 @@ func load_buildings_from_save_data(data: Dictionary) -> bool:
         if typeof(active) != TYPE_BOOL or typeof(burnout) != TYPE_BOOL:
             return false
         var building := BuildingInstance.new(id, cell, footprint, level, active)
+        var sleep_after_burnout = entry.get("sleep_after_burnout", false)
+        if typeof(sleep_after_burnout) != TYPE_BOOL or (sleep_after_burnout and not burnout):
+            return false
         building.burnout = burnout
+        building.sleep_after_burnout = sleep_after_burnout
         loaded.append(building)
 
     var loaded_counts := {}

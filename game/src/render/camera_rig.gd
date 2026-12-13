@@ -114,8 +114,17 @@ func _set_zoom(index: int) -> void:
 
 
 func _turn(direction: float) -> void:
-    _target_degrees += direction * STEP_DEGREES
+    _target_degrees = fposmod(_target_degrees + direction * STEP_DEGREES, 360.0)
     if _turn_tween != null:
         _turn_tween.kill()
+    var current := fposmod(rotation_degrees.y, 360.0)
+    rotation_degrees.y = current
+    var delta := wrapf(_target_degrees - current, -STEP_DEGREES * 2.0, STEP_DEGREES * 2.0)
     _turn_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-    _turn_tween.tween_property(self, ^"rotation_degrees:y", _target_degrees, TURN_SECONDS)
+    _turn_tween.tween_property(self, ^"rotation_degrees:y", current + delta, TURN_SECONDS)
+    _turn_tween.tween_callback(_normalize_rotation)
+
+
+## Ramène l'angle affiché sur le tour cible, dans [0, 360).
+func _normalize_rotation() -> void:
+    rotation_degrees.y = _target_degrees

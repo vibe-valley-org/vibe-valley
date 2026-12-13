@@ -26,6 +26,7 @@ func _run() -> void:
     _check(_rig != null, "noeud CameraRig présent")
     if _rig != null:
         _test_clamp()
+        await _test_turn()
     _main.queue_free()
     await process_frame
     print("Caméra: ", "PASS" if _failures == 0 else "FAIL (%d)" % _failures)
@@ -41,3 +42,25 @@ func _test_clamp() -> void:
     _rig.pan(Vector2(0.0, 100000.0))
     _check(is_equal_approx(absf(_rig.position.z), half.y), "déplacement borné au nord ou au sud")
     _check(is_equal_approx(_rig.position.x, -half.x), "l'axe est ne bouge pas sur un déplacement nord-sud")
+
+
+func _test_turn() -> void:
+    _rig._turn(1.0)
+    _check(is_equal_approx(_rig._target_degrees, 90.0), "un tour à droite vaut 90°")
+    await _wait_turn()
+    _check(is_equal_approx(_rig.rotation_degrees.y, 90.0), "angle affiché après un tour")
+
+    for _index in 3:
+        _rig._turn(1.0)
+    await _wait_turn()
+    _check(is_equal_approx(_rig._target_degrees, 0.0), "quatre tours ramènent l'angle cible à zéro")
+    _check(is_equal_approx(_rig.rotation_degrees.y, 0.0), "angle affiché normalisé après quatre tours")
+
+    _rig._turn(-1.0)
+    await _wait_turn()
+    _check(is_equal_approx(_rig._target_degrees, 270.0), "un tour à gauche depuis zéro")
+    _check(is_equal_approx(_rig.rotation_degrees.y, 270.0), "angle affiché après un tour à gauche")
+
+
+func _wait_turn() -> void:
+    await create_timer(_rig.TURN_SECONDS + 0.1).timeout

@@ -64,6 +64,7 @@ Tous les signaux sont définis dans `EventBus`. Les identifiants sont en anglais
 | `game_saved` | `slot: int, success: bool` | R2 | R3 | après écriture |
 | `load_requested` | `slot: int` | R3 | R2 | menu |
 | `game_loaded` | `slot: int, success: bool` | R2 | R3 | après lecture |
+| `load_failed` | `slot: int, reason: StringName, backup_available: bool` | R2 | R3 | chargement refusé : raison machine et présence d'un backup |
 | `new_run_requested` | `seed: int` | R3 | R2 | écran titre |
 | `run_started` | `seed: int` | R2 | R1, R3 | après reset |
 | `run_finished` | `victory: bool, stats: Dictionary` | R2 | R3 | IPO, faillite ou shutdown |
@@ -178,7 +179,8 @@ Sauvegarde :
 1. R3 émet `save_requested(slot)` ou `load_requested(slot)`.
 2. R2 appelle `SaveManager`.
 3. R2 émet `game_saved` ou `game_loaded` avec le succès.
-4. R3 affiche un toast. R3 ne lit jamais le fichier.
+4. Sur un chargement refusé, R2 émet aussi `load_failed(slot, reason, backup_available)` : R3 traduit `reason` et propose le backup si `backup_available`.
+5. R3 affiche un toast. R3 ne lit jamais le fichier.
 
 Run :
 
@@ -318,16 +320,18 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - 3 slots, un fichier `slot_N.json` par slot, plus un backup `slot_N.json.bak`.
 - Écriture dans `slot_N.json.tmp`, puis renommage sur le principal. Le principal n'est pas supprimé avant le renommage : si celui-ci échoue, l'ancien principal reste en place. Un `.tmp` orphelin est supprimé avant une nouvelle écriture.
 - Le backup n'est remplacé que si le principal est valide. Un principal corrompu ne remplace jamais le backup sain.
-- Migration par version dans `SaveManager`. Le stub v1 refuse les versions antérieures avec `migration_failed`.
+- Migration par version dans `SaveManager` : table de migrations appliquée en boucle jusqu'à `SAVE_VERSION`, à l'identique pour `load_slot` et `load_backup`. Une version source inconnue ou une migration qui casse le format renvoie `migration_failed`, une version supérieure renvoie `version_too_recent`. Toute modification de schéma de `SimState` bump `SAVE_VERSION` et ajoute une migration.
 - Chaque sauvegarde porte `profile` et `economy_version`. Un profil ou une version économique différente renvoie `economy_mismatch`.
-- Pas d'écrasement silencieux d'un fichier corrompu : `load_slot` renvoie `corrupted` et `backup_available`, `load_backup` recharge le backup.
+- Pas d'écrasement silencieux d'un fichier corrompu : `load_slot` renvoie `corrupted` et `backup_available`, `load_backup` recharge le backup. Tout JSON lisible à version connue est copié en `.bak`, même une version antérieure.
+- L'écriture passe par un `.tmp` vérifié après écriture et après fermeture ; si le renommage échoue, le `.tmp` est supprimé et `save` renvoie `io_error`.
+- `slot_info` valide l'état avec `SimState.validate_save_data` : un JSON valide mais incohérent ressort `corrupted: true`, jamais avec des valeurs inventées.
 - Si le principal manque mais qu'un backup existe, `load_slot` renvoie `no_save` avec `backup_available`. `slot_info` expose aussi `backup_available`.
 - API : `save(slot)`, `load_slot(slot)`, `load_backup(slot)`, `has_save(slot)`, `slot_info(slot)`.
-- Raisons : `invalid_slot`, `no_save`, `corrupted`, `version_too_recent`, `economy_mismatch`, `migration_failed`, `no_backup`, `io_error`, `run_finished`.
+- Raisons : `invalid_slot`, `no_save`, `corrupted`, `version_too_recent`, `economy_mismatch`, `migration_failed`, `no_backup`, `io_error`, `run_finished`. Elles sont transmises à R3 par `load_failed`.
 - Une run terminée, gagnée ou perdue, ne peut plus être sauvegardée : `save` renvoie `run_finished`.
 - Les horloges des contrats et des events repartent du `tick` rechargé : contrats et events ne se rejouent pas les premiers 1200 ou 1800 ticks déjà écoulés.
 - Un slot invalide renvoie `invalid_slot` sans émettre `game_saved` ni `game_loaded` : ces signaux ne sortent que pour une tentative réelle.
-- `GameState.get_save_data()` et `GameState.load_save_data(data)` sérialisent et restaurent l'état.
+- `GameState.get_save_data()` et `GameState.load_save_data(data)` sérialisent et restaurent l'état. Le seed est stocké en chaîne pour rester exact au-delà de 2^53.
 - La sauvegarde v1 ne conserve pas les bâtiments, contrats ni events. La v2 (#45) les ajoute.
 - R2 seul écrit et lit les fichiers. R3 affiche l'état et les toasts.
 

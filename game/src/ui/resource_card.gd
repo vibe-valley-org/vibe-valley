@@ -1,8 +1,8 @@
 extends PanelContainer
 ## Carte claire : deux lignes, un pictogramme et un état d'alerte.
 
-@export var accent := Color("f4f1ea")
-@export var tint := Color("151b33")
+@export var accent := VvPalette.CLOUD
+@export var tint := VvPalette.SURFACE
 @export var icon: Texture2D
 @export var value_font_size := 24
 var _style: StyleBoxFlat
@@ -37,5 +37,5 @@ func _fit_value() -> void:
     value_label.add_theme_font_size_override("font_size", font_size)
 
 func set_warning(warning: bool) -> void:
-    _style.border_color = Color("2a3352")
-    value_label.add_theme_color_override("font_color", Color("ff5c5c") if warning else Color("f4f1ea"))
+    _style.border_color = VvPalette.SURFACE_BORDER
+    value_label.add_theme_color_override("font_color", VvPalette.DANGER if warning else VvPalette.CLOUD)

@@ -204,14 +204,14 @@ func _test_reject_reason(bus: Node, placement: PlacementController) -> void:
     _check(reason_label.text == TranslationServer.translate(&"ui.reason.locked"), "raison traduite")
     if ghost != null and ghost.material_override is StandardMaterial3D:
         var material := ghost.material_override as StandardMaterial3D
-        _check(material.albedo_color == placement.REJECT_COLOR, "ghost maintenu en couleur de refus")
+        _check(material.albedo_color == VvPalette.PLACE_REJECT, "ghost maintenu en couleur de refus")
 
     placement._set_hover_point(Vector3(9.0, 0.0, 9.0))
     _check(
         placement._reject_reason == PlacementRules.REASON_OK,
         "changement de case lève le refus de la simulation"
     )
-    _check(placement._ghost_color() != placement.REJECT_COLOR, "le ghost quitte la couleur de refus")
+    _check(placement._ghost_color() != VvPalette.PLACE_REJECT, "le ghost quitte la couleur de refus")
     _check(
         reason_label.visible == (placement._active_reason() != PlacementRules.REASON_OK),
         "la raison reste affichée tant qu'elle persiste"

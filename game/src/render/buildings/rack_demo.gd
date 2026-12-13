@@ -89,10 +89,10 @@ func _build_pads() -> void:
         builder.add_box(center + Vector3(-1.95, 0.025, 0), Vector3(0.06, 0.03, 4.0), &"ink")
 
     var pad_material := StandardMaterial3D.new()
-    pad_material.albedo_color = Color("d8ccb2")
+    pad_material.albedo_color = VvPalette.BEIGE
     pad_material.roughness = 1.0
     var ink_material := StandardMaterial3D.new()
-    ink_material.albedo_color = Color("0b1026")
+    ink_material.albedo_color = VvPalette.INK
     ink_material.roughness = 0.9
     var pads := MeshInstance3D.new()
     pads.name = "Pads"
@@ -116,8 +116,8 @@ func _add_label(placement: Dictionary) -> void:
     label.font_size = 64
     label.pixel_size = 0.006
     label.outline_size = 18
-    label.modulate = Color(1, 1, 1)
-    label.outline_modulate = Color(0.03, 0.05, 0.09)
+    label.modulate = Color.WHITE
+    label.outline_modulate = VvPalette.LABEL_OUTLINE
     label.position = _rack_position(placement) + Vector3(0, LABEL_HEIGHT, 0)
     add_child(label)
     _labels.append(label)

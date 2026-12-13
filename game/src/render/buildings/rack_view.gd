@@ -14,14 +14,9 @@ const MIN_LEVEL := 1
 const MAX_LEVEL := 5
 const TRIANGLE_BUDGET := 1500
 
-const CLOUD := Color("f4f1ea")
-const BEIGE := Color("d8ccb2")
-const INK := Color("0b1026")
-const GOLD := Color("ffc53d")
-const LIME := Color("c6ff00")
-const STANDBY := Color("2a2e36")
-const DECAY := Color("7a6a45")
-const FADED := Color("8d8d88")
+## Alias de la charte, gardés pour les tests qui comparent la couleur des LEDs.
+const GOLD := VvPalette.GOLD
+const LIME := VvPalette.LIME
 const CABLE_ANCHOR_POSITION := Vector3(1.95, 0.35, 0.0)
 
 const LED_ENERGY := 0.8
@@ -79,17 +74,17 @@ func get_cable_anchor() -> Marker3D:
 
 
 func _build_materials() -> void:
-    _materials[&"ink"] = _matte(INK, 0.85)
-    _cloud_material = _matte(CLOUD, 0.9)
+    _materials[&"ink"] = _matte(VvPalette.INK, 0.85)
+    _cloud_material = _matte(VvPalette.CLOUD, 0.9)
     _materials[&"cloud"] = _cloud_material
-    _materials[&"beige"] = _matte(BEIGE, 0.92)
-    _gold_material = _matte(GOLD, 0.6)
+    _materials[&"beige"] = _matte(VvPalette.BEIGE, 0.92)
+    _gold_material = _matte(VvPalette.GOLD, 0.6)
     _materials[&"gold"] = _gold_material
-    _led_material = _emissive(LIME, LED_ENERGY)
+    _led_material = _emissive(VvPalette.LIME, LED_ENERGY)
     _materials[&"led"] = _led_material
-    _neon_material = _emissive(LIME, NEON_ENERGY)
+    _neon_material = _emissive(VvPalette.LIME, NEON_ENERGY)
     _materials[&"neon"] = _neon_material
-    _status_material = _emissive(LIME, STATUS_ENERGY)
+    _status_material = _emissive(VvPalette.LIME, STATUS_ENERGY)
     _materials[&"status"] = _status_material
 
 
@@ -216,13 +211,13 @@ func _apply_level() -> void:
 
 func _apply_active() -> void:
     _led_material.emission_energy_multiplier = LED_ENERGY if active else 0.0
-    _led_material.albedo_color = LIME if active else STANDBY
+    _led_material.albedo_color = VvPalette.LIME if active else VvPalette.STANDBY
     _neon_material.emission_energy_multiplier = NEON_ENERGY if active else 0.0
-    _neon_material.albedo_color = LIME if active else STANDBY
-    _gold_material.albedo_color = GOLD if active else DECAY
-    _cloud_material.albedo_color = CLOUD if active else FADED
-    _status_material.emission = LIME if active else GOLD
-    _status_material.albedo_color = LIME if active else GOLD
+    _neon_material.albedo_color = VvPalette.LIME if active else VvPalette.STANDBY
+    _gold_material.albedo_color = VvPalette.GOLD if active else VvPalette.DECAY
+    _cloud_material.albedo_color = VvPalette.CLOUD if active else VvPalette.FADED
+    _status_material.emission = VvPalette.LIME if active else VvPalette.GOLD
+    _status_material.albedo_color = VvPalette.LIME if active else VvPalette.GOLD
 
 
 func _matte(color: Color, roughness: float) -> StandardMaterial3D:

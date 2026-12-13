@@ -10,10 +10,6 @@ const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 const LIBRARY: BuildingLibrary = preload("res://data/buildings/building_library.tres")
 
 const GHOST_HEIGHT := 1.4
-const VALID_COLOR := Color(0.32, 0.95, 0.44, 0.6)
-const INVALID_COLOR := Color(1.0, 0.24, 0.24, 0.6)
-const REJECT_COLOR := Color(1.0, 0.1, 0.1, 0.9)
-const HOVER_COLOR := Color(1.0, 1.0, 1.0, 0.16)
 const COST_LABEL_HEIGHT := 0.6
 const REASON_LABEL_HEIGHT := 0.55
 
@@ -258,8 +254,8 @@ func _active_reason() -> StringName:
 
 func _ghost_color() -> Color:
     if _reject_reason != PlacementRules.REASON_OK:
-        return REJECT_COLOR
-    return VALID_COLOR if _valid else INVALID_COLOR
+        return VvPalette.PLACE_REJECT
+    return VvPalette.PLACE_VALID if _valid else VvPalette.PLACE_INVALID
 
 
 func _purchase_cost(building_id: StringName) -> int:
@@ -339,7 +335,7 @@ func _try_debug_select(keycode: int) -> void:
 func _build_hover() -> void:
     var plane := PlaneMesh.new()
     plane.size = Vector2(GridMath.CELL_SIZE, GridMath.CELL_SIZE)
-    var material := _preview_material(HOVER_COLOR)
+    var material := _preview_material(VvPalette.PLACE_HOVER)
     _hover = MeshInstance3D.new()
     _hover.name = "HoverCell"
     _hover.mesh = plane
@@ -352,7 +348,7 @@ func _build_hover() -> void:
 func _build_ghost() -> void:
     _ghost_mesh = BoxMesh.new()
     _ghost_mesh.size = Vector3(GridMath.CELL_SIZE, GHOST_HEIGHT, GridMath.CELL_SIZE)
-    _ghost_material = _preview_material(VALID_COLOR)
+    _ghost_material = _preview_material(VvPalette.PLACE_VALID)
     _ghost = MeshInstance3D.new()
     _ghost.name = "Ghost"
     _ghost.mesh = _ghost_mesh
@@ -371,8 +367,8 @@ func _build_cost_label() -> void:
     _cost_label.font_size = 64
     _cost_label.pixel_size = 0.012
     _cost_label.outline_size = 20
-    _cost_label.modulate = Color(1.0, 1.0, 1.0)
-    _cost_label.outline_modulate = Color(0.03, 0.05, 0.09)
+    _cost_label.modulate = Color.WHITE
+    _cost_label.outline_modulate = VvPalette.LABEL_OUTLINE
     _cost_label.visible = false
     add_child(_cost_label)
 
@@ -386,8 +382,8 @@ func _build_reason_label() -> void:
     _reason_label.font_size = 56
     _reason_label.pixel_size = 0.012
     _reason_label.outline_size = 20
-    _reason_label.modulate = Color(1.0, 0.55, 0.55)
-    _reason_label.outline_modulate = Color(0.03, 0.05, 0.09)
+    _reason_label.modulate = VvPalette.LABEL_REASON
+    _reason_label.outline_modulate = VvPalette.LABEL_OUTLINE
     _reason_label.visible = false
     add_child(_reason_label)
 

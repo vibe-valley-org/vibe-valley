@@ -27,6 +27,7 @@ func _run() -> void:
     if _rig != null:
         _test_clamp()
         await _test_turn()
+        _test_orientation_signal()
     _main.queue_free()
     await process_frame
     print("Caméra: ", "PASS" if _failures == 0 else "FAIL (%d)" % _failures)
@@ -64,3 +65,33 @@ func _test_turn() -> void:
 
 func _wait_turn() -> void:
     await create_timer(_rig.TURN_SECONDS + 0.1).timeout
+
+
+func _test_orientation_signal() -> void:
+    var bus := root.get_node_or_null("/root/EventBus")
+    _check(bus != null, "EventBus disponible pour l'orientation")
+    if bus == null:
+        return
+    var received: Array[int] = []
+    bus.connect(&"camera_orientation_changed", func(turns: int) -> void: received.append(turns))
+
+    _reset_turn()
+    _rig._turn(1.0)
+    _rig._turn(1.0)
+    _check(received == [1, 2], "deux tours à droite émettent 1 puis 2")
+
+    _rig._turn(-1.0)
+    _check(received == [1, 2, 1], "un tour à gauche depuis deux revient à 1")
+
+    _reset_turn()
+    received.clear()
+    for _index in 4:
+        _rig._turn(1.0)
+    _check(received == [1, 2, 3, 0], "quatre tours à droite finissent sur zéro")
+
+
+func _reset_turn() -> void:
+    if _rig._turn_tween != null:
+        _rig._turn_tween.kill()
+    _rig.rotation_degrees.y = 0.0
+    _rig._target_degrees = 0.0

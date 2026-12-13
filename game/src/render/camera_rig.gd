@@ -115,6 +115,7 @@ func _set_zoom(index: int) -> void:
 
 func _turn(direction: float) -> void:
     _target_degrees = fposmod(_target_degrees + direction * STEP_DEGREES, 360.0)
+    _emit_orientation()
     if _turn_tween != null:
         _turn_tween.kill()
     var current := fposmod(rotation_degrees.y, 360.0)
@@ -128,3 +129,12 @@ func _turn(direction: float) -> void:
 ## Ramène l'angle affiché sur le tour cible, dans [0, 360).
 func _normalize_rotation() -> void:
     rotation_degrees.y = _target_degrees
+
+
+## Préviens l'UI du quart de tour courant, normalisé de 0 à 3.
+func _emit_orientation() -> void:
+    var bus := get_node_or_null("/root/EventBus")
+    if bus == null or not bus.has_signal(&"camera_orientation_changed"):
+        return
+    var quarter_turns := int(round(_target_degrees / STEP_DEGREES)) % 4
+    bus.emit_signal(&"camera_orientation_changed", quarter_turns)

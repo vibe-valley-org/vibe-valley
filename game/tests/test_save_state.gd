@@ -32,6 +32,7 @@ func _ready() -> void:
     _test_legacy_defaults()
     _test_optional_fields()
     _test_seed_precision()
+    _test_run_time_derived()
     _test_run_finished_save()
     _test_clocks_restored()
     _test_single_resources_changed()
@@ -143,6 +144,22 @@ func _test_seed_precision() -> void:
 
     data["run_seed"] = "abc"
     _expect(not GameState.load_save_data(data), "seed textuelle invalide refusée")
+
+
+func _test_run_time_derived() -> void:
+    GameState.request_new_run(26)
+    var data := GameState.get_save_data()
+    _expect(not data.has("run_time_s"), "run_time_s plus écrit")
+    _expect(GameState.load_save_data(data), "sauvegarde sans run_time_s acceptée")
+
+    data["tick"] = 500
+    data["run_time_s"] = 999.0
+    _expect(GameState.load_save_data(data), "run_time_s incohérent toléré")
+    _expect(is_equal_approx(float(GameState.get_snapshot().run_time_s), 50.0), "run_time_s dérivé du tick")
+
+    data["run_time_s"] = -5.0
+    _expect(GameState.load_save_data(data), "run_time_s négatif ignoré")
+    _expect(is_equal_approx(float(GameState.get_snapshot().run_time_s), 50.0), "run_time_s toujours dérivé")
 
 
 func _test_run_finished_save() -> void:

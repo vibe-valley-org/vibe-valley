@@ -190,11 +190,12 @@ func increment_purchase_count(id: StringName) -> void:
 
 func to_save_data() -> Dictionary:
     # `compute` est un flux : sa valeur sauvegardée sera retirée en v2 (#45).
+    # `run_time_s` n'est plus écrit : il se dérive du tick, une seconde source
+    # de vérité ne peut que diverger. La lecture reste tolérante.
     # Le seed est écrit en chaîne : le JSON ne connaît que des flottants et
     # deux seeds distincts au-delà de 2^53 convergeraient.
     return {
         "tick": tick,
-        "run_time_s": run_time_s,
         "cash": cash,
         "commercial_revenue": commercial_revenue,
         "compute": compute,

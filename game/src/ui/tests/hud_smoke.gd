@@ -1,7 +1,7 @@
 extends SceneTree
 ## Test du HUD avec un émetteur factice, sans implémenter la simulation R2.
 
-class TestBus extends Node:
+class FakeSource extends Node:
     signal resources_changed(snapshot: Dictionary)
 
 const NNBSP := "\u202f" # espace fine insécable du séparateur de milliers français
@@ -36,14 +36,22 @@ func _check_numbers(hud: Node) -> void:
         _check_number(hud, entry[0], 2, entry[1])
         _check_number(hud, entry[0], 1, entry[2])
 
+## Vrai si le HUD écoute ce bus, quel que soit le nombre d'autres abonnés.
+func _is_bound(source: Node, hud: Node) -> bool:
+    for connection in source.get_signal_connection_list(&"resources_changed"):
+        if connection["callable"] == Callable(hud, &"update_resources"):
+            return true
+    return false
+
+
 func _label(row: Node, index: int) -> Label:
     return row.get_child(index).get_node("Padding/Stack/Value") as Label
 
 func _run() -> void:
     root.size = Vector2i(1280, 720)
     root.content_scale_size = Vector2i(1280, 720)
-    var bus := TestBus.new()
-    bus.name = "EventBus"
+    var bus := FakeSource.new()
+    bus.name = "FakeSource"
     root.add_child(bus)
     var main := load("res://scenes/main.tscn").instantiate() as Node
     root.add_child(main)
@@ -57,9 +65,17 @@ func _run() -> void:
     _check(hud.get_node("TopBar").size.y == 64, "HUD height must be 64 px")
     _check(row.get_child_count() == 5, "Five resource labels required")
     _check(_label(row, 0).text.contains("…"), "No invented balance before snapshot")
-    hud.bind_resources(bus)
-    hud.bind_resources(bus)
+    var autoload := root.get_node_or_null("EventBus")
+    _check(autoload != null and _is_bound(autoload, hud), "Automatic binding to the EventBus autoload")
+    _check(hud.bind_resources(null) == false, "Null source rejected")
+    var plain := Node.new()
+    _check(hud.bind_resources(plain) == false, "Source without signal rejected")
+    plain.free()
+    _check(_is_bound(autoload, hud), "Rejected binding keeps the current source")
+    _check(hud.bind_resources(bus) == true, "Explicit binding accepted")
+    _check(hud.bind_resources(bus) == true, "Idempotent binding")
     _check(bus.get_signal_connection_list("resources_changed").size() == 1, "Duplicate subscription")
+    _check(not _is_bound(autoload, hud), "Explicit binding replaces the autoload")
     TranslationServer.set_locale("fr")
     bus.resources_changed.emit({"cash": 1800, "compute": 20, "compute_consumed_per_min": 4, "hype": 0, "reputation": 60, "slopshare": 0.4})
     await process_frame

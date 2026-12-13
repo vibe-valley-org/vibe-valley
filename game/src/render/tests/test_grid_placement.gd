@@ -123,6 +123,7 @@ func _test_scene() -> void:
     _check(grid_view != null and grid_view.get_node_or_null("Lines") != null, "maillage de grille généré")
     _check(placement != null, "noeud Placement présent")
     _check(placement != null and placement.get_node_or_null("Ghost") != null, "ghost présent")
+    _test_hud_blocks_mouse(main)
 
     var bus := root.get_node_or_null("/root/EventBus")
     var state := root.get_node_or_null("/root/GameState")
@@ -207,6 +208,23 @@ func _test_camera_move(main: Node, placement: Node) -> void:
     )
     _check(placement.get_preview_cell() != before, "la case de survol a bien changé de position")
     placement.cancel()
+
+
+## Les panneaux du HUD doivent intercepter la souris pour que
+## `gui_get_hovered_control` bloque un placement sous le HUD.
+func _test_hud_blocks_mouse(main: Node) -> void:
+    var hud := main.get_node_or_null("HUD")
+    _check(hud != null, "HUD présent")
+    if hud == null:
+        return
+    for panel_name in ["TopBar", "HintPill"]:
+        var panel := hud.get_node_or_null(panel_name) as Control
+        _check(panel != null, "panneau %s présent" % panel_name)
+        if panel != null:
+            _check(
+                panel.mouse_filter != Control.MOUSE_FILTER_IGNORE,
+                "panneau %s intercepte la souris" % panel_name
+            )
 
 
 func _cell_under(main: Node, screen: Vector2) -> Vector2i:

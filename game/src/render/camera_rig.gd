@@ -13,9 +13,12 @@ signal camera_moved
 const STEP_DEGREES := 90.0
 const TURN_SECONDS := 0.25
 
-const ZOOM_LEVELS := [20.0, 24.0, 30.0]
-const DEFAULT_ZOOM_INDEX := 1
 const ZOOM_SECONDS := 0.15
+
+## Paliers de zoom et index de départ, réglables dans la scène. Le rig reste la
+## seule source de `camera.size` : aucune scène n'écrit la taille à sa place.
+@export var zoom_levels: Array[float] = [20.0, 24.0, 30.0]
+@export var default_zoom_index := 1
 
 const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 
@@ -27,8 +30,7 @@ var _map_half := Vector2.ZERO
 var _target_degrees := 0.0
 var _turn_tween: Tween
 var _zoom_tween: Tween
-var _zoom_levels: Array = ZOOM_LEVELS.duplicate()
-var _zoom_index := DEFAULT_ZOOM_INDEX
+var _zoom_index := 0
 var _dragging := false
 var _build_mode := false
 var _last_transform := Transform3D.IDENTITY
@@ -37,9 +39,8 @@ var _last_size := 0.0
 
 func _ready() -> void:
     _map_half = GridMath.new(PROFILE.map_size).half_extent()
-    _camera.size = _zoom_levels[_zoom_index]
+    _apply_zoom_index(default_zoom_index)
     _last_transform = transform
-    _last_size = _camera.size
     var bus := get_node_or_null("/root/EventBus")
     if bus == null:
         return
@@ -135,14 +136,14 @@ func _clamp_to_map() -> void:
 
 
 func _set_zoom(index: int) -> void:
-    var target_index := clampi(index, 0, _zoom_levels.size() - 1)
+    var target_index := clampi(index, 0, zoom_levels.size() - 1)
     if target_index == _zoom_index:
         return
     _zoom_index = target_index
     if _zoom_tween != null:
         _zoom_tween.kill()
     _zoom_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-    _zoom_tween.tween_property(_camera, ^"size", _zoom_levels[_zoom_index], ZOOM_SECONDS)
+    _zoom_tween.tween_property(_camera, ^"size", zoom_levels[_zoom_index], ZOOM_SECONDS)
 
 
 ## Remplace les paliers de zoom et applique l'index demandé.
@@ -152,9 +153,21 @@ func _set_zoom(index: int) -> void:
 func configure_zoom(levels: Array, index := 0) -> void:
     if levels.is_empty():
         return
-    _zoom_levels = levels.duplicate()
-    _zoom_index = clampi(index, 0, _zoom_levels.size() - 1)
-    _camera.size = _zoom_levels[_zoom_index]
+    var converted: Array[float] = []
+    for value in levels:
+        converted.append(float(value))
+    zoom_levels = converted
+    if _zoom_tween != null:
+        _zoom_tween.kill()
+    _apply_zoom_index(index)
+
+
+## Applique un palier sans animation, pour le départ et les changements de jeu.
+func _apply_zoom_index(index: int) -> void:
+    if zoom_levels.is_empty():
+        return
+    _zoom_index = clampi(index, 0, zoom_levels.size() - 1)
+    _camera.size = zoom_levels[_zoom_index]
     _last_size = _camera.size
 
 

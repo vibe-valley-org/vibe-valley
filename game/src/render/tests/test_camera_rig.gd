@@ -25,6 +25,7 @@ func _run() -> void:
     _rig = _main.get_node_or_null("CameraRig") as CameraRig
     _check(_rig != null, "noeud CameraRig présent")
     if _rig != null:
+        _test_default_zoom()
         _test_clamp()
         await _test_turn()
         _test_orientation_signal()
@@ -33,6 +34,23 @@ func _run() -> void:
     await process_frame
     print("Caméra: ", "PASS" if _failures == 0 else "FAIL (%d)" % _failures)
     quit(_failures)
+
+
+## Le zoom initial vient des exports du rig, pas d'une taille écrite dans la scène.
+func _test_default_zoom() -> void:
+    var camera := _main.get_node_or_null("CameraRig/Camera3D") as Camera3D
+    _check(camera != null, "caméra du rig présente")
+    if camera == null:
+        return
+    _check(not _rig.zoom_levels.is_empty(), "paliers de zoom renseignés")
+    _check(
+        _rig.default_zoom_index >= 0 and _rig.default_zoom_index < _rig.zoom_levels.size(),
+        "index de zoom par défaut dans les bornes"
+    )
+    _check(
+        is_equal_approx(camera.size, _rig.zoom_levels[_rig.default_zoom_index]),
+        "taille de caméra alignée sur le palier par défaut du rig"
+    )
 
 
 func _test_clamp() -> void:

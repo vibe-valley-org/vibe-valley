@@ -109,7 +109,7 @@ func _check_demo_camera(demo: Node) -> void:
         return
     _check(is_equal_approx(camera.size, 15.0), "taille de la caméra de démo")
     _check(
-        is_equal_approx(float(rig._zoom_levels[rig._zoom_index]), camera.size),
+        is_equal_approx(float(rig.zoom_levels[rig._zoom_index]), camera.size),
         "l'index de zoom du rig correspond à la taille affichée"
     )
 

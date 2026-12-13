@@ -19,10 +19,11 @@ func _notification(what: int) -> void:
         _refresh()
 
 func _build_interface() -> void:
-    layer = 5
+    layer = 8
     var root := Control.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    root.theme = preload("res://scenes/ui/demo_theme.tres")
     add_child(root)
     _open_button = Button.new()
     _open_button.position = Vector2(24, 152)
@@ -30,6 +31,7 @@ func _build_interface() -> void:
     _open_button.add_theme_font_override("font", BODY_FONT)
     _open_button.pressed.connect(_open)
     root.add_child(_open_button)
+    _open_button.visible = not has_node("../GameMenu")
     _panel = PanelContainer.new()
     _panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
     _panel.offset_left = -280
@@ -64,6 +66,9 @@ func _build_interface() -> void:
     _confirm.canceled.connect(_cancel_pending)
     root.add_child(_confirm)
 
+func open_from_menu() -> void:
+    _open()
+
 func _open() -> void:
     _message.text = ""
     _refresh()
@@ -72,7 +77,8 @@ func _open() -> void:
 
 func _close() -> void:
     _panel.visible = false
-    _open_button.grab_focus()
+    if _open_button.visible:
+        _open_button.grab_focus()
 
 func _unhandled_input(event: InputEvent) -> void:
     if _panel.visible and not _confirm.visible and event.is_action_pressed("ui_cancel"):

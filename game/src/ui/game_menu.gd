@@ -24,6 +24,7 @@ func _build_ui() -> void:
     var root := Control.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    root.theme = preload("res://scenes/ui/demo_theme.tres")
     add_child(root)
     _title_panel = _panel(root)
     var title := _content(_title_panel)
@@ -36,6 +37,7 @@ func _build_ui() -> void:
     var pause := _content(_pause_panel)
     _label(pause, "menu.pause")
     _button(pause, "menu.resume", _resume)
+    _button(pause, "save_panel.title", _open_saves)
     _button(pause, "menu.options", _show_options)
     _button(pause, "menu.title_return", _return_title)
     _pause_panel.visible = false
@@ -71,6 +73,7 @@ func _build_ui() -> void:
     _hud.add_child(_slider)
     _label(_hud, "menu.volume")
     _value = Label.new()
+    _value.add_theme_font_override("font", preload("res://assets/fonts/jetbrainsmono.ttf"))
     _hud.add_child(_value)
     _hud.visible = false
 
@@ -180,3 +183,8 @@ func _set_slop(value: float) -> void:
 func _snapshot_changed(snapshot: Dictionary) -> void:
     _slider.set_value_no_signal(float(snapshot.get("slop_meter", 50)))
     _value.text = str(int(_slider.value))
+
+func _open_saves() -> void:
+    var saves := get_node_or_null("../SavePanel")
+    if saves != null:
+        saves.open_from_menu()

@@ -95,7 +95,7 @@ func _test_slots_and_info() -> void:
     var info: Dictionary = _manager.slot_info(3)
     _expect(info.exists, "info slot 3 existe")
     _expect(not info.corrupted, "info slot 3 saine")
-    _expect(info.version == 1, "version slot 3")
+    _expect(info.version == 2, "version slot 3")
 
     var corrupt_info: Dictionary = _manager.slot_info(2)
     _expect(corrupt_info.exists, "info slot 2 existe")

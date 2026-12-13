@@ -23,6 +23,7 @@ func _create_interface() -> void:
     var root := Control.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    root.theme = preload("res://scenes/ui/demo_theme.tres")
     add_child(root)
     var column := VBoxContainer.new()
     column.position = Vector2(24, 88)

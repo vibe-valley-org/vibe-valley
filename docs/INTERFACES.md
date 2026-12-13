@@ -190,7 +190,7 @@ Run :
 
 `stats` : `seed`, `act`, `cash`, `commercial_revenue`, `reputation`, `slopshare`, `run_time_s`, `buildings`, `agents`, `victory`.
 
-Après une victoire, la run continue en mode libre : `victory` reste vrai, `finished` reste faux, et `run_finished` n'est émis qu'une fois. Après une défaite, `finished` passe à vrai, le tick s'arrête et toutes les entrées joueur sont ignorées, y compris le slop meter.
+Après une victoire, `victory` passe à vrai et le tick s'arrête : `finished` reste faux, `run_finished` n'est émis qu'une fois et toutes les entrées joueur sont ignorées (placement, amélioration, contrats, slop meter). Après une défaite, `finished` passe à vrai et le tick s'arrête aussi.
 
 ## 8. Données de gameplay
 

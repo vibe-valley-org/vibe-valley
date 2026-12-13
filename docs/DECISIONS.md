@@ -35,6 +35,7 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 | D-030 | 2026-12-11 | Les bâtiments de la démo sont construits en GDScript procédural, sans GLB ni Blender | Les props de niveau et la veille se pilotent par matériaux et visibilité, les triangles restent comptés en test, et il n'y a aucun asset binaire à importer | Validé |
 | D-031 | 2026-12-12 | Les events à choix restent hors tirage tant que #55 n'est pas livrée : `choice_events_enabled` vaut `false` et `EventManager` les écarte. | Le tick ne peut pas se suspendre sans interface de choix ; le drapeau sera activé avec l'UI. | Validé |
 | D-032 | 2026-12-12 | Au chargement d'une sauvegarde v1, la fenêtre `commercial_revenue_60s` repart à zéro ; la v2 (#45) la sauvegarde et la restaure. | La v1 ne contient pas cette fenêtre ; la reconstruire à zéro évite d'inventer des recettes, et la v2 corrige la persistance. | Validé |
+| D-033 | 2026-12-13 | Une victoire fige la simulation comme une défaite : le tick s'arrête, les achats, les contrats et le slop meter sont refusés ; `victory` reste vrai et `finished` reste faux. | Laisser tourner l'économie en mode libre après l'IPO fait grimper le cash et accepte encore des achats sur une run pourtant terminée. | Validé |
 
 ## Modèle
 

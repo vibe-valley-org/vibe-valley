@@ -45,13 +45,9 @@ func cell_at(point: Vector3) -> Vector2i:
 
 
 ## Vraie si l'emprise tient entièrement dans la carte.
+## Délègue à la primitive de `SimState`, seule source des bornes.
 func is_in_bounds(cell: Vector2i, footprint := Vector2i.ONE) -> bool:
-    return (
-        cell.x >= 0
-        and cell.y >= 0
-        and cell.x + footprint.x <= map_size.x
-        and cell.y + footprint.y <= map_size.y
-    )
+    return SimState.is_placement_in_bounds(cell, footprint, map_size)
 
 
 ## Demi-étendue de la carte en mètres.

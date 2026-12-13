@@ -114,6 +114,31 @@ func get_building_at(cell: Vector2i) -> BuildingInstance:
 
 
 func is_area_free(cell: Vector2i, footprint: Vector2i) -> bool:
+    return is_area_free_in(cell, footprint, buildings)
+
+
+## Vraie si l'emprise tient entièrement dans une carte de `map_size` cases.
+##
+## Source unique des bornes : `BuildService`, `GridMath` et `PlacementRules`
+## passent tous par ici, aucune copie de la condition n'est admise ailleurs.
+static func is_placement_in_bounds(
+    cell: Vector2i,
+    footprint: Vector2i,
+    map_size: Vector2i
+) -> bool:
+    return (
+        cell.x >= 0
+        and cell.y >= 0
+        and cell.x + footprint.x <= map_size.x
+        and cell.y + footprint.y <= map_size.y
+    )
+
+
+## Vraie si l'emprise ne chevauche aucun des `buildings` donnés.
+##
+## Le paramètre est un `Array` non typé : le rendu y passe sa copie de bâtiments
+## en lecture seule, la simulation son tableau interne.
+static func is_area_free_in(cell: Vector2i, footprint: Vector2i, buildings: Array) -> bool:
     for building in buildings:
         if building.overlaps(cell, footprint):
             return false

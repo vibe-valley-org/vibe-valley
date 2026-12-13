@@ -44,6 +44,7 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 | D-044 | 2026-12-13 | `run_time_s` n'est plus écrit : il se dérive de `tick * DT_SECONDS` au chargement. | Une seconde source de vérité pour la même durée ne peut que diverger du tick. | Validé |
 | D-045 | 2026-12-13 | Un chargement refusé émet `load_failed(slot, reason, backup_available)` en plus de `game_loaded`. | Sans ce signal, `corrupted`, `migration_failed` et `economy_mismatch` restaient invisibles pour l'UI. | Validé |
 | D-046 | 2026-12-13 | La sauvegarde v1 ne persiste ni les bâtiments, ni l'inflation des coûts. Risque assumé : recharger rase la ville et remet l'inflation à zéro, jusqu'à #45 en v2. | Les persister demanderait un format v2 et une migration, hors du périmètre de la démo actuelle. | Validé |
+| D-047 | 2026-12-13 | L'overlay de debug (`src/debug/debug_overlay.gd`) reste en français codé en dur, hors i18n. | C'est un outil de développement jamais montré au joueur : le traduire ajouterait des clés CSV sans bénéfice, et F3 suffit à le masquer. | Validé |
 
 ## Modèle
 

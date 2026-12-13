@@ -25,6 +25,7 @@ func _build_ui() -> void:
     var root := Control.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    root.theme = preload("res://scenes/ui/demo_theme.tres")
     add_child(root)
     _card = PanelContainer.new()
     _card.visible = false
@@ -45,6 +46,7 @@ func _build_ui() -> void:
     _text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     box.add_child(_text)
     _skip = Button.new()
+    _skip.custom_minimum_size.y = 48
     _skip.text = "onboarding.skip"
     _skip.pressed.connect(stop)
     box.add_child(_skip)

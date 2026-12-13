@@ -89,6 +89,7 @@ Cible : 60 fps sur une machine de milieu de gamme de 2020.
 - Moins de 300 draw calls visibles.
 - Moins de 100 000 triangles visibles.
 - Pas d'ombres dynamiques sur tous les objets. Ombres statiques ou blobs.
+- Les ombres dynamiques sont autorisées pendant la démo, voir D-039, cible de perf réévaluée avec #51.
 - Textures en 1024 px maximum pour les bâtiments, 512 px pour les props.
 - Instancing pour les props répétés.
 - Pas de `_process()` inutile. Préférer les timers et les signaux.

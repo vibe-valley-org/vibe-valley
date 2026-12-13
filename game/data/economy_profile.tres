@@ -38,3 +38,4 @@ act3_min_reputation = 40.0
 inflation = 1.15
 fail_negative_cash_seconds = 60.0
 fail_zero_reputation_seconds = 120.0
+event_gravity = 0.5

@@ -12,7 +12,6 @@ var _value: Label
 var _previous_speed := 1.0
 var _started := false
 var _origin := "title"
-var _replay_button: Button
 
 func _ready() -> void:
     _build_ui()
@@ -25,11 +24,17 @@ func _build_ui() -> void:
     var root := Control.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    root.theme = preload("res://scenes/ui/demo_theme.tres")
     add_child(root)
     _title_panel = _panel(root)
     var title := _content(_title_panel)
-    _label(title, "menu.title")
-    _button(title, "menu.new", _new_run)
+    var wordmark := Label.new()
+    wordmark.text = "menu.title"
+    wordmark.add_theme_font_override("font", preload("res://assets/fonts/bricolage_grotesque.ttf"))
+    wordmark.add_theme_font_size_override("font_size", 40)
+    wordmark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_child(wordmark)
+    _button(title, "menu.new", _new_run).theme_type_variation = &"PrimaryButton"
     _button(title, "menu.continue", _continue_run)
     _button(title, "menu.ranking", _show_ranking)
     _button(title, "menu.options", _show_options)
@@ -37,6 +42,8 @@ func _build_ui() -> void:
     var pause := _content(_pause_panel)
     _label(pause, "menu.pause")
     _button(pause, "menu.resume", _resume)
+    if has_node("../SavePanel"):
+        _button(pause, "save_panel.title", _open_saves)
     _button(pause, "menu.options", _show_options)
     _button(pause, "menu.title_return", _return_title)
     _pause_panel.visible = false
@@ -45,8 +52,14 @@ func _build_ui() -> void:
     _label(options, "menu.options")
     _button(options, "menu.language_fr", _set_language.bind("fr"))
     _button(options, "menu.language_en", _set_language.bind("en"))
-    _button(options, "menu.replay_tutorial", _replay_tutorial)
-    _replay_button = options.get_child(options.get_child_count() - 1)
+    _label(options, "menu.master_volume")
+    var volume := HSlider.new()
+    volume.max_value = 100
+    volume.value = db_to_linear(AudioServer.get_bus_volume_db(0)) * 100.0
+    volume.value_changed.connect(func(value: float): AudioServer.set_bus_volume_linear(0, value / 100.0))
+    options.add_child(volume)
+    if EventBus.has_signal("onboarding_replay_requested"):
+        _button(options, "menu.replay_tutorial", _replay_tutorial)
     _button(options, "menu.back", _back)
     _options_panel.visible = false
     _ranking_panel = _panel(root)
@@ -70,10 +83,28 @@ func _build_ui() -> void:
     _slider.max_value = 100
     _slider.step = 1
     _slider.custom_minimum_size = Vector2(240, 32)
+    var track := StyleBoxFlat.new()
+    track.bg_color = Color("#2A3352")
+    track.set_corner_radius_all(4)
+    track.content_margin_top = 4
+    track.content_margin_bottom = 4
+    _slider.add_theme_stylebox_override("slider", track)
+    var gradient := Gradient.new()
+    gradient.colors = PackedColorArray([Color("#C6FF00"), Color("#FF6B6B")])
+    var gradient_texture := GradientTexture1D.new()
+    gradient_texture.gradient = gradient
+    var fill := StyleBoxTexture.new()
+    fill.texture = gradient_texture
+    _slider.add_theme_stylebox_override("grabber_area", fill)
+    _slider.add_theme_stylebox_override("grabber_area_highlight", fill)
+    var handle := preload("res://assets/ui/icons/slop_handle.svg")
+    _slider.add_theme_icon_override("grabber", handle)
+    _slider.add_theme_icon_override("grabber_highlight", handle)
     _slider.value_changed.connect(_set_slop)
     _hud.add_child(_slider)
     _label(_hud, "menu.volume")
     _value = Label.new()
+    _value.add_theme_font_override("font", preload("res://assets/fonts/jetbrainsmono.ttf"))
     _hud.add_child(_value)
     _hud.visible = false
 
@@ -106,13 +137,14 @@ func _label(parent: Node, key: String) -> void:
     label.text = key
     parent.add_child(label)
 
-func _button(parent: Node, key: String, action: Callable) -> void:
+func _button(parent: Node, key: String, action: Callable) -> Button:
     var button := Button.new()
     button.add_theme_font_override("font", BODY_FONT)
     button.custom_minimum_size.y = 48
     button.text = key
     button.pressed.connect(action)
     parent.add_child(button)
+    return button
 
 func _new_run() -> void:
     EventBus.new_run_requested.emit(randi())
@@ -150,7 +182,6 @@ func _resume() -> void:
     EventBus.speed_changed.emit(_previous_speed)
 
 func _show_options() -> void:
-    _replay_button.disabled = not _started
     _origin = "pause" if _pause_panel.visible else "title"
     _pause_panel.visible = false
     _title_panel.visible = false
@@ -185,8 +216,15 @@ func _snapshot_changed(snapshot: Dictionary) -> void:
     _slider.set_value_no_signal(float(snapshot.get("slop_meter", 50)))
     _value.text = str(int(_slider.value))
 
+func _open_saves() -> void:
+    var saves := get_node_or_null("../SavePanel")
+    if saves != null:
+        saves.open_from_menu()
+
 func _replay_tutorial() -> void:
-    if _started:
-        _options_panel.visible = false
+    if _origin == "title":
+        _new_run()
+    else:
         _resume()
-        EventBus.onboarding_replay_requested.emit()
+    _options_panel.hide()
+    EventBus.emit_signal("onboarding_replay_requested")

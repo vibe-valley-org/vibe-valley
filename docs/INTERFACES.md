@@ -214,7 +214,7 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 - `synergy_tags: Array[StringName]`
 - `synergy_target: StringName`
 - `synergy_bonus: float`
-- `synergy_max_count: int`, nombre maximum de voisins qu'un donneur peut affecter. Le plafond par receveur et par type de source (deux maximum) est appliqué par la simulation.
+- `synergy_max_count: int`, nombre maximum de voisins de ce type comptés pour un même receveur. Le bonus est plafonné par receveur et par type de source, deux voisins maximum.
 - `is_unique: bool`
 
 `BuildingInstance` (runtime, `RefCounted`) :

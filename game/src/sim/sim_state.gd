@@ -158,13 +158,9 @@ func end_burnout(cell: Vector2i) -> bool:
     return true
 
 
-## `max_level` vient de l'appelant : plafond absolu de `BuildingData` croisé
-## avec le plafond d'acte du profil, comme dans GameState.
-func upgrade_building(cell: Vector2i, max_level: int) -> bool:
+func upgrade_building(cell: Vector2i) -> bool:
     var building := get_building_at(cell)
     if building == null:
-        return false
-    if building.level >= max_level:
         return false
     building.level += 1
     return true
@@ -193,10 +189,6 @@ func to_save_data() -> Dictionary:
         "speed": speed,
         "run_seed": run_seed,
         "act": act,
-        "victory": victory,
-        "finished": finished,
-        "cash_negative_ticks": cash_negative_ticks,
-        "zero_reputation_ticks": zero_reputation_ticks,
     }
 
 
@@ -215,10 +207,6 @@ func from_save_data(data: Dictionary) -> bool:
         saved_revenue = float(data["commercial_revenue"])
         if saved_revenue < 0.0:
             return false
-
-    var end_state := _read_end_state(data)
-    if end_state.is_empty():
-        return false
 
     var saved_tick := int(data.tick)
     var saved_time := float(data.run_time_s)
@@ -268,38 +256,13 @@ func from_save_data(data: Dictionary) -> bool:
     speed = saved_speed
     run_seed = saved_seed
     act = saved_act
-    victory = bool(end_state.victory)
-    finished = bool(end_state.finished)
-    cash_negative_ticks = int(end_state.cash_negative_ticks)
-    zero_reputation_ticks = int(end_state.zero_reputation_ticks)
+    # L'état de fin de run n'est pas sauvegardé en v1. #45 v2.
+    victory = false
+    finished = false
+    cash_negative_ticks = 0
+    zero_reputation_ticks = 0
     _reset_rates()
     return true
-
-
-## Lit l'état de fin de run. Une clé absente garde la valeur par défaut de la v1,
-## une valeur invalide renvoie `{}` et fait échouer le chargement.
-func _read_end_state(data: Dictionary) -> Dictionary:
-    var state := {
-        "victory": false,
-        "finished": false,
-        "cash_negative_ticks": 0,
-        "zero_reputation_ticks": 0,
-    }
-    for key in ["victory", "finished"]:
-        if not data.has(key):
-            continue
-        if typeof(data[key]) != TYPE_BOOL:
-            return {}
-        state[key] = bool(data[key])
-    for key in ["cash_negative_ticks", "zero_reputation_ticks"]:
-        if not data.has(key):
-            continue
-        if not _is_int_value(data[key]) or int(data[key]) < 0:
-            return {}
-        state[key] = int(data[key])
-    if state.victory and state.finished:
-        return {}
-    return state
 
 
 func _is_int_value(value) -> bool:
@@ -365,7 +328,6 @@ func _step_economy(economy: Economy, modifiers: Dictionary) -> void:
     var racks := _active_of(economy, &"rack")
     var hubs := _active_of(economy, &"hub")
     var studios := _active_of(economy, &"studio")
-    var prs := _active_of(economy, &"pr")
 
     var supply := economy.compute_supply_per_min(racks) * compute_multiplier
     var compute_need := economy.compute_demand_per_min(desks, studios)
@@ -393,12 +355,8 @@ func _step_economy(economy: Economy, modifiers: Dictionary) -> void:
     cash += net * dt_min
     compute = supply
     hype = economy.hype_after_tick(hype, sold_tick, 0.0, DT_SECONDS)
-    # La dérive de qualité ne s'applique que si des ventes ont eu lieu ; le gain
-    # des bureaux PR s'applique à chaque tick, indépendamment des ventes (GDD).
-    var reputation_delta := economy.reputation_gain_per_min(prs) * dt_min
     if sold_tick > 0.0:
-        reputation_delta += economy.reputation_drift_per_min(quality) * dt_min
-    reputation = clampf(reputation + reputation_delta, 0.0, 100.0)
+        reputation = clampf(reputation + economy.reputation_drift_per_min(quality) * dt_min, 0.0, 100.0)
     var delivered := slopshare * economy.profile.market_size / 100.0
     slopshare = economy.slopshare(delivered + sold_tick)
 

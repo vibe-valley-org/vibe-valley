@@ -323,7 +323,8 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - Pas d'écrasement silencieux d'un fichier corrompu : `load_slot` renvoie `corrupted` et `backup_available`, `load_backup` recharge le backup.
 - Si le principal manque mais qu'un backup existe, `load_slot` renvoie `no_save` avec `backup_available`. `slot_info` expose aussi `backup_available`.
 - API : `save(slot)`, `load_slot(slot)`, `load_backup(slot)`, `has_save(slot)`, `slot_info(slot)`.
-- Raisons : `invalid_slot`, `no_save`, `corrupted`, `version_too_recent`, `economy_mismatch`, `migration_failed`, `no_backup`, `io_error`.
+- Raisons : `invalid_slot`, `no_save`, `corrupted`, `version_too_recent`, `economy_mismatch`, `migration_failed`, `no_backup`, `io_error`, `run_finished`.
+- Une run terminée, gagnée ou perdue, ne peut plus être sauvegardée : `save` renvoie `run_finished`.
 - `GameState.get_save_data()` et `GameState.load_save_data(data)` sérialisent et restaurent l'état.
 - La sauvegarde v1 ne conserve pas les bâtiments, contrats ni events. La v2 (#45) les ajoute.
 - R2 seul écrit et lit les fichiers. R3 affiche l'état et les toasts.

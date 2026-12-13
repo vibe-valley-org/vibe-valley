@@ -4,6 +4,10 @@ extends Node
 ## Lancé comme scène pour que les autoloads EventBus et GameState existent :
 ## godot --headless --path game --script res://tests/run_node_test.gd -- res://tests/test_save_state.gd
 
+const SAVE_MANAGER_SCRIPT := preload("res://src/autoload/save_manager.gd")
+const TEST_DIR := "user://test_save_state"
+
+var _manager: Node
 var _failures := 0
 
 
@@ -12,9 +16,16 @@ func _ready() -> void:
     if timer != null:
         timer.stop()
 
+    _manager = SAVE_MANAGER_SCRIPT.new()
+    _manager.base_dir = TEST_DIR
+    add_child(_manager)
+    _cleanup()
+
     _test_end_state_persisted()
     _test_legacy_defaults()
+    _test_run_finished_save()
 
+    _cleanup()
     _finish()
 
 
@@ -73,6 +84,43 @@ func _test_legacy_defaults() -> void:
     _expect(not bool(loaded.finished), "défaite par défaut fausse")
     _expect(int(loaded.cash_negative_ticks) == 0, "compteur cash par défaut à zéro")
     _expect(int(loaded.zero_reputation_ticks) == 0, "compteur réputation par défaut à zéro")
+
+
+func _test_run_finished_save() -> void:
+    GameState.request_new_run(23)
+    var data := GameState.get_save_data()
+    data["victory"] = true
+    _expect(GameState.load_save_data(data), "état de victoire chargé")
+    var saved: Dictionary = _manager.save(2)
+    _expect(not saved.ok, "sauvegarde d'une run gagnée refusée")
+    _expect(saved.reason == &"run_finished", "raison run_finished")
+    _expect(not _manager.has_save(2), "aucun fichier écrit après une run gagnée")
+
+    data = GameState.get_save_data()
+    data["victory"] = false
+    data["finished"] = true
+    _expect(GameState.load_save_data(data), "état de défaite chargé")
+    saved = _manager.save(2)
+    _expect(not saved.ok, "sauvegarde d'une run perdue refusée")
+    _expect(saved.reason == &"run_finished", "raison run_finished en défaite")
+
+    GameState.request_new_run(24)
+    _expect(_manager.save(2).ok, "sauvegarde acceptée sur une run en cours")
+
+
+func _cleanup() -> void:
+    var dir := DirAccess.open(TEST_DIR)
+    if dir == null:
+        return
+
+    dir.list_dir_begin()
+    var entry := dir.get_next()
+    while entry != "":
+        if not dir.current_is_dir():
+            DirAccess.remove_absolute(TEST_DIR.path_join(entry))
+        entry = dir.get_next()
+    dir.list_dir_end()
+    DirAccess.remove_absolute(TEST_DIR)
 
 
 func _finish() -> void:

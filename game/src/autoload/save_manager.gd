@@ -26,6 +26,8 @@ func has_save(slot: int) -> bool:
 func save(slot: int) -> Dictionary:
     if not _valid_slot(slot):
         return _save_result(slot, false, &"invalid_slot")
+    if GameState.is_run_over():
+        return _save_result(slot, false, &"run_finished")
     if not _ensure_dir():
         return _save_result(slot, false, &"io_error")
 

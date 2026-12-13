@@ -111,27 +111,48 @@ func slot_info(slot: int) -> Dictionary:
         return { "exists": false, "error": &"invalid_slot" }
 
     var path := _slot_path(slot)
+    var backup_available := FileAccess.file_exists(path + BACKUP_SUFFIX)
     if not FileAccess.file_exists(path):
-        return { "exists": false, "backup_available": FileAccess.file_exists(path + BACKUP_SUFFIX) }
+        return { "exists": false, "backup_available": backup_available }
 
     var data := _read_save(path)
     if data.is_empty():
-        return { "exists": true, "corrupted": true, "backup_available": FileAccess.file_exists(path + BACKUP_SUFFIX) }
+        return { "exists": true, "corrupted": true, "backup_available": backup_available }
 
-    var state_value = data.get("state", {})
-    var state: Dictionary = state_value if typeof(state_value) == TYPE_DICTIONARY else {}
+    # Une version illisible, une migration ratée ou un JSON valide mais
+    # incohérent ne doivent jamais produire de valeurs inventées.
+    var prepared := _prepare(data)
+    if not prepared.has("data"):
+        return {
+            "exists": true,
+            "corrupted": true,
+            "backup_available": backup_available,
+            "version": _read_version(data),
+            "reason": prepared.reason,
+        }
+
+    var values := SimState.new().validate_save_data(prepared.data.state)
+    if values.is_empty():
+        return {
+            "exists": true,
+            "corrupted": true,
+            "backup_available": backup_available,
+            "version": int(prepared.data.get("version", SAVE_VERSION)),
+        }
+
     return {
         "exists": true,
         "corrupted": false,
-        "backup_available": FileAccess.file_exists(path + BACKUP_SUFFIX),
-        "version": int(data.get("version", 0)),
-        "profile": str(data.get("profile", "")),
-        "economy_version": str(data.get("economy_version", "")),
-        "saved_at": str(data.get("saved_at", "")),
-        "seed": int(state.get("run_seed", 0)),
-        "act": int(state.get("act", 1)),
-        "cash": float(state.get("cash", 0.0)),
-        "slopshare": float(state.get("slopshare", 0.0)),
+        "compatible": prepared.ok,
+        "backup_available": backup_available,
+        "version": int(prepared.data.get("version", SAVE_VERSION)),
+        "profile": str(prepared.data.get("profile", "")),
+        "economy_version": str(prepared.data.get("economy_version", "")),
+        "saved_at": str(prepared.data.get("saved_at", "")),
+        "seed": int(values.run_seed),
+        "act": int(values.act),
+        "cash": float(values.cash),
+        "slopshare": float(values.slopshare),
     }
 
 

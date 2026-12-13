@@ -29,6 +29,7 @@ func _ready() -> void:
     _test_backup_migration()
     _test_backup_of_older_version()
     _test_temp_cleanup()
+    _test_slot_info_validation()
     _test_invalid_types()
     _test_genuine_seed_round_trip()
     _test_economy_mismatch()
@@ -130,6 +131,7 @@ func _test_migration() -> void:
 
     var info: Dictionary = _manager.slot_info(3)
     _expect(info.exists, "slot migré visible")
+    _expect(info.version == SAVE_MANAGER_SCRIPT.SAVE_VERSION, "slot migré vu à la version courante")
 
     state = GameState.get_save_data()
     state["cash"] = 111.0
@@ -277,6 +279,27 @@ func _test_temp_cleanup() -> void:
     DirAccess.remove_absolute(blocked)
     _expect(_manager.save(2).ok, "sauvegarde suivante acceptée")
     _expect(not FileAccess.file_exists(blocked + SAVE_MANAGER_SCRIPT.TEMP_SUFFIX), "aucun temporaire après succès")
+
+
+func _test_slot_info_validation() -> void:
+    var state := GameState.get_save_data()
+    state["cash"] = "beaucoup"
+    _write_save(2, state)
+    var info: Dictionary = _manager.slot_info(2)
+    _expect(info.exists, "slot incohérent existe")
+    _expect(info.corrupted, "slot au JSON valide mais incohérent marqué corrompu")
+    _expect(not info.has("cash"), "aucune valeur inventée dans l'aperçu")
+
+    _write_save(2, GameState.get_save_data())
+    info = _manager.slot_info(2)
+    _expect(not info.corrupted, "slot sain non corrompu")
+    _expect(is_equal_approx(float(info.cash), float(GameState.get_snapshot().cash)), "cash validé dans l'aperçu")
+
+    var version_zero := { "state": GameState.get_save_data() }
+    _write_text(TEST_DIR.path_join("slot_2.json"), JSON.stringify(version_zero))
+    info = _manager.slot_info(2)
+    _expect(not info.corrupted, "slot v0 lisible")
+    _expect(info.version == SAVE_MANAGER_SCRIPT.SAVE_VERSION, "slot v0 vu à la version courante")
 
 
 func _test_invalid_types() -> void:

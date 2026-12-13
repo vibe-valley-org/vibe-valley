@@ -4,6 +4,9 @@ extends Node3D
 ## Tourne par paliers de 90° avec A et E, zoome sur trois niveaux à la molette,
 ## et se déplace avec ZQSD ou les flèches, ou au clic droit glissé, sans sortir de la carte.
 ## L'inclinaison de 35° et la projection orthogonale vivent dans la scène.
+## Émet `camera_moved` dès que la vue change, pour que le survol du placement suive.
+
+signal camera_moved
 
 const STEP_DEGREES := 90.0
 const TURN_SECONDS := 0.25
@@ -25,11 +28,15 @@ var _zoom_tween: Tween
 var _zoom_index := DEFAULT_ZOOM_INDEX
 var _dragging := false
 var _build_mode := false
+var _last_transform := Transform3D.IDENTITY
+var _last_size := 0.0
 
 
 func _ready() -> void:
     _map_half = GridMath.new(PROFILE.map_size).half_extent()
     _camera.size = ZOOM_LEVELS[_zoom_index]
+    _last_transform = transform
+    _last_size = _camera.size
     var bus := get_node_or_null("/root/EventBus")
     if bus == null:
         return
@@ -54,9 +61,19 @@ func _process(delta: float) -> void:
     var direction := Input.get_vector(
         &"camera_pan_left", &"camera_pan_right", &"camera_pan_up", &"camera_pan_down"
     )
-    if direction == Vector2.ZERO:
+    if direction != Vector2.ZERO:
+        pan(Vector2(direction.x, -direction.y) * PAN_SPEED * delta)
+    _notify_camera_moved()
+
+
+## Signale la vue courante dès qu'elle change : translation, rotation ou zoom.
+func _notify_camera_moved() -> void:
+    var unchanged := transform.is_equal_approx(_last_transform)
+    if unchanged and is_equal_approx(_camera.size, _last_size):
         return
-    pan(Vector2(direction.x, -direction.y) * PAN_SPEED * delta)
+    _last_transform = transform
+    _last_size = _camera.size
+    camera_moved.emit()
 
 
 ## Coupe le glissé quand le relâchement du clic droit s'est perdu.

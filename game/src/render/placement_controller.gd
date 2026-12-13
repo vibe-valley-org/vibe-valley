@@ -45,6 +45,7 @@ func _ready() -> void:
     _build_ghost()
     _build_cost_label()
     _bind_bus()
+    _bind_camera()
     _read_snapshot()
 
 
@@ -57,6 +58,19 @@ func _bind_bus() -> void:
     ]:
         if not _event_bus.is_connected(signal_name, _handler_for(signal_name)):
             _event_bus.connect(signal_name, _handler_for(signal_name))
+
+
+## Écoute le rig de caméra : la vue peut bouger sans la souris.
+func _bind_camera() -> void:
+    var rig := get_node_or_null(^"../CameraRig")
+    if rig == null or not rig.has_signal(&"camera_moved"):
+        return
+    rig.connect(&"camera_moved", _on_camera_moved)
+
+
+## Recalcule le survol avec la position souris courante quand la vue change.
+func _on_camera_moved() -> void:
+    _update_hover(get_viewport().get_mouse_position())
 
 
 func _handler_for(signal_name: StringName) -> Callable:

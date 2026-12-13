@@ -2,6 +2,7 @@ extends SceneTree
 ## Test headless de la grille, des règles de placement et de la scène principale.
 
 const LIBRARY: BuildingLibrary = preload("res://data/buildings/building_library.tres")
+const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 
 var _failures := 0
 
@@ -135,6 +136,7 @@ func _test_scene() -> void:
         _check(not placement.get_node("Ghost").visible, "ghost masqué après annulation")
         _check(not placement.has_cell(), "case oubliée après annulation")
         await _test_preview(bus, state, placement)
+        await _test_camera_move(main, placement)
 
     main.queue_free()
     await process_frame
@@ -180,3 +182,41 @@ func _test_preview(bus: Node, state: Node, placement: Node) -> void:
     _check(placement.get_cost() == 400, "coût après deux copies")
 
     placement.cancel()
+
+
+func _test_camera_move(main: Node, placement: Node) -> void:
+    var rig := main.get_node_or_null("CameraRig") as Node3D
+    _check(rig != null, "rig de caméra présent")
+    if rig == null:
+        return
+    placement.begin(&"desk")
+    placement._update_hover(Vector2(640.0, 360.0))
+    _check(placement.has_cell(), "survol connu avant le déplacement de caméra")
+    var before: Vector2i = placement.get_preview_cell()
+
+    rig.pan(Vector2(18.0, 0.0))
+    await process_frame
+    await process_frame
+
+    var screen := placement.get_viewport().get_mouse_position()
+    var expected := _cell_under(main, screen)
+    _check(placement.has_cell(), "survol conservé après le déplacement de caméra")
+    _check(
+        placement.get_preview_cell() == expected,
+        "case de survol recalculée sous la souris après un déplacement de caméra"
+    )
+    _check(placement.get_preview_cell() != before, "la case de survol a bien changé de position")
+    placement.cancel()
+
+
+func _cell_under(main: Node, screen: Vector2) -> Vector2i:
+    var camera := main.get_node_or_null("CameraRig/Camera3D") as Camera3D
+    var grid := GridMath.new(PROFILE.map_size)
+    if camera == null:
+        return Vector2i(-1, -1)
+    var from := camera.project_ray_origin(screen)
+    var direction := camera.project_ray_normal(screen)
+    var point: Variant = Plane(Vector3.UP, 0.0).intersects_ray(from, direction)
+    if point == null:
+        return Vector2i(-1, -1)
+    return grid.cell_at(point)

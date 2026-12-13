@@ -1,3 +1,4 @@
+class_name CameraRig
 extends Node3D
 ## Rig de la caméra isométrique.
 ##
@@ -25,6 +26,7 @@ var _map_half := Vector2.ZERO
 var _target_degrees := 0.0
 var _turn_tween: Tween
 var _zoom_tween: Tween
+var _zoom_levels: Array = ZOOM_LEVELS.duplicate()
 var _zoom_index := DEFAULT_ZOOM_INDEX
 var _dragging := false
 var _build_mode := false
@@ -34,7 +36,7 @@ var _last_size := 0.0
 
 func _ready() -> void:
     _map_half = GridMath.new(PROFILE.map_size).half_extent()
-    _camera.size = ZOOM_LEVELS[_zoom_index]
+    _camera.size = _zoom_levels[_zoom_index]
     _last_transform = transform
     _last_size = _camera.size
     var bus := get_node_or_null("/root/EventBus")
@@ -132,14 +134,27 @@ func _clamp_to_map() -> void:
 
 
 func _set_zoom(index: int) -> void:
-    var target_index := clampi(index, 0, ZOOM_LEVELS.size() - 1)
+    var target_index := clampi(index, 0, _zoom_levels.size() - 1)
     if target_index == _zoom_index:
         return
     _zoom_index = target_index
     if _zoom_tween != null:
         _zoom_tween.kill()
     _zoom_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-    _zoom_tween.tween_property(_camera, ^"size", ZOOM_LEVELS[_zoom_index], ZOOM_SECONDS)
+    _zoom_tween.tween_property(_camera, ^"size", _zoom_levels[_zoom_index], ZOOM_SECONDS)
+
+
+## Remplace les paliers de zoom et applique l'index demandé.
+##
+## La taille de la caméra reste ainsi pilotée par le rig, sans écriture externe
+## sur `camera.size` qui désynchroniserait l'index.
+func configure_zoom(levels: Array, index := 0) -> void:
+    if levels.is_empty():
+        return
+    _zoom_levels = levels.duplicate()
+    _zoom_index = clampi(index, 0, _zoom_levels.size() - 1)
+    _camera.size = _zoom_levels[_zoom_index]
+    _last_size = _camera.size
 
 
 func _turn(direction: float) -> void:

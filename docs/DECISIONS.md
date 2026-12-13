@@ -45,6 +45,9 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 | D-045 | 2026-12-13 | Un chargement refusé émet `load_failed(slot, reason, backup_available)` en plus de `game_loaded`. | Sans ce signal, `corrupted`, `migration_failed` et `economy_mismatch` restaient invisibles pour l'UI. | Validé |
 | D-046 | 2026-12-13 | La sauvegarde v1 ne persiste ni les bâtiments, ni l'inflation des coûts. Risque assumé : recharger rase la ville et remet l'inflation à zéro, jusqu'à #45 en v2. | Les persister demanderait un format v2 et une migration, hors du périmètre de la démo actuelle. | Validé |
 | D-047 | 2026-12-13 | L'overlay de debug (`src/debug/debug_overlay.gd`) reste en français codé en dur, hors i18n. | C'est un outil de développement jamais montré au joueur : le traduire ajouterait des clés CSV sans bénéfice, et F3 suffit à le masquer. | Validé |
+| D-048 | 2026-12-13 | **Placement sans rendu 3D.** Aucune vue 3D n'est instanciée sur `building_placed` : le placement est validé en simulation mais invisible dans le monde. | Fonctionnalité à planifier avec la passe rendu, le placement reste jouable en attendant. | Validé |
+| D-049 | 2026-12-13 | **Ombres dynamiques temporaires.** `main.tscn` active les ombres dynamiques sur tous les bâtiments, contraire au budget d'`AGENTS.md` §7. | À retirer ou limiter avec la passe art avant la démo. | Validé |
+| D-050 | 2026-12-13 | **Champs de production déclaratifs.** `BuildingData.production_kind` et `base_production` ne sont pas consommés : le studio tire son bonus d'`EconomyProfile` et seul le PR a un gain explicite. | Évite de dupliquer l'équilibrage dans les Resources, à brancher ou retirer en v2. | Validé |
 
 ## Modèle
 

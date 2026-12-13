@@ -33,6 +33,7 @@ func _ready() -> void:
     _test_run_finished_save()
     _test_clocks_restored()
     _test_single_resources_changed()
+    _test_invalid_slot_signals()
 
     _cleanup()
     _finish()
@@ -138,6 +139,25 @@ func _test_single_resources_changed() -> void:
     var loaded: Dictionary = _manager.load_slot(1)
     _expect(loaded.ok, "chargement compté")
     _expect(_resources_events == 1, "un seul resources_changed au chargement")
+
+
+func _test_invalid_slot_signals() -> void:
+    _loaded_events = 0
+    _expect(not _manager.load_slot(0).ok, "slot 0 refusé")
+    _expect(_loaded_events == 0, "pas de game_loaded pour un slot invalide")
+
+    _saved_events = 0
+    _expect(_manager.save(9).reason == &"invalid_slot", "slot 9 refusé")
+    _expect(_saved_events == 0, "pas de game_saved pour un slot invalide")
+
+    _loaded_events = 0
+    _expect(_manager.load_slot(1).ok, "chargement réel")
+    _expect(_loaded_events == 1, "game_loaded pour un chargement réel")
+
+    GameState.request_new_run(35)
+    _saved_events = 0
+    _expect(_manager.save(1).ok, "sauvegarde réelle")
+    _expect(_saved_events == 1, "game_saved pour une sauvegarde réelle")
 
 
 func _cleanup() -> void:

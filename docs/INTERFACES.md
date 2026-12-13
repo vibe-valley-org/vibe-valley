@@ -326,6 +326,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - Raisons : `invalid_slot`, `no_save`, `corrupted`, `version_too_recent`, `economy_mismatch`, `migration_failed`, `no_backup`, `io_error`, `run_finished`.
 - Une run terminée, gagnée ou perdue, ne peut plus être sauvegardée : `save` renvoie `run_finished`.
 - Les horloges des contrats et des events repartent du `tick` rechargé : contrats et events ne se rejouent pas les premiers 1200 ou 1800 ticks déjà écoulés.
+- Un slot invalide renvoie `invalid_slot` sans émettre `game_saved` ni `game_loaded` : ces signaux ne sortent que pour une tentative réelle.
 - `GameState.get_save_data()` et `GameState.load_save_data(data)` sérialisent et restaurent l'état.
 - La sauvegarde v1 ne conserve pas les bâtiments, contrats ni events. La v2 (#45) les ajoute.
 - R2 seul écrit et lit les fichiers. R3 affiche l'état et les toasts.

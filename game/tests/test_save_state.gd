@@ -24,6 +24,7 @@ func _ready() -> void:
     _test_end_state_persisted()
     _test_legacy_defaults()
     _test_run_finished_save()
+    _test_clocks_restored()
 
     _cleanup()
     _finish()
@@ -106,6 +107,20 @@ func _test_run_finished_save() -> void:
 
     GameState.request_new_run(24)
     _expect(_manager.save(2).ok, "sauvegarde acceptée sur une run en cours")
+
+
+func _test_clocks_restored() -> void:
+    GameState.request_new_run(33)
+    var data := GameState.get_save_data()
+    data["tick"] = 5000
+    data["run_time_s"] = 500.0
+    _expect(GameState.load_save_data(data), "état à 5000 ticks chargé")
+    _expect(GameState._contracts.tick == 5000, "horloge des contrats restaurée")
+    _expect(GameState._events.tick == 5000, "horloge des events restaurée")
+    _expect(
+        GameState._events.next_event_tick == 5000 + EventManager.FIRST_EVENT_TICK,
+        "prochain event planifié après 5000"
+    )
 
 
 func _cleanup() -> void:

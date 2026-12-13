@@ -37,6 +37,7 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 | D-032 | 2026-12-12 | Au chargement d'une sauvegarde v1, la fenêtre `commercial_revenue_60s` repart à zéro ; la v2 (#45) la sauvegarde et la restaure. | La v1 ne contient pas cette fenêtre ; la reconstruire à zéro évite d'inventer des recettes, et la v2 corrige la persistance. | Validé |
 | D-033 | 2026-12-13 | Une victoire fige la simulation comme une défaite : le tick s'arrête, les achats, les contrats et le slop meter sont refusés ; `victory` reste vrai et `finished` reste faux. | Laisser tourner l'économie en mode libre après l'IPO fait grimper le cash et accepte encore des achats sur une run pourtant terminée. | Validé |
 | D-034 | 2026-12-13 | La sauvegarde v1 persiste `victory`, `finished`, `cash_negative_ticks` et `zero_reputation_ticks`. Une clé absente garde sa valeur par défaut, une valeur mal typée ou un état victoire et défaite à la fois rendent la sauvegarde corrompue. | Sans ces champs, recharger remet le compteur de faillite à zéro et ressuscite une run terminée. | Validé |
+| D-035 | 2026-12-13 | `ContractManager.reset` et `EventManager.reset` prennent un `start_tick` : au chargement, `GameState` leur passe le tick restauré. | Repartir de zéro décalait le prochain rafraîchissement des contrats et le prochain event de plusieurs minutes sur une vieille sauvegarde. | Validé |
 
 ## Modèle
 

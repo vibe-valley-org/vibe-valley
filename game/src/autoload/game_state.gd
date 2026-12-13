@@ -14,6 +14,7 @@ const ALLOWED_SPEEDS := [0.0, 1.0, 2.0, 4.0]
 var _sim := SimState.new()
 var _timer: Timer
 var _was_paused := false
+var _loading := false
 var _run_finished_emitted := false
 var _economy := Economy.new(PROFILE, BUILDINGS)
 var _contracts := ContractManager.new(PROFILE, CONTRACTS)
@@ -86,6 +87,11 @@ func get_event_data(event_id: StringName) -> EventData:
     return data.duplicate(true)
 
 
+## Vrai si la run est terminée, par victoire ou par défaite.
+func is_run_over() -> bool:
+    return _sim.finished or _sim.victory
+
+
 func get_full_save_data() -> Dictionary:
     return {
         "state": _sim.to_save_data(),
@@ -137,19 +143,21 @@ func load_full_save_data(data: Dictionary) -> bool:
     if not _sim.load_buildings_from_save_data(buildings_value):
         return false
     if contracts_value.is_empty():
-        _contracts.reset(_sim.act, _sim.reputation, _sim.hype)
+        _contracts.reset(_sim.act, _sim.reputation, _sim.hype, _sim.tick)
     elif not _contracts.from_save_data(contracts_value):
         return false
     if events_value.is_empty():
-        _events.reset(_sim.run_seed)
+        _events.reset(_sim.run_seed, _sim.tick)
     elif not _events.from_save_data(events_value):
         return false
 
     _run_finished_emitted = _sim.finished or _sim.victory
     _was_paused = is_zero_approx(_sim.speed)
     EventBus.run_started.emit(_sim.run_seed)
+    _loading = true
     EventBus.speed_changed.emit(_sim.speed)
     EventBus.slop_meter_changed.emit(_sim.slop_meter)
+    _loading = false
     EventBus.resources_changed.emit(_sim.get_snapshot())
     _emit_contract_offers()
     return true
@@ -163,17 +171,18 @@ func load_save_data(data: Dictionary) -> bool:
     if not _sim.from_save_data(data):
         return false
 
-    _run_finished_emitted = _sim.finished or _sim.victory
-    if not _contracts.active.is_empty():
-        push_warning("GameState: contrat actif perdu au chargement, la sauvegarde v1 ne le contient pas.")
-    _contracts.reset(_sim.act, _sim.reputation, _sim.hype)
+    _run_finished_emitted = false
+    _contracts.reset(_sim.act, _sim.reputation, _sim.hype, _sim.tick)
     if _events.is_waiting():
         push_warning("GameState: event actif perdu au chargement, la sauvegarde v1 ne le contient pas.")
-    _events.reset(_sim.run_seed)
+    _events.reset(_sim.run_seed, _sim.tick)
     _was_paused = is_zero_approx(_sim.speed)
     EventBus.run_started.emit(_sim.run_seed)
+    # Les setters sont muets pendant le chargement : une seule émission finale.
+    _loading = true
     EventBus.speed_changed.emit(_sim.speed)
     EventBus.slop_meter_changed.emit(_sim.slop_meter)
+    _loading = false
     EventBus.resources_changed.emit(_sim.get_snapshot())
     _emit_contract_offers()
     return true
@@ -186,18 +195,18 @@ func set_speed(value: float) -> void:
 
     _sim.speed = value
     _was_paused = is_zero_approx(value)
-    EventBus.resources_changed.emit(_sim.get_snapshot())
+    _emit_resources_changed()
 
 
 func set_slop_meter(value: int) -> void:
-    if _sim.finished:
+    if is_run_over():
         return
     _sim.slop_meter = clampi(value, 0, 100)
-    EventBus.resources_changed.emit(_sim.get_snapshot())
+    _emit_resources_changed()
 
 
 func set_building_active(cell: Vector2i, active: bool) -> bool:
-    if _sim.finished:
+    if is_run_over():
         return false
     if not _sim.set_building_active(cell, active):
         return false
@@ -221,7 +230,7 @@ func request_new_run(seed_value: int) -> void:
 
 
 func _on_placement_confirmed(building_id: StringName, cell: Vector2i) -> void:
-    if _sim.finished:
+    if is_run_over():
         EventBus.placement_rejected.emit(&"locked")
         return
 
@@ -272,7 +281,7 @@ func _on_placement_confirmed(building_id: StringName, cell: Vector2i) -> void:
 
 
 func _on_building_upgrade_requested(building_id: StringName, cell: Vector2i) -> void:
-    if _sim.finished:
+    if is_run_over():
         EventBus.upgrade_rejected.emit(&"locked")
         return
 
@@ -296,7 +305,7 @@ func _on_building_upgrade_requested(building_id: StringName, cell: Vector2i) -> 
         EventBus.upgrade_rejected.emit(&"not_enough_cash")
         return
 
-    if not _sim.upgrade_building(cell):
+    if not _sim.upgrade_building(cell, max_level):
         EventBus.upgrade_rejected.emit(&"locked")
         return
 
@@ -306,7 +315,7 @@ func _on_building_upgrade_requested(building_id: StringName, cell: Vector2i) -> 
 
 
 func _on_tick() -> void:
-    if _sim.finished or _events.is_waiting():
+    if is_run_over() or _events.is_waiting():
         return
 
     var ticks := int(_sim.speed)
@@ -357,6 +366,8 @@ func _on_tick() -> void:
 
 
 func _on_event_choice_made(event_id: StringName, choice_id: StringName) -> void:
+    if is_run_over():
+        return
     var results := _events.choose(event_id, choice_id, _event_context())
     for result in results:
         _apply_event_result(result)
@@ -397,7 +408,7 @@ func _event_context() -> Dictionary:
 
 
 func _on_contract_accepted(contract_id: StringName) -> void:
-    if _sim.finished:
+    if is_run_over():
         return
     var index := _contracts.offer_index(contract_id)
     if index < 0:
@@ -410,7 +421,7 @@ func _on_contract_accepted(contract_id: StringName) -> void:
 
 
 func _on_contract_declined(contract_id: StringName) -> void:
-    if _sim.finished:
+    if is_run_over():
         return
     var index := _contracts.offer_index(contract_id)
     if index < 0:
@@ -421,7 +432,7 @@ func _on_contract_declined(contract_id: StringName) -> void:
 
 
 func _on_contract_abandon_requested(contract_id: StringName) -> void:
-    if _sim.finished:
+    if is_run_over():
         return
     if _contracts.active.is_empty() or _contracts.active.contract_id != contract_id:
         push_warning("GameState: abandon sans contrat actif correspondant.")
@@ -481,3 +492,10 @@ func _is_allowed_speed(value: float) -> bool:
         if is_equal_approx(value, allowed):
             return true
     return false
+
+
+## N'émet pas pendant un chargement : `load_save_data` garde une émission finale.
+func _emit_resources_changed() -> void:
+    if _loading:
+        return
+    EventBus.resources_changed.emit(_sim.get_snapshot())

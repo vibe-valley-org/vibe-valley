@@ -233,11 +233,12 @@ func _test_sim_state_upgrade() -> void:
     var sim := SimState.new()
     sim.apply_config(CONFIG)
     sim.add_building(&"desk", Vector2i(2, 2), Vector2i(2, 2))
-    _expect(sim.upgrade_building(Vector2i(2, 2)), "upgrade SimState accepté")
+    _expect(sim.upgrade_building(Vector2i(2, 2), 2), "upgrade SimState accepté")
 
     var buildings := sim.get_buildings()
     _expect(buildings.size() == 1 and buildings[0].level == 2, "niveau 2 dans SimState")
-    _expect(not sim.upgrade_building(Vector2i(9, 9)), "upgrade SimState case vide refusé")
+    _expect(not sim.upgrade_building(Vector2i(2, 2), 2), "upgrade SimState au plafond refusé")
+    _expect(not sim.upgrade_building(Vector2i(9, 9), 2), "upgrade SimState case vide refusé")
 
 
 func _reset_cash(value: float) -> void:

@@ -7,7 +7,6 @@ extends Node3D
 ## réelles. La grille et les centres d'emprise viennent de `GridMath` (#66).
 
 const RACK_SCENE: PackedScene = preload("res://scenes/world/rack.tscn")
-const CAMERA_RIG_SCRIPT: Script = preload("res://src/render/camera_rig.gd")
 
 const MAP_SIZE := Vector2i(6, 7)
 const CAMERA_SIZE := 15.0
@@ -140,9 +139,8 @@ func _refresh_label(index: int) -> void:
 
 
 func _build_camera() -> void:
-    var rig := Node3D.new()
+    var rig := CameraRig.new()
     rig.name = "CameraRig"
-    rig.set_script(CAMERA_RIG_SCRIPT)
     var camera := Camera3D.new()
     camera.name = "Camera3D"
     camera.position = Vector3(0, 12, 17.1)
@@ -153,7 +151,7 @@ func _build_camera() -> void:
     camera.current = true
     rig.add_child(camera)
     add_child(rig)
-    camera.size = CAMERA_SIZE
+    rig.configure_zoom([CAMERA_SIZE])
 
 
 func _rack_position(placement: Dictionary) -> Vector3:

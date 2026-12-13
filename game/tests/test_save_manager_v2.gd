@@ -63,7 +63,6 @@ func _test_full_roundtrip() -> void:
     GameState._events.choice_events_enabled = true
     _apply_event_results(GameState._events.trigger(&"data_leak", GameState._event_context()))
     _expect(GameState._events.is_waiting(), "event à choix actif avant sauvegarde")
-    GameState._sim.victory = true
     GameState._sim.cash_negative_ticks = 4
 
     var expected_snapshot := GameState.get_snapshot()
@@ -78,6 +77,9 @@ func _test_full_roundtrip() -> void:
     var expected_modifiers := GameState._events.modifiers.duplicate(true)
     var expected_burnouts := GameState._events.burnouts.duplicate(true)
 
+    GameState._sim.victory = true
+    _expect(_manager.save(1).reason == &"run_finished", "victoire figée : sauvegarde refusée")
+    GameState._sim.victory = false
     var saved: Dictionary = _manager.save(1)
     _expect(saved.ok, "sauvegarde v2 complète")
 
@@ -96,7 +98,7 @@ func _test_full_roundtrip() -> void:
         is_equal_approx(GameState._sim.commercial_revenue_60s, expected_window),
         "fenêtre 60 s restaurée"
     )
-    _expect(bool(snapshot.victory) and not bool(snapshot.finished), "victoire restaurée")
+    _expect(not bool(snapshot.victory) and not bool(snapshot.finished), "partie en cours restaurée")
     _expect(GameState._sim.cash_negative_ticks == 4, "compteur de faillite restauré")
     _expect(not GameState.get_full_save_data().state.has("compute"), "compute absent de la v2")
 

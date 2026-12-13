@@ -184,13 +184,13 @@ func _apply_effects(effects: Array[EventEffect], context: Dictionary) -> Diction
         var effect_applied := true
         match effect.kind:
             "production_multiplier":
-                _add_modifier("production", _gravity_multiplier(effect.value), effect.duration_s)
+                effect_applied = _add_modifier("production", _gravity_multiplier(effect.value), effect.duration_s)
             "compute_multiplier":
-                _add_modifier("compute", _gravity_multiplier(effect.value), effect.duration_s)
+                effect_applied = _add_modifier("compute", _gravity_multiplier(effect.value), effect.duration_s)
             "demand_multiplier":
-                _add_modifier("demand", _gravity_multiplier(effect.value), effect.duration_s)
+                effect_applied = _add_modifier("demand", _gravity_multiplier(effect.value), effect.duration_s)
             "quality_bonus":
-                _add_modifier("quality", effect.value, effect.duration_s)
+                effect_applied = _add_modifier("quality", effect.value, effect.duration_s)
             "hype":
                 results.append({ "type": "hype", "value": effect.value })
             "reputation":
@@ -247,14 +247,16 @@ func _round10(value: float) -> int:
     return int(ceil((value - 0.00000001) / 10.0) * 10.0)
 
 
-func _add_modifier(kind: String, value: float, duration_s: float) -> void:
+## Renvoie faux quand le modificateur est abandonné : l'effet n'est pas appliqué.
+func _add_modifier(kind: String, value: float, duration_s: float) -> bool:
     if duration_s <= 0.0:
-        return
+        return false
     modifiers.append({
         "kind": kind,
         "value": value,
         "until_tick": tick + int(duration_s * SimState.TICKS_PER_SECOND),
     })
+    return true
 
 
 func _expire_modifiers() -> void:

@@ -38,6 +38,7 @@ func _ready() -> void:
     _test_burnout_sleep()
     _test_event_data_copy()
     _test_gravity_floor()
+    _test_zero_duration_not_applied()
 
     if _failures > 0:
         push_error("test_events: %d erreur(s)" % _failures)
@@ -373,6 +374,24 @@ func _test_gravity_floor() -> void:
     _expect(is_equal_approx(manager._gravity_multiplier(0.5), 0.0), "gravité bornée à zéro")
     _expect(manager._gravity_multiplier(0.5) >= 0.0, "multiplicateur jamais négatif")
     _expect(is_equal_approx(manager._gravity_multiplier(2.0), 2.0), "bonus supérieur à 1 non réduit")
+
+
+func _test_zero_duration_not_applied() -> void:
+    var event := EventData.new()
+    event.id = &"test_zero_duration"
+    var effect := EventEffect.new()
+    effect.kind = "production_multiplier"
+    effect.value = 0.5
+    effect.duration_s = 0.0
+    event.effects.append(effect)
+    var library := EventLibrary.new()
+    library.events.append(event)
+
+    var manager := EventManager.new(PROFILE, library)
+    manager.reset(1)
+    var results := manager.trigger(&"test_zero_duration", _context)
+    _expect(not _applied(results), "effet de durée nulle signalé non appliqué")
+    _expect(manager.modifiers.is_empty(), "aucun modificateur de durée nulle")
 
 
 func _new_manager(seed_value: int = 42) -> EventManager:

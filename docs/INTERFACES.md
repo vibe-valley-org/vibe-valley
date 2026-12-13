@@ -69,7 +69,7 @@ Tous les signaux sont définis dans `EventBus`. Les identifiants sont en anglais
 | `run_finished` | `victory: bool, stats: Dictionary` | R2 | R3 | IPO, faillite ou shutdown |
 | `speed_changed` | `speed: float` | R3 | R2 | 1x, 2x, 4x, pause |
 | `slop_meter_changed` | `value: int` | R3 | R2 | slider 0 à 100 |
-| `camera_orientation_changed` | `quarter_turns: int` | R1 | R3 | rotation Q ou E |
+| `camera_orientation_changed` | `quarter_turns: int` | R1 | R3 | rotation A ou E, quarts comptés vers la droite |
 
 Notes :
 

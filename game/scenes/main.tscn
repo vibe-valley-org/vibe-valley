@@ -26,6 +26,8 @@
 
 [ext_resource type="Script" path="res://src/ui/chain_panel.gd" id="ui_chain_panel"]
 
+[ext_resource type="Script" path="res://src/render/terrain.gd" id="terrain"]
+
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.27, 0.47, 0.72, 1)
 sky_horizon_color = Color(0.76, 0.8, 0.86, 1)
@@ -64,6 +66,9 @@ directional_shadow_max_distance = 80.0
 [node name="Ground" type="MeshInstance3D" parent="."]
 mesh = SubResource("PlaneMesh_ground")
 surface_material_override/0 = SubResource("Material_ground")
+
+[node name="Terrain" type="Node3D" parent="."]
+script = ExtResource("terrain")
 
 [node name="GridView" type="Node3D" parent="."]
 script = ExtResource("4_grid")

@@ -5,6 +5,7 @@ const BODY_FONT: Font = preload("res://assets/fonts/inter.ttf")
 var _title_panel: PanelContainer
 var _pause_panel: PanelContainer
 var _options_panel: PanelContainer
+var _preferences := preload("res://src/ui/preferences.gd").new()
 var _ranking_panel: PanelContainer
 var _hud: HBoxContainer
 var _slider: HSlider
@@ -57,12 +58,9 @@ func _build_ui() -> void:
     _label(options, "menu.options")
     _button(options, "menu.language_fr", _set_language.bind("fr"))
     _button(options, "menu.language_en", _set_language.bind("en"))
-    _label(options, "menu.master_volume")
-    var volume := HSlider.new()
-    volume.max_value = 100
-    volume.value = db_to_linear(AudioServer.get_bus_volume_db(0)) * 100.0
-    volume.value_changed.connect(func(value: float): AudioServer.set_bus_volume_linear(0, value / 100.0))
-    options.add_child(volume)
+    _options_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+    _options_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+    options.add_child(_preferences)
     if EventBus.has_signal("onboarding_replay_requested"):
         _button(options, "menu.replay_tutorial", _replay_tutorial)
     _button(options, "menu.back", _back)
@@ -70,7 +68,11 @@ func _build_ui() -> void:
     _ranking_panel = _panel(root)
     var ranking := _content(_ranking_panel)
     _label(ranking, "menu.ranking")
-    _label(ranking, "menu.ranking_pending")
+    var board := preload("res://src/ui/leaderboard.gd").new()
+    board.name = "Leaderboard"
+    ranking.add_child(board)
+    _ranking_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+    _ranking_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
     _button(ranking, "menu.back", _back)
     _ranking_panel.visible = false
     _hud = HBoxContainer.new()
@@ -227,7 +229,7 @@ func _return_title() -> void:
     _started = false
 
 func _set_language(locale: String) -> void:
-    TranslationServer.set_locale(locale)
+    _preferences.change_setting(locale, "language")
 
 func _set_slop(value: float) -> void:
     EventBus.slop_meter_changed.emit(int(value))

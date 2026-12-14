@@ -42,6 +42,8 @@ func _ready() -> void:
             item.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     _actions.alignment = BoxContainer.ALIGNMENT_CENTER
     _action(_export, "ui.end.export", _save)
+    var copy := Button.new()
+    _action(copy, "ui.rank.copy", _copy_code)
     _action(_replay, "ui.end.replay", _restart)
     _action(Button.new(), "menu.title_return", _menu)
     _action(_free, "ui.end.free", _continue_free)
@@ -113,3 +115,10 @@ func _save() -> void:
 
 func _write(frame: Image, path: String) -> bool:
     return frame.save_png(path) == OK
+
+func _copy_code() -> void:
+    var board := get_node("../GameMenu").find_child("Leaderboard", true, false)
+    var code: String = board._latest
+    if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+        DisplayServer.clipboard_set(code)
+    _status.text = code

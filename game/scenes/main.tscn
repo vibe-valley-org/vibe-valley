@@ -32,6 +32,8 @@
 
 [ext_resource type="Script" path="res://src/ui/building_inspector.gd" id="ui_building_inspector"]
 
+[ext_resource type="Script" path="res://src/ui/event_panel.gd" id="ui_event_panel"]
+
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.27, 0.47, 0.72, 1)
 sky_horizon_color = Color(0.76, 0.8, 0.86, 1)
@@ -93,6 +95,9 @@ script = ExtResource("ui_building_panel")
 
 [node name="ContractPanel" type="CanvasLayer" parent="."]
 script = ExtResource("ui_contract_panel")
+
+[node name="EventPanel" type="CanvasLayer" parent="."]
+script = ExtResource("ui_event_panel")
 
 [node name="BuildingInspector" type="CanvasLayer" parent="."]
 script = ExtResource("ui_building_inspector")

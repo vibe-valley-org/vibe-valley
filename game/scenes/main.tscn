@@ -18,6 +18,8 @@
 
 [ext_resource type="Script" path="res://src/render/placed_buildings.gd" id="placed_buildings"]
 
+[ext_resource type="Script" path="res://src/audio/audio_director.gd" id="audio_director"]
+
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.27, 0.47, 0.72, 1)
 sky_horizon_color = Color(0.76, 0.8, 0.86, 1)
@@ -71,6 +73,9 @@ current = true
 size = 24.0
 near = 0.1
 far = 200.0
+
+[node name="AudioDirector" type="Node" parent="."]
+script = ExtResource("audio_director")
 
 [node name="HUD" parent="." instance=ExtResource("2_hud")]
 

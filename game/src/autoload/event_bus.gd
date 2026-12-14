@@ -17,6 +17,8 @@ signal building_upgraded(building_id: StringName, cell: Vector2i, level: int)
 
 signal tick_advanced(tick: int)
 signal resources_changed(snapshot: Dictionary)
+## Une vente est visualisee dans le monde : le rendu l'emet, l'audio la joue.
+signal slop_sold(revenue: int)
 
 signal contract_offered(contract_id: StringName)
 signal contract_accepted(contract_id: StringName)

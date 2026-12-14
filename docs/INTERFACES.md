@@ -111,6 +111,8 @@ Notes :
 | `speed` | float | HUD |
 | `seed` | int | carte d'empire |
 | `run_time_s` | float | HUD et stats |
+| `compute_ratio` | float | debug, ratio compute fourni sur besoin, plafonné à 1 |
+| `synergy_bonus` | float | debug, bonus d'adjacence total des bâtiments actifs |
 
 Aucun consommateur ne modifie le dictionnaire. R3 formate les nombres, R1 utilise `act`, `speed` et `tick` pour les effets.
 
@@ -357,6 +359,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - Pas de renommage silencieux.
 - Un nouveau signal doit avoir un émetteur, au moins un consommateur, un payload documenté et un test manuel ou headless.
 - Une interface est terminée quand elle est documentée ici, implémentée par le propriétaire, consommée par les autres et vérifiée dans une PR.
+- Addition compatible : `compute_ratio` et `synergy_bonus` sont ajoutées au snapshot le 13 décembre 2026 sans retirer ni renommer aucune clé. L'overlay de debug les lit au lieu de recalculer les formules, et ne dépend plus de l'adjacence réelle des bâtiments.
 
 ## 13. Tests
 

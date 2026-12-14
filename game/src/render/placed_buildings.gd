@@ -19,8 +19,18 @@ var _grid := GridMath.new(PROFILE.map_size)
 var _views: Dictionary = {}
 
 
+const DUST_COLOR := Color("#d8ccb2")
+const CONFETTI_COLORS := [Color("#C6FF00"), Color("#FFC53D"), Color("#F4F1EA")]
+
+var _fx_root: Node3D
+
+
 func _ready() -> void:
+    _fx_root = Node3D.new()
+    _fx_root.name = "Fx"
+    add_child(_fx_root)
     EventBus.resources_changed.connect(_refresh)
+    EventBus.building_upgraded.connect(_on_upgraded)
     _refresh({})
 
 
@@ -35,12 +45,16 @@ func _refresh(snapshot: Dictionary) -> void:
         if view != null and view.get_meta("building_id") != building.id:
             view.queue_free()
             view = null
+        var fresh := false
         if view == null:
             view = _create_view(view_id, building.footprint)
             view.set_meta("building_id", building.id)
             view.position = _grid.footprint_center(building.cell, building.footprint)
             add_child(view)
+            fresh = true
         _apply_state(view, building, overflow, meter)
+        if fresh and _spawn_enabled:
+            _pop(view)
         live[building.cell] = view
     for cell in _views:
         if not live.has(cell):
@@ -57,6 +71,61 @@ func _overflow_ratio(snapshot: Dictionary) -> float:
     if waste <= 0.5 or production <= 0.5 or demand + 0.5 < production:
         return 0.0
     return clampf(waste / production, 0.05, 1.0)
+
+
+## Une vue qui apparait nait petite puis prend sa taille, avec un nuage de poussiere.
+func _pop(view: Node3D) -> void:
+    view.scale = Vector3(0.7, 0.7, 0.7)
+    var tween := view.create_tween()
+    tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    tween.tween_property(view, "scale", Vector3.ONE, 0.32)
+    _burst(view.position, DUST_COLOR, 14, 0.6)
+
+
+## Gerbe de petits cubes, jouee une seule fois.
+func _burst(at: Vector3, color: Color, amount: int, lifetime: float) -> void:
+    var particles := CPUParticles3D.new()
+    particles.name = "Burst"
+    particles.one_shot = true
+    particles.emitting = false
+    particles.amount = amount
+    particles.lifetime = lifetime
+    particles.explosiveness = 0.9
+    particles.direction = Vector3.UP
+    particles.spread = 70.0
+    particles.gravity = Vector3(0.0, -7.0, 0.0)
+    particles.initial_velocity_min = 1.4
+    particles.initial_velocity_max = 3.2
+    particles.scale_amount_min = 0.5
+    particles.scale_amount_max = 1.1
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(0.12, 0.12, 0.12)
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 1.0
+    mesh.material = material
+    particles.mesh = mesh
+    particles.position = at + Vector3(0.0, 0.3, 0.0)
+    _fx_root.add_child(particles)
+    particles.emitting = true
+    var timer := get_tree().create_timer(lifetime + 0.6)
+    timer.timeout.connect(particles.queue_free)
+
+
+func _on_upgraded(_id: StringName, cell: Vector2i, _level: int) -> void:
+    var view := _views.get(cell) as Node3D
+    if view == null:
+        return
+    var color: Color = CONFETTI_COLORS[randi() % CONFETTI_COLORS.size()]
+    _burst(view.position, color, 18, 0.8)
+    var tween := view.create_tween()
+    tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+    tween.tween_property(view, "scale", Vector3(1.06, 0.92, 1.06), 0.12)
+    tween.tween_property(view, "scale", Vector3.ONE, 0.18)
+
+
+## Les tests et les rechargements ne doivent pas jouer d'animation.
+var _spawn_enabled := true
 
 
 func _apply_state(view: Node3D, building: BuildingInstance, overflow: float, meter: int) -> void:

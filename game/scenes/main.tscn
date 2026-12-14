@@ -24,6 +24,8 @@
 
 [ext_resource type="Script" path="res://src/render/power_links.gd" id="power_links"]
 
+[ext_resource type="Script" path="res://src/ui/chain_panel.gd" id="ui_chain_panel"]
+
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.27, 0.47, 0.72, 1)
 sky_horizon_color = Color(0.76, 0.8, 0.86, 1)
@@ -93,6 +95,9 @@ script = ExtResource("ui_building_panel")
 
 [node name="ContractPanel" type="CanvasLayer" parent="."]
 script = ExtResource("ui_contract_panel")
+
+[node name="ChainPanel" type="CanvasLayer" parent="."]
+script = ExtResource("ui_chain_panel")
 
 [node name="GameMenu" type="CanvasLayer" parent="."]
 script = ExtResource("ui_game_menu")

@@ -50,6 +50,34 @@ func get_snapshot() -> Dictionary:
     return _sim.get_snapshot()
 
 
+## Effets chiffres d'un reglage du Slop Meter, pour l'UI.
+##
+## Reprend les formules d'Economy avec les studios actifs et la penurie de
+## compute du moment. Le prix relatif vaut 1,0 au reglage 50, la reference du
+## GDD. Aucune formule n'est recopiee dans l'interface.
+func get_meter_preview(meter: int) -> Dictionary:
+    var snapshot := _sim.get_snapshot()
+    var supply := float(snapshot.get("compute_per_min", 0.0))
+    var need := float(snapshot.get("compute_consumed_per_min", 0.0))
+    var ratio := _economy.compute_ratio(supply, need)
+    var studios := 0
+    for building in _sim.get_buildings():
+        if building.id == &"studio" and building.active and not building.burnout:
+            studios += 1
+
+    var quality := _economy.quality(meter, studios, ratio)
+    var reference := _economy.quality(50, studios, ratio)
+    var price := _economy.price_per_unit(quality)
+    var reference_price := maxf(0.001, _economy.price_per_unit(reference))
+    return {
+        "volume": _economy.volume_multiplier(meter),
+        "quality": quality,
+        "price": price,
+        "price_ratio": price / reference_price,
+        "reputation": _economy.reputation_drift_per_min(quality),
+    }
+
+
 func get_buildings() -> Array[BuildingInstance]:
     return _sim.get_buildings()
 

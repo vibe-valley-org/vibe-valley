@@ -6,9 +6,9 @@ var _title_panel: PanelContainer
 var _pause_panel: PanelContainer
 var _options_panel: PanelContainer
 var _ranking_panel: PanelContainer
-var _hud: HBoxContainer
+var _hud: VBoxContainer
 var _slider: HSlider
-var _value: Label
+var _readout: Label
 var _previous_speed := 1.0
 var _started := false
 var _origin := "title"
@@ -73,21 +73,55 @@ func _build_ui() -> void:
     _label(ranking, "menu.ranking_pending")
     _button(ranking, "menu.back", _back)
     _ranking_panel.visible = false
-    _hud = HBoxContainer.new()
-    _hud.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-    _hud.offset_left = -288
-    _hud.offset_top = -64
-    _hud.offset_right = 288
-    _hud.offset_bottom = -24
-    _hud.add_theme_constant_override("separation", 8)
-    root.add_child(_hud)
-    _label(_hud, "menu.slop")
-    _label(_hud, "menu.quality")
+    _build_slop_meter(root)
+    _hud.visible = false
+    for panel in [_title_panel, _pause_panel, _options_panel, _ranking_panel]:
+        panel.visibility_changed.connect(func():
+            veil.visible = _title_panel.visible or _pause_panel.visible or _options_panel.visible or _ranking_panel.visible
+        )
+    var first := title.get_child(1) as Button
+    first.grab_focus()
+
+## Slop Meter : deux lignes, le titre et l'effet chiffre du reglage.
+func _build_slop_meter(root: Control) -> void:
+    var column := VBoxContainer.new()
+    column.name = "SlopMeter"
+    column.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+    column.offset_left = -330
+    column.offset_top = -128
+    column.offset_right = 330
+    column.offset_bottom = -72
+    column.add_theme_constant_override("separation", 2)
+    root.add_child(column)
+    _hud = column
+
+    var header := HBoxContainer.new()
+    header.add_theme_constant_override("separation", 8)
+    column.add_child(header)
+    var title := _label(header, "menu.slop")
+    title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    title.tooltip_text = tr("menu.slop_hint")
+    _readout = Label.new()
+    _readout.name = "Readout"
+    _readout.add_theme_font_override("font", preload("res://assets/fonts/jetbrainsmono.ttf"))
+    _readout.add_theme_font_size_override("font_size", 12)
+    _readout.add_theme_color_override("font_color", Color("#D6DCF0"))
+    _readout.mouse_filter = Control.MOUSE_FILTER_PASS
+    header.add_child(_readout)
+
+    var row := HBoxContainer.new()
+    row.add_theme_constant_override("separation", 8)
+    column.add_child(row)
+    var less := _label(row, "menu.slop_volume")
+    less.add_theme_font_size_override("font_size", 13)
+    less.add_theme_color_override("font_color", Color("#C3CBE0"))
     _slider = HSlider.new()
     _slider.min_value = 0
     _slider.max_value = 100
     _slider.step = 1
-    _slider.custom_minimum_size = Vector2(240, 32)
+    _slider.custom_minimum_size = Vector2(240, 28)
+    _slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _slider.tooltip_text = tr("menu.slop_hint")
     var track := StyleBoxFlat.new()
     track.bg_color = Color("#2A3352")
     track.set_corner_radius_all(4)
@@ -106,18 +140,27 @@ func _build_ui() -> void:
     _slider.add_theme_icon_override("grabber", handle)
     _slider.add_theme_icon_override("grabber_highlight", handle)
     _slider.value_changed.connect(_set_slop)
-    _hud.add_child(_slider)
-    _label(_hud, "menu.volume")
-    _value = Label.new()
-    _value.add_theme_font_override("font", preload("res://assets/fonts/jetbrainsmono.ttf"))
-    _hud.add_child(_value)
-    _hud.visible = false
-    for panel in [_title_panel, _pause_panel, _options_panel, _ranking_panel]:
-        panel.visibility_changed.connect(func():
-            veil.visible = _title_panel.visible or _pause_panel.visible or _options_panel.visible or _ranking_panel.visible
-        )
-    var first := title.get_child(1) as Button
-    first.grab_focus()
+    row.add_child(_slider)
+    var more := _label(row, "menu.slop_quality")
+    more.add_theme_font_size_override("font_size", 13)
+    more.add_theme_color_override("font_color", Color("#C3CBE0"))
+
+
+## Effets chiffres du reglage courant, lus sur la simulation, pas recalcules ici.
+func _update_readout() -> void:
+    if _readout == null:
+        return
+    var preview := GameState.get_meter_preview(int(_slider.value))
+    var text := tr("menu.slop_readout") % [
+        preview["volume"],
+        preview["quality"],
+        preview["price_ratio"],
+        preview["reputation"],
+    ]
+    if TranslationServer.get_locale().begins_with("fr"):
+        text = text.replace(".", ",")
+    _readout.text = text
+
 
 func _panel(root: Control) -> PanelContainer:
     var panel := PanelContainer.new()
@@ -142,11 +185,12 @@ func _content(panel: PanelContainer) -> VBoxContainer:
     panel.add_child(box)
     return box
 
-func _label(parent: Node, key: String) -> void:
+func _label(parent: Node, key: String) -> Label:
     var label := Label.new()
     label.add_theme_font_override("font", BODY_FONT)
     label.text = key
     parent.add_child(label)
+    return label
 
 func _button(parent: Node, key: String, action: Callable) -> Button:
     var button := Button.new()
@@ -231,10 +275,12 @@ func _set_language(locale: String) -> void:
 
 func _set_slop(value: float) -> void:
     EventBus.slop_meter_changed.emit(int(value))
+    _update_readout()
+
 
 func _snapshot_changed(snapshot: Dictionary) -> void:
     _slider.set_value_no_signal(float(snapshot.get("slop_meter", 50)))
-    _value.text = str(int(_slider.value))
+    _update_readout()
 
 func _open_saves() -> void:
     var saves := get_node_or_null("../SavePanel")

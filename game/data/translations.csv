@@ -72,11 +72,11 @@ menu.slop,Slop Meter,Slop Meter
 menu.quality,Qualité,Quality
 menu.volume,Volume,Volume
 onboarding.skip,Passer le tutoriel,Skip tutorial
-onboarding.step.1,Place un bureau pour produire du contenu.,Place a desk to produce content.
-onboarding.step.2,Place un rack pour fournir du compute.,Place a rack to provide compute.
-onboarding.step.3,Place un hub pour livrer ta production.,Place a hub to deliver your production.
-onboarding.step.4,Réalise ta première vente.,Make your first sale.
-onboarding.step.5,Accepte ton premier contrat.,Accept your first contract.
+onboarding.step.1,"Tu es fauché, tu as un garage et un modèle d'IA. Pose un bureau : il crache du slop, la matière première que tu vas revendre.","You're broke, you have a garage and an AI model. Place a desk: it pumps out slop, the raw material you'll resell."
+onboarding.step.2,Un bureau sans compute tourne au ralenti. Pose un rack GPU à côté : il alimente les bureaux par les câbles que tu vois au sol.,A desk without compute crawls. Place a GPU rack nearby: it feeds the desks through the cables on the ground.
+onboarding.step.3,"Le slop ne vaut rien tant que personne ne l'achète. Pose un hub : c'est le seul bâtiment qui encaisse, et les agents y portent la marchandise.","Slop is worthless until someone buys it. Place a hub: it's the only building that cashes in, and agents carry the goods there."
+onboarding.step.4,"Regarde le premier agent atteindre le hub : chaque aller-retour, c'est du cash. Le montant s'affiche au-dessus du quai.",Watch the first agent reach the hub: every trip is cash. The amount floats above the loading bay.
+onboarding.step.5,"Les contrats paient des primes et font de la hype, qui attire plus d'acheteurs. Accepte-en un pour voir.","Contracts pay bonuses and build hype, which brings more buyers. Accept one and see."
 menu.replay_tutorial,Rejouer le tutoriel,Replay tutorial
 save_panel.title,Sauvegardes,Save games
 save_panel.slot,Emplacement %d,Slot %d
@@ -111,3 +111,41 @@ build_panel.effect.studio,Améliore la qualité,Improves quality
 build_panel.effect.pr,Gagne de la réputation,Builds reputation
 build_panel.effect.power,Renforce les racks voisins,Boosts adjacent racks
 build_panel.effect.campus,Débloque l'acte 3,Unlocks Act 3
+build_panel.legend,"Bureau produit, hub vend, rack alimente. Sans hub, rien ne se vend.","Desk produces, hub sells, rack powers. No hub, no sales."
+build_panel.chain,Entre : %s · Sort : %s,In: %s · Out: %s
+build_panel.needs.desk,compute,compute
+build_panel.needs.hub,slop,slop
+build_panel.role.desk,"Il produit du slop, la matière première que le hub revend.","It produces slop, the raw material the hub resells."
+build_panel.role.rack,"Sans lui, les bureaux tournent au ralenti. Il fabrique le compute.","Without it, desks crawl. It makes compute."
+build_panel.role.hub,Il achète le slop des bureaux et le transforme en cash.,It buys the desks' slop and turns it into cash.
+build_panel.role.bean,Un coin détente qui booste les bureaux collés à lui.,A lounge corner that boosts the desks next to it.
+build_panel.role.studio,"Il relève la qualité, donc le prix de chaque slop vendu.","It raises quality, so every slop sells for more."
+build_panel.role.pr,Il fabrique la réputation qui ouvre les gros contrats.,It builds the reputation that unlocks big contracts.
+build_panel.role.power,Elle renforce les racks voisins : plus de compute.,It boosts nearby racks: more compute.
+build_panel.role.campus,Le quartier général. Il ouvre l'acte 3 et l'IPO.,Headquarters. It unlocks Act 3 and the IPO.
+chain.title,"TA CHAÎNE, EN CLAIR","YOUR CHAIN, IN PLAIN WORDS"
+chain.row.desk,Bureaux      %s slops/min produits,Desks        %s slops/min produced
+chain.row.hub,Hub          %s slops/min vendus,Hub          %s slops/min sold
+chain.row.compute,Compute      %s / %s UC/min,Compute      %s / %s CU/min
+chain.row.market,Marché       %s slops/min demandés,Market       %s slops/min demanded
+chain.diag.no_desk,Aucun bureau : personne ne produit. Commence par en poser un.,No desk: nothing is produced. Place one to start.
+chain.diag.no_rack,Aucun rack : tes bureaux tournent au ralenti faute de compute.,No rack: your desks crawl without compute.
+chain.diag.no_hub,"Aucun hub : ton slop ne se vend pas, il ne rapporte rien.","No hub: your slop never sells, it earns nothing."
+chain.diag.compute,Compute insuffisant : tes bureaux tournent à %d %%. Pose un rack.,Not enough compute: desks run at %d%%. Add a rack.
+chain.diag.hub_cap,Ton hub sature : %s slops/min perdus. Ajoute un hub ou monte-le.,Your hub is maxed: %s slops/min wasted. Add a hub or upgrade it.
+chain.diag.demand,Le marché ne suit pas : monte la hype ou la réputation.,The market lags: raise hype or reputation.
+chain.diag.ok,Tout s'écoule. Résultat net : %s/min.,Everything sells. Net result: %s/min.
+menu.slop_hint,"À gauche tu produis plus mais moins cher, et la réputation baisse. À droite, l'inverse.","Left: more volume, lower price, reputation drops. Right: the opposite."
+menu.slop_volume,← Plus de volume,← More volume
+menu.slop_quality,Plus de qualité →,More quality →
+menu.slop_readout,prod ×%.2f · qualité %.0f · prix ×%.2f · réputation %+.1f/min,output ×%.2f · quality %.0f · price ×%.2f · reputation %+.1f/min
+onboarding.step_label,Étape %d sur 5,Step %d of 5
+build_panel.out.desk,%d slops/min,%d slops/min
+build_panel.out.rack,%d UC/min,%d CU/min
+build_panel.out.hub,%d slops/min,%d slops/min
+build_panel.out.bean,+%d %% aux bureaux voisins,+%d%% to nearby desks
+build_panel.out.studio,"+10 qualité, max +20","+10 quality, max +20"
+build_panel.out.pr,"+1,5 réputation/min",+1.5 reputation/min
+build_panel.out.power,+15 %% aux racks voisins,+15%% to nearby racks
+build_panel.out.campus,acte 3 et IPO,Act 3 and IPO
+build_panel.out_only,Sort : %s,Out: %s

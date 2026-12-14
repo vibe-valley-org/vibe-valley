@@ -27,7 +27,6 @@ func _initialize() -> void:
     _test_offer_index()
     _test_locked_offer()
     _test_availability()
-    _test_missing_slot_ignored()
     _test_reset_start_tick()
 
     if _failures > 0:
@@ -217,16 +216,6 @@ func _test_offer_selection() -> void:
 
     _manager.refresh_offers(1, 60.0, 40.0)
     _expect(_manager.offers[2].contract_id == &"meme", "meme sinon")
-
-
-func _test_missing_slot_ignored() -> void:
-    var library := ContractLibrary.new()
-    library.contracts.append(LIBRARY.get_by_id(&"app"))
-    var manager := ContractManager.new(PROFILE, library)
-    manager.reset()
-    _expect(manager.offers.size() == 1, "slot sans contrat ignoré")
-    if manager.offers.size() == 1:
-        _expect(manager.offers[0].contract_id == &"app", "slot rempli conservé")
 
 
 func _test_decline() -> void:

@@ -132,10 +132,11 @@ func set_building_active(cell: Vector2i, active: bool) -> bool:
     var building := get_building_at(cell)
     if building == null:
         return false
-    if active and building.burnout:
-        return false
-    if not active:
-        building.burnout = false
+    if building.burnout:
+        if active:
+            return false
+        building.sleep_after_burnout = true
+        return true
     building.active = active
     return true
 
@@ -144,6 +145,8 @@ func start_burnout(cell: Vector2i) -> bool:
     var building := get_building_at(cell)
     if building == null:
         return false
+    if not building.burnout:
+        building.sleep_after_burnout = not building.active
     building.burnout = true
     building.active = false
     return true
@@ -154,17 +157,14 @@ func end_burnout(cell: Vector2i) -> bool:
     if building == null or not building.burnout:
         return false
     building.burnout = false
-    building.active = true
+    building.active = not building.sleep_after_burnout
+    building.sleep_after_burnout = false
     return true
 
 
-## `max_level` vient de l'appelant : plafond absolu de `BuildingData` croisé
-## avec le plafond d'acte du profil, comme dans GameState.
-func upgrade_building(cell: Vector2i, max_level: int) -> bool:
+func upgrade_building(cell: Vector2i) -> bool:
     var building := get_building_at(cell)
     if building == null:
-        return false
-    if building.level >= max_level:
         return false
     building.level += 1
     return true
@@ -188,6 +188,7 @@ func buildings_to_save_data() -> Dictionary:
             "level": building.level,
             "active": building.active,
             "burnout": building.burnout,
+            "sleep_after_burnout": building.sleep_after_burnout,
         })
 
     var counts := {}
@@ -224,10 +225,13 @@ func load_buildings_from_save_data(data: Dictionary) -> bool:
             return false
         var active = entry.get("active", true)
         var burnout = entry.get("burnout", false)
-        if typeof(active) != TYPE_BOOL or typeof(burnout) != TYPE_BOOL:
+        var sleep_after_burnout = entry.get("sleep_after_burnout", false)
+        if typeof(active) != TYPE_BOOL or typeof(burnout) != TYPE_BOOL \
+                or typeof(sleep_after_burnout) != TYPE_BOOL:
             return false
         var building := BuildingInstance.new(id, cell, footprint, level, active)
         building.burnout = burnout
+        building.sleep_after_burnout = sleep_after_burnout
         loaded.append(building)
 
     var loaded_counts := {}
@@ -476,7 +480,6 @@ func _step_economy(economy: Economy, modifiers: Dictionary) -> void:
     var racks := _active_of(economy, &"rack")
     var hubs := _active_of(economy, &"hub")
     var studios := _active_of(economy, &"studio")
-    var prs := _active_of(economy, &"pr")
 
     var supply := economy.compute_supply_per_min(racks) * compute_multiplier
     var compute_need := economy.compute_demand_per_min(desks, studios)
@@ -504,12 +507,8 @@ func _step_economy(economy: Economy, modifiers: Dictionary) -> void:
     cash += net * dt_min
     compute = supply
     hype = economy.hype_after_tick(hype, sold_tick, 0.0, DT_SECONDS)
-    # La dérive de qualité ne s'applique que si des ventes ont eu lieu ; le gain
-    # des bureaux PR s'applique à chaque tick, indépendamment des ventes (GDD).
-    var reputation_delta := economy.reputation_gain_per_min(prs) * dt_min
     if sold_tick > 0.0:
-        reputation_delta += economy.reputation_drift_per_min(quality) * dt_min
-    reputation = clampf(reputation + reputation_delta, 0.0, 100.0)
+        reputation = clampf(reputation + economy.reputation_drift_per_min(quality) * dt_min, 0.0, 100.0)
     var delivered := slopshare * economy.profile.market_size / 100.0
     slopshare = economy.slopshare(delivered + sold_tick)
 
@@ -608,7 +607,9 @@ func _adjacency_bonus(target: BuildingInstance, economy: Economy) -> float:
         var data := economy.library.get_by_id(source_id)
         if data == null:
             continue
-        bonus += mini(int(counts[source_id]), data.synergy_max_count) * data.synergy_bonus
+        bonus += economy.capped_synergy_bonus(
+            int(counts[source_id]), data.synergy_bonus, data.synergy_max_count
+        )
     return bonus
 
 

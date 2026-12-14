@@ -278,9 +278,6 @@ func choose(event_id: StringName, choice_id: StringName, context: Dictionary) ->
 func _trigger_tick(context: Dictionary) -> Array[Dictionary]:
     var data := _pick_event()
     if data == null:
-        # Bibliothèque vide ou entièrement filtrée : replanifier pour ne pas
-        # rescanner la bibliothèque à chaque tick.
-        next_event_tick = tick + _rng.randi_range(MIN_INTERVAL_TICKS, MAX_INTERVAL_TICKS)
         return []
     return trigger(data.id, context)
 
@@ -314,13 +311,13 @@ func _apply_effects(effects: Array[EventEffect], context: Dictionary) -> Diction
         var effect_applied := true
         match effect.kind:
             "production_multiplier":
-                effect_applied = _add_modifier("production", _gravity_multiplier(effect.value), effect.duration_s)
+                _add_modifier("production", _gravity_multiplier(effect.value), effect.duration_s)
             "compute_multiplier":
-                effect_applied = _add_modifier("compute", _gravity_multiplier(effect.value), effect.duration_s)
+                _add_modifier("compute", _gravity_multiplier(effect.value), effect.duration_s)
             "demand_multiplier":
-                effect_applied = _add_modifier("demand", _gravity_multiplier(effect.value), effect.duration_s)
+                _add_modifier("demand", _gravity_multiplier(effect.value), effect.duration_s)
             "quality_bonus":
-                effect_applied = _add_modifier("quality", effect.value, effect.duration_s)
+                _add_modifier("quality", effect.value, effect.duration_s)
             "hype":
                 results.append({ "type": "hype", "value": effect.value })
             "reputation":
@@ -362,8 +359,7 @@ func _condition_met(effect: EventEffect, context: Dictionary) -> bool:
 func _gravity_multiplier(value: float) -> float:
     if value >= 1.0:
         return value
-    # GDD : réduction = max(0, 1 - p * gravité), jamais de multiplicateur négatif.
-    return maxf(0.0, 1.0 - (1.0 - value) * profile.event_gravity)
+    return 1.0 - (1.0 - value) * profile.event_gravity
 
 
 func _fine_amount(context: Dictionary) -> int:
@@ -377,16 +373,14 @@ func _round10(value: float) -> int:
     return int(ceil((value - 0.00000001) / 10.0) * 10.0)
 
 
-## Renvoie faux quand le modificateur est abandonné : l'effet n'est pas appliqué.
-func _add_modifier(kind: String, value: float, duration_s: float) -> bool:
+func _add_modifier(kind: String, value: float, duration_s: float) -> void:
     if duration_s <= 0.0:
-        return false
+        return
     modifiers.append({
         "kind": kind,
         "value": value,
         "until_tick": tick + int(duration_s * SimState.TICKS_PER_SECOND),
     })
-    return true
 
 
 func _expire_modifiers() -> void:

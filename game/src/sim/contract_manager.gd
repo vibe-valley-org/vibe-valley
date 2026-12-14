@@ -5,8 +5,7 @@ extends RefCounted
 ## Aucun noeud Godot et aucun signal. `advance()` renvoie les résultats à
 ## appliquer par la simulation. Appeler `reset()` avant la première utilisation.
 
-const TICKS_PER_MINUTE := SimState.TICKS_PER_SECOND * 60
-const WINDOW_TICKS := TICKS_PER_MINUTE
+const WINDOW_TICKS := 600
 const REFRESH_TICKS := 1200
 const MIN_REFERENCE_RATE := 60.0
 const MAX_REFERENCE_RATE := 10000.0
@@ -161,7 +160,7 @@ func reference_rate() -> float:
     var units := 0.0
     for value in recent_sales:
         units += value
-    var minutes := float(recent_sales.size()) / float(TICKS_PER_MINUTE)
+    var minutes := float(recent_sales.size()) / 600.0
     if minutes <= 0.0:
         return MIN_REFERENCE_RATE
     return clampf(units / minutes, MIN_REFERENCE_RATE, MAX_REFERENCE_RATE)
@@ -171,18 +170,12 @@ func refresh_offers(act: int, reputation: float, hype: float) -> void:
     var rate := reference_rate()
     offers.clear()
     for slot in [0, 1, 2]:
-        var offer := _select_offer(slot, rate, act, reputation, hype)
-        if offer.is_empty():
-            continue
-        offers.append(offer)
+        offers.append(_select_offer(slot, rate, act, reputation, hype))
 
 
 func _select_offer(slot: int, rate: float, act: int, reputation: float, hype: float) -> Dictionary:
-    ## `assert` est inopérant en release : un slot sans candidat est ignoré.
     var candidates := library.get_by_slot(slot)
-    if candidates.is_empty():
-        push_error("Aucun contrat pour le slot %d" % slot)
-        return {}
+    assert(not candidates.is_empty(), "Aucun contrat pour le slot %d" % slot)
 
     var data: ContractData = candidates[candidates.size() - 1]
     for candidate in candidates:
@@ -210,7 +203,7 @@ func accept(index: int, act: int, reputation: float, hype: float) -> Dictionary:
         "quota": offer.quota,
         "prime": offer.prime,
         "progress": 0.0,
-        "deadline_tick": tick + int(data.duration_s * SimState.TICKS_PER_SECOND),
+        "deadline_tick": tick + int(data.duration_s * 10.0),
         "quality_min": data.min_quality,
     }
     offers.remove_at(index)

@@ -22,6 +22,7 @@ func _ready() -> void:
     _cleanup()
 
     _test_full_roundtrip()
+    _test_burnout_sleep_roundtrip()
     _test_v1_migration()
     _test_corruption_and_backup()
     _test_semantic_invalid_backup_guard()
@@ -29,6 +30,29 @@ func _ready() -> void:
 
     _cleanup()
     _finish()
+
+
+func _test_burnout_sleep_roundtrip() -> void:
+    for requested_sleep in [false, true]:
+        GameState.request_new_run(123)
+        var cell := Vector2i.ZERO
+        GameState._sim.add_building(&"desk", cell, Vector2i(2, 2))
+        _apply_event_results(GameState._events.trigger(&"agent_burnout", GameState._event_context()))
+        _expect(GameState._sim.get_building_at(cell).burnout, "burnout avant sauvegarde")
+        if requested_sleep:
+            _expect(GameState._sim.set_building_active(cell, false), "veille demandée pendant le burnout")
+        _expect(_manager.save(1).ok, "sauvegarde pendant le burnout")
+        GameState.request_new_run(999)
+        _expect(_manager.load_slot(1).ok, "chargement pendant le burnout")
+        var restored := GameState._sim.get_building_at(cell)
+        _expect(restored != null and restored.burnout and not restored.active, "bureau restauré en burnout")
+        if restored == null or GameState._events.burnouts.is_empty():
+            _expect(false, "bureau et échéance restaurés")
+            continue
+        var remaining := int(GameState._events.burnouts[0].until_tick) - GameState._events.tick
+        _apply_event_results(GameState._events.advance(remaining, GameState._event_context()))
+        _expect(not restored.burnout, "burnout terminé après expiration")
+        _expect(restored.active == not requested_sleep, "activité après expiration conforme à la demande")
 
 
 func _test_full_roundtrip() -> void:

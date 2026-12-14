@@ -22,6 +22,8 @@
 
 [ext_resource type="Script" path="res://src/render/slop_flow.gd" id="slop_flow"]
 
+[ext_resource type="Script" path="res://src/render/power_links.gd" id="power_links"]
+
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.27, 0.47, 0.72, 1)
 sky_horizon_color = Color(0.76, 0.8, 0.86, 1)
@@ -106,3 +108,6 @@ script = ExtResource("placed_buildings")
 
 [node name="SlopFlow" type="Node3D" parent="."]
 script = ExtResource("slop_flow")
+
+[node name="PowerLinks" type="Node3D" parent="."]
+script = ExtResource("power_links")

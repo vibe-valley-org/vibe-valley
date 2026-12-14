@@ -32,9 +32,9 @@ func _init(economy_profile: EconomyProfile, event_library: EventLibrary) -> void
     choice_events_enabled = profile.choice_events_enabled
 
 
-func reset(seed_value: int) -> void:
-    tick = 0
-    next_event_tick = FIRST_EVENT_TICK
+func reset(seed_value: int, start_tick: int = 0) -> void:
+    tick = maxi(0, start_tick)
+    next_event_tick = tick + FIRST_EVENT_TICK
     active_event.clear()
     last_event_id = &""
     waiting_for_choice = false
@@ -77,6 +77,133 @@ func get_active_event() -> Dictionary:
         if data != null:
             copy["data"] = data.duplicate(true)
     return copy
+
+
+func to_save_data() -> Dictionary:
+    var active_data := {}
+    if not active_event.is_empty():
+        active_data = {
+            "event_id": String(active_event.event_id),
+            "started_tick": int(active_event.started_tick),
+        }
+
+    var modifier_data: Array[Dictionary] = []
+    for modifier in modifiers:
+        modifier_data.append({
+            "kind": String(modifier.kind),
+            "value": float(modifier.value),
+            "until_tick": int(modifier.until_tick),
+        })
+
+    var burnout_data: Array[Dictionary] = []
+    for entry in burnouts:
+        burnout_data.append({
+            "cell": { "x": entry.cell.x, "y": entry.cell.y },
+            "until_tick": int(entry.until_tick),
+        })
+
+    return {
+        "tick": tick,
+        "next_event_tick": next_event_tick,
+        "last_event_id": String(last_event_id),
+        "active_event": active_data,
+        "waiting_for_choice": waiting_for_choice,
+        "choice_events_enabled": choice_events_enabled,
+        "modifiers": modifier_data,
+        "burnouts": burnout_data,
+        "rng_state": _rng.state,
+    }
+
+
+func from_save_data(data: Dictionary) -> bool:
+    if data.is_empty():
+        tick = 0
+        next_event_tick = FIRST_EVENT_TICK
+        active_event.clear()
+        last_event_id = &""
+        waiting_for_choice = false
+        modifiers.clear()
+        burnouts.clear()
+        return true
+    if not _is_int_value(data.get("tick")) or int(data.tick) < 0:
+        return false
+    if not _is_int_value(data.get("next_event_tick")) or int(data.next_event_tick) < 0:
+        return false
+    var waiting = data.get("waiting_for_choice", false)
+    if typeof(waiting) != TYPE_BOOL:
+        return false
+
+    var active_value = data.get("active_event", {})
+    if typeof(active_value) != TYPE_DICTIONARY:
+        return false
+    var loaded_active := {}
+    if not active_value.is_empty():
+        var event_id := StringName(str(active_value.get("event_id", "")))
+        var event_data := library.get_by_id(event_id)
+        if event_data == null or not _is_int_value(active_value.get("started_tick")):
+            return false
+        if waiting and not event_data.has_choices():
+            return false
+        var started_tick := int(active_value.started_tick)
+        if started_tick < 0 or started_tick > int(data.tick):
+            return false
+        loaded_active = {
+            "event_id": event_data.id,
+            "data": event_data,
+            "started_tick": started_tick,
+        }
+    var has_active := not loaded_active.is_empty()
+    if waiting != has_active:
+        return false
+
+    if typeof(data.get("modifiers", [])) != TYPE_ARRAY:
+        return false
+    var loaded_modifiers: Array[Dictionary] = []
+    for entry in data.get("modifiers", []):
+        if typeof(entry) != TYPE_DICTIONARY:
+            return false
+        var kind := String(entry.get("kind", ""))
+        if kind not in ["production", "compute", "demand", "quality"]:
+            return false
+        if not _is_finite_number(entry.get("value")) or not _is_int_value(entry.get("until_tick")):
+            return false
+        if int(entry.until_tick) < 0:
+            return false
+        loaded_modifiers.append({
+            "kind": kind,
+            "value": float(entry.value),
+            "until_tick": int(entry.until_tick),
+        })
+
+    if typeof(data.get("burnouts", [])) != TYPE_ARRAY:
+        return false
+    var loaded_burnouts: Array[Dictionary] = []
+    for entry in data.get("burnouts", []):
+        if typeof(entry) != TYPE_DICTIONARY or not _is_int_value(entry.get("until_tick")):
+            return false
+        var cell := _vector_from_dict(entry.get("cell"))
+        if cell.x < 0 or cell.y < 0 or int(entry.until_tick) < 0:
+            return false
+        loaded_burnouts.append({ "cell": cell, "until_tick": int(entry.until_tick) })
+
+    var enabled = data.get("choice_events_enabled", false)
+    if typeof(enabled) != TYPE_BOOL:
+        return false
+    var rng_state = data.get("rng_state", null)
+    if rng_state != null and not _is_int_value(rng_state):
+        return false
+
+    tick = int(data.tick)
+    next_event_tick = int(data.next_event_tick)
+    last_event_id = StringName(str(data.get("last_event_id", "")))
+    active_event = loaded_active
+    waiting_for_choice = waiting
+    choice_events_enabled = enabled
+    modifiers = loaded_modifiers
+    burnouts = loaded_burnouts
+    if rng_state != null:
+        _rng.state = int(rng_state)
+    return true
 
 
 ## `context` est un instantané pris avant la boucle. Pour des effets instantanés
@@ -151,6 +278,9 @@ func choose(event_id: StringName, choice_id: StringName, context: Dictionary) ->
 func _trigger_tick(context: Dictionary) -> Array[Dictionary]:
     var data := _pick_event()
     if data == null:
+        # Bibliothèque vide ou entièrement filtrée : replanifier pour ne pas
+        # rescanner la bibliothèque à chaque tick.
+        next_event_tick = tick + _rng.randi_range(MIN_INTERVAL_TICKS, MAX_INTERVAL_TICKS)
         return []
     return trigger(data.id, context)
 
@@ -184,13 +314,13 @@ func _apply_effects(effects: Array[EventEffect], context: Dictionary) -> Diction
         var effect_applied := true
         match effect.kind:
             "production_multiplier":
-                _add_modifier("production", _gravity_multiplier(effect.value), effect.duration_s)
+                effect_applied = _add_modifier("production", _gravity_multiplier(effect.value), effect.duration_s)
             "compute_multiplier":
-                _add_modifier("compute", _gravity_multiplier(effect.value), effect.duration_s)
+                effect_applied = _add_modifier("compute", _gravity_multiplier(effect.value), effect.duration_s)
             "demand_multiplier":
-                _add_modifier("demand", _gravity_multiplier(effect.value), effect.duration_s)
+                effect_applied = _add_modifier("demand", _gravity_multiplier(effect.value), effect.duration_s)
             "quality_bonus":
-                _add_modifier("quality", effect.value, effect.duration_s)
+                effect_applied = _add_modifier("quality", effect.value, effect.duration_s)
             "hype":
                 results.append({ "type": "hype", "value": effect.value })
             "reputation":
@@ -206,7 +336,7 @@ func _apply_effects(effects: Array[EventEffect], context: Dictionary) -> Diction
                 else:
                     burnouts.append({
                         "cell": cell,
-                        "until_tick": tick + int(effect.duration_s * SimState.TICKS_PER_SECOND),
+                        "until_tick": tick + SimClock.ticks_for_seconds(effect.duration_s),
                     })
                     results.append({ "type": "burnout_start", "cell": cell })
             _:
@@ -232,28 +362,26 @@ func _condition_met(effect: EventEffect, context: Dictionary) -> bool:
 func _gravity_multiplier(value: float) -> float:
     if value >= 1.0:
         return value
-    return 1.0 - (1.0 - value) * profile.event_gravity
+    # GDD : réduction = max(0, 1 - p * gravité), jamais de multiplicateur négatif.
+    return maxf(0.0, 1.0 - (1.0 - value) * profile.event_gravity)
 
 
 func _fine_amount(context: Dictionary) -> int:
     var g60 := float(context.get("commercial_revenue_60s", 0.0))
     var raw := clampf(FINE_BASE * g60, FINE_MIN, FINE_MAX) * profile.event_gravity
-    return _round10(raw)
+    return int(SimMath.round10(raw))
 
 
-func _round10(value: float) -> int:
-    # GDD : arrondi10(x) = 10 * ceil(x / 10).
-    return int(ceil((value - 0.00000001) / 10.0) * 10.0)
-
-
-func _add_modifier(kind: String, value: float, duration_s: float) -> void:
+## Renvoie faux quand le modificateur est abandonné : l'effet n'est pas appliqué.
+func _add_modifier(kind: String, value: float, duration_s: float) -> bool:
     if duration_s <= 0.0:
-        return
+        return false
     modifiers.append({
         "kind": kind,
         "value": value,
-        "until_tick": tick + int(duration_s * SimState.TICKS_PER_SECOND),
+        "until_tick": tick + SimClock.ticks_for_seconds(duration_s),
     })
+    return true
 
 
 func _expire_modifiers() -> void:
@@ -287,3 +415,27 @@ func _pick_active_desk(context: Dictionary) -> Vector2i:
     if desks.is_empty():
         return Vector2i(-1, -1)
     return desks[_rng.randi_range(0, desks.size() - 1)]
+
+
+func _is_int_value(value) -> bool:
+    if typeof(value) == TYPE_INT:
+        return true
+    if typeof(value) != TYPE_FLOAT:
+        return false
+    var number := float(value)
+    return not is_nan(number) and not is_inf(number) and is_equal_approx(number, round(number))
+
+
+func _is_finite_number(value) -> bool:
+    if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
+        return false
+    var number := float(value)
+    return not is_nan(number) and not is_inf(number)
+
+
+func _vector_from_dict(value) -> Vector2i:
+    if typeof(value) != TYPE_DICTIONARY:
+        return Vector2i(-1, -1)
+    if not _is_int_value(value.get("x")) or not _is_int_value(value.get("y")):
+        return Vector2i(-1, -1)
+    return Vector2i(int(value.x), int(value.y))

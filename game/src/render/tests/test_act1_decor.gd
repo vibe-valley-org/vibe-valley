@@ -1,5 +1,5 @@
 extends SceneTree
-## Teste les décors et props de l'acte 1 importés en GLB (D-034, D-035).
+## Teste les décors et props de l'acte 1 importés en GLB (D-048, D-049).
 ##
 ## Vérifie les budgets de l'acte : triangles, matériaux et surfaces par asset,
 ## l'ancrage au sol, l'emprise du garage et la présence du clip de porte.

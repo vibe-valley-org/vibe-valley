@@ -9,12 +9,18 @@ const BUILDINGS: BuildingLibrary = preload("res://data/buildings/building_librar
 const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 const CONTRACTS: ContractLibrary = preload("res://data/contracts/contract_library.tres")
 const EVENTS: EventLibrary = preload("res://data/events/event_library.tres")
-const ALLOWED_SPEEDS := [0.0, 1.0, 2.0, 4.0]
+
+## Politique de refus d'un handler gelé : `NONE` se tait, `PLACEMENT` et
+## `UPGRADE` émettent la raison `locked`. Chaque site garde la politique qu'il
+## avait avant la factorisation de `_guard_input`.
+enum RejectSignal { NONE, PLACEMENT, UPGRADE }
 
 var _sim := SimState.new()
 var _timer: Timer
 var _was_paused := false
-var _run_finished_emitted := false
+var _loading := false
+var _finish_signal_sent := false
+var _free_mode := false
 var _economy := Economy.new(PROFILE, BUILDINGS)
 var _contracts := ContractManager.new(PROFILE, CONTRACTS)
 var _events := EventManager.new(PROFILE, EVENTS)
@@ -22,13 +28,11 @@ var _events := EventManager.new(PROFILE, EVENTS)
 
 func _ready() -> void:
     _sim.apply_config(DEFAULT_CONFIG)
-    _run_finished_emitted = false
-    _contracts.reset(_sim.act, _sim.reputation, _sim.hype)
-    _events.reset(_sim.run_seed)
+    _reset_run_state(0)
 
     _timer = Timer.new()
     _timer.name = "TickTimer"
-    _timer.wait_time = 1.0 / float(SimState.TICKS_PER_SECOND)
+    _timer.wait_time = 1.0 / float(SimClock.TICKS_PER_SECOND)
     _timer.autostart = true
     _timer.timeout.connect(_on_tick)
     add_child(_timer)
@@ -36,6 +40,7 @@ func _ready() -> void:
     EventBus.speed_changed.connect(set_speed)
     EventBus.slop_meter_changed.connect(set_slop_meter)
     EventBus.new_run_requested.connect(request_new_run)
+    EventBus.free_mode_requested.connect(enter_free_mode)
     EventBus.placement_confirmed.connect(_on_placement_confirmed)
     EventBus.building_upgrade_requested.connect(_on_building_upgrade_requested)
     EventBus.contract_accepted.connect(_on_contract_accepted)
@@ -86,6 +91,95 @@ func get_event_data(event_id: StringName) -> EventData:
     return data.duplicate(true)
 
 
+## Vrai si la run est terminée, par victoire ou par défaite.
+func is_run_over() -> bool:
+    return _sim.finished or _sim.victory
+
+
+## Passe en mode libre après une victoire, sur action explicite du joueur.
+##
+## Refuse si la run n'est pas gagnée, si elle est perdue ou si le mode libre
+## est déjà actif. Le gel de fin de run reste visible pour l'UI via `is_run_over`.
+func enter_free_mode() -> bool:
+    if _free_mode or _sim.finished or not _sim.victory:
+        return false
+    _free_mode = true
+    _was_paused = is_zero_approx(_sim.speed)
+    EventBus.free_mode_started.emit()
+    return true
+
+
+func get_full_save_data() -> Dictionary:
+    return {
+        "state": _sim.to_save_data(),
+        "buildings": _sim.buildings_to_save_data(),
+        "contracts": _contracts.to_save_data(),
+        "events": _events.to_save_data(),
+    }
+
+
+func load_full_save_data(data: Dictionary) -> bool:
+    if typeof(data.get("state")) != TYPE_DICTIONARY:
+        return false
+    var buildings_value = data.get("buildings", {})
+    var contracts_value = data.get("contracts", {})
+    var events_value = data.get("events", {})
+    if (
+        typeof(buildings_value) != TYPE_DICTIONARY
+        or typeof(contracts_value) != TYPE_DICTIONARY
+        or typeof(events_value) != TYPE_DICTIONARY
+    ):
+        return false
+
+    var sim_probe := SimState.new()
+    sim_probe.apply_config(DEFAULT_CONFIG)
+    if not sim_probe.from_save_data(data.state):
+        return false
+    if not sim_probe.load_buildings_from_save_data(buildings_value):
+        return false
+    for building in sim_probe.get_buildings():
+        if BUILDINGS.get_by_id(building.id) == null:
+            return false
+        if (
+            building.cell.x < 0
+            or building.cell.y < 0
+            or building.cell.x + building.footprint.x > PROFILE.map_size.x
+            or building.cell.y + building.footprint.y > PROFILE.map_size.y
+        ):
+            return false
+
+    var contracts_probe := ContractManager.new(PROFILE, CONTRACTS)
+    if not contracts_probe.from_save_data(contracts_value):
+        return false
+    var events_probe := EventManager.new(PROFILE, EVENTS)
+    if not events_probe.from_save_data(events_value):
+        return false
+
+    if not _sim.from_save_data(data.state):
+        return false
+    if not _sim.load_buildings_from_save_data(buildings_value):
+        return false
+    if contracts_value.is_empty():
+        _contracts.reset(_sim.act, _sim.reputation, _sim.hype, _sim.tick)
+    elif not _contracts.from_save_data(contracts_value):
+        return false
+    if events_value.is_empty():
+        _events.reset(_sim.run_seed, _sim.tick)
+    elif not _events.from_save_data(events_value):
+        return false
+
+    _finish_signal_sent = _sim.finished or _sim.victory
+    _was_paused = is_zero_approx(_sim.speed)
+    EventBus.run_started.emit(_sim.run_seed)
+    _loading = true
+    EventBus.speed_changed.emit(_sim.speed)
+    EventBus.slop_meter_changed.emit(_sim.slop_meter)
+    _loading = false
+    EventBus.resources_changed.emit(_sim.get_snapshot())
+    _emit_contract_offers()
+    return true
+
+
 func get_save_data() -> Dictionary:
     return _sim.to_save_data()
 
@@ -94,17 +188,15 @@ func load_save_data(data: Dictionary) -> bool:
     if not _sim.from_save_data(data):
         return false
 
-    _run_finished_emitted = false
-    if not _contracts.active.is_empty():
-        push_warning("GameState: contrat actif perdu au chargement, la sauvegarde v1 ne le contient pas.")
-    _contracts.reset(_sim.act, _sim.reputation, _sim.hype)
     if _events.is_waiting():
         push_warning("GameState: event actif perdu au chargement, la sauvegarde v1 ne le contient pas.")
-    _events.reset(_sim.run_seed)
-    _was_paused = is_zero_approx(_sim.speed)
+    _reset_run_state(_sim.tick)
     EventBus.run_started.emit(_sim.run_seed)
+    # Les setters sont muets pendant le chargement : une seule émission finale.
+    _loading = true
     EventBus.speed_changed.emit(_sim.speed)
     EventBus.slop_meter_changed.emit(_sim.slop_meter)
+    _loading = false
     EventBus.resources_changed.emit(_sim.get_snapshot())
     _emit_contract_offers()
     return true
@@ -117,18 +209,18 @@ func set_speed(value: float) -> void:
 
     _sim.speed = value
     _was_paused = is_zero_approx(value)
-    EventBus.resources_changed.emit(_sim.get_snapshot())
+    _emit_resources_changed()
 
 
 func set_slop_meter(value: int) -> void:
-    if _sim.finished:
+    if _guard_input():
         return
     _sim.slop_meter = clampi(value, 0, 100)
-    EventBus.resources_changed.emit(_sim.get_snapshot())
+    _emit_resources_changed()
 
 
 func set_building_active(cell: Vector2i, active: bool) -> bool:
-    if _sim.finished:
+    if _guard_input():
         return false
     if not _sim.set_building_active(cell, active):
         return false
@@ -139,10 +231,7 @@ func set_building_active(cell: Vector2i, active: bool) -> bool:
 func request_new_run(seed_value: int) -> void:
     _sim.apply_config(DEFAULT_CONFIG)
     _sim.run_seed = seed_value
-    _run_finished_emitted = false
-    _contracts.reset(_sim.act, _sim.reputation, _sim.hype)
-    _events.reset(seed_value)
-    _was_paused = false
+    _reset_run_state(0)
 
     EventBus.speed_changed.emit(_sim.speed)
     EventBus.slop_meter_changed.emit(_sim.slop_meter)
@@ -152,8 +241,7 @@ func request_new_run(seed_value: int) -> void:
 
 
 func _on_placement_confirmed(building_id: StringName, cell: Vector2i) -> void:
-    if _sim.finished:
-        EventBus.placement_rejected.emit(&"locked")
+    if _guard_input(RejectSignal.PLACEMENT):
         return
 
     var data := BUILDINGS.get_by_id(building_id)
@@ -203,8 +291,7 @@ func _on_placement_confirmed(building_id: StringName, cell: Vector2i) -> void:
 
 
 func _on_building_upgrade_requested(building_id: StringName, cell: Vector2i) -> void:
-    if _sim.finished:
-        EventBus.upgrade_rejected.emit(&"locked")
+    if _guard_input(RejectSignal.UPGRADE):
         return
 
     var building := _sim.get_building_at(cell)
@@ -227,7 +314,7 @@ func _on_building_upgrade_requested(building_id: StringName, cell: Vector2i) -> 
         EventBus.upgrade_rejected.emit(&"not_enough_cash")
         return
 
-    if not _sim.upgrade_building(cell):
+    if not _sim.upgrade_building(cell, max_level):
         EventBus.upgrade_rejected.emit(&"locked")
         return
 
@@ -237,7 +324,7 @@ func _on_building_upgrade_requested(building_id: StringName, cell: Vector2i) -> 
 
 
 func _on_tick() -> void:
-    if _sim.finished or _events.is_waiting():
+    if _guard_input() or _events.is_waiting():
         return
 
     var ticks := int(_sim.speed)
@@ -255,7 +342,7 @@ func _on_tick() -> void:
             _sim.act,
             _sim.reputation,
             _sim.hype,
-            _sim.sold_per_min * SimState.DT_SECONDS / 60.0,
+            _sim.sold_per_min * SimClock.minutes_for_ticks(1),
             _sim.quality
         )
         var active_ended := not results.is_empty()
@@ -272,15 +359,15 @@ func _on_tick() -> void:
             _apply_event_result(event_result)
         if _events.is_waiting():
             break
-        if _sim.finished or (_sim.victory and not _run_finished_emitted):
+        if _sim.finished or (_sim.victory and not _finish_signal_sent):
             break
 
-    if not _run_finished_emitted:
+    if not _finish_signal_sent:
         if _sim.victory:
-            _run_finished_emitted = true
+            _finish_signal_sent = true
             EventBus.run_finished.emit(true, _run_stats())
         elif _sim.finished:
-            _run_finished_emitted = true
+            _finish_signal_sent = true
             EventBus.run_finished.emit(false, _run_stats())
 
     EventBus.tick_advanced.emit(_sim.tick)
@@ -288,6 +375,8 @@ func _on_tick() -> void:
 
 
 func _on_event_choice_made(event_id: StringName, choice_id: StringName) -> void:
+    if _guard_input():
+        return
     var results := _events.choose(event_id, choice_id, _event_context())
     for result in results:
         _apply_event_result(result)
@@ -328,7 +417,7 @@ func _event_context() -> Dictionary:
 
 
 func _on_contract_accepted(contract_id: StringName) -> void:
-    if _sim.finished:
+    if _guard_input():
         return
     var index := _contracts.offer_index(contract_id)
     if index < 0:
@@ -341,7 +430,7 @@ func _on_contract_accepted(contract_id: StringName) -> void:
 
 
 func _on_contract_declined(contract_id: StringName) -> void:
-    if _sim.finished:
+    if _guard_input():
         return
     var index := _contracts.offer_index(contract_id)
     if index < 0:
@@ -352,7 +441,7 @@ func _on_contract_declined(contract_id: StringName) -> void:
 
 
 func _on_contract_abandon_requested(contract_id: StringName) -> void:
-    if _sim.finished:
+    if _guard_input():
         return
     if _contracts.active.is_empty() or _contracts.active.contract_id != contract_id:
         push_warning("GameState: abandon sans contrat actif correspondant.")
@@ -378,6 +467,17 @@ func _emit_contract_offers() -> void:
         EventBus.contract_offered.emit(offer.contract_id)
 
 
+## Séquence unique de départ d'une run : démarrage, chargement et nouvelle run
+## passent par ici. `start_tick` vaut le tick sauvegardé au chargement et 0 quand
+## la run repart de zéro.
+func _reset_run_state(start_tick: int) -> void:
+    _finish_signal_sent = false
+    _free_mode = false
+    _contracts.reset(_sim.act, _sim.reputation, _sim.hype, start_tick)
+    _events.reset(_sim.run_seed, start_tick)
+    _was_paused = is_zero_approx(_sim.speed)
+
+
 func _run_stats() -> Dictionary:
     return {
         "seed": _sim.run_seed,
@@ -390,6 +490,7 @@ func _run_stats() -> Dictionary:
         "buildings": _sim.get_buildings().size(),
         "agents": _sim.count_buildings(&"desk"),
         "victory": _sim.victory,
+        "loss_reason": _sim.loss_reason,
     }
 
 
@@ -407,8 +508,31 @@ func _max_level_for_act() -> int:
     return PROFILE.max_levels[_act_index()]
 
 
+## Vrai quand les entrées joueur et le tick sont gelés. Le mode libre lève ce gel
+## sans lever `is_run_over`, qui reste le signal de fin de run pour l'UI.
+func _is_input_blocked() -> bool:
+    return is_run_over() and not _free_mode
+
+
+## Garde unique des entrées gelées : renvoie vrai quand le handler doit
+## s'arrêter, et émet le signal de refus demandé le cas échéant.
+func _guard_input(rejection: int = RejectSignal.NONE) -> bool:
+    if not _is_input_blocked():
+        return false
+    match rejection:
+        RejectSignal.PLACEMENT:
+            EventBus.placement_rejected.emit(&"locked")
+        RejectSignal.UPGRADE:
+            EventBus.upgrade_rejected.emit(&"locked")
+    return true
+
+
 func _is_allowed_speed(value: float) -> bool:
-    for allowed in ALLOWED_SPEEDS:
-        if is_equal_approx(value, allowed):
-            return true
-    return false
+    return SimState.is_allowed_speed(value)
+
+
+## N'émet pas pendant un chargement : `load_save_data` garde une émission finale.
+func _emit_resources_changed() -> void:
+    if _loading:
+        return
+    EventBus.resources_changed.emit(_sim.get_snapshot())

@@ -13,7 +13,14 @@ const SFX := {
     &"contract_win": preload("res://assets/audio/sfx/contract_win.wav"),
     &"alert": preload("res://assets/audio/sfx/alert.wav"),
 }
-const MUSIC: AudioStream = preload("res://assets/audio/music/music_loop.ogg")
+## Une boucle par acte : le garage, l'open space, le datacenter.
+const MUSIC_BY_ACT := {
+    1: preload("res://assets/audio/music/music_loop.ogg"),
+    2: preload("res://assets/audio/music/music_openspace.ogg"),
+    3: preload("res://assets/audio/music/music_datacenter.ogg"),
+}
+const MUSIC_VOLUME_DB := -9.0
+const FADE_SECONDS := 2.0
 
 const VOICES := 8
 const SELL_MIN_INTERVAL_MS := 110
@@ -21,6 +28,8 @@ const GENERIC_MIN_INTERVAL_MS := 40
 
 var _players: Array[AudioStreamPlayer] = []
 var _music: AudioStreamPlayer
+var _music_alt: AudioStreamPlayer
+var _music_act := 0
 var _next_voice := 0
 var _last_played_ms: Dictionary = {}
 
@@ -33,13 +42,9 @@ func _ready() -> void:
         add_child(player)
         _players.append(player)
 
-    _music = AudioStreamPlayer.new()
-    _music.name = "Music"
-    _music.bus = &"Music"
-    _music.stream = MUSIC
-    add_child(_music)
-    _music.finished.connect(_music.play)
-    _music.play()
+    _music = _make_music_player("Music")
+    _music_alt = _make_music_player("MusicAlt")
+    _play_act(1, false)
 
     EventBus.building_placed.connect(_on_building_placed)
     EventBus.building_upgraded.connect(_on_building_upgraded)
@@ -48,15 +53,57 @@ func _ready() -> void:
     EventBus.contract_completed.connect(_on_contract_completed)
     EventBus.event_triggered.connect(_on_event_triggered)
     EventBus.slop_sold.connect(_on_slop_sold)
+    EventBus.resources_changed.connect(_on_resources_changed)
+
+
+## Deux lecteurs : on fond de l'un a l'autre au changement d'acte.
+func _make_music_player(node_name: String) -> AudioStreamPlayer:
+    var player := AudioStreamPlayer.new()
+    player.name = node_name
+    player.bus = &"Music"
+    player.volume_db = MUSIC_VOLUME_DB
+    add_child(player)
+    player.finished.connect(player.play)
+    return player
+
+
+func _on_resources_changed(snapshot: Dictionary) -> void:
+    _play_act(int(snapshot.get("act", 1)), true)
+
+
+func _play_act(act: int, fade: bool) -> void:
+    var track: AudioStream = MUSIC_BY_ACT.get(clampi(act, 1, 3), MUSIC_BY_ACT[1])
+    if act == _music_act and _music.playing:
+        return
+    _music_act = act
+    if _music.stream == track:
+        return
+    if not fade:
+        _music.stream = track
+        _music.volume_db = MUSIC_VOLUME_DB
+        _music.play()
+        return
+    _music_alt.stream = _music.stream
+    _music_alt.volume_db = _music.volume_db
+    if _music_alt.stream != null:
+        _music_alt.play()
+    _music.stream = track
+    _music.volume_db = -40.0
+    _music.play()
+    var tween := create_tween().set_parallel(true)
+    tween.tween_property(_music, "volume_db", MUSIC_VOLUME_DB, FADE_SECONDS)
+    tween.tween_property(_music_alt, "volume_db", -40.0, FADE_SECONDS)
+    tween.chain().tween_callback(_music_alt.stop)
 
 
 func _exit_tree() -> void:
     for player in _players:
         player.stop()
         player.stream = null
-    if _music != null:
-        _music.stop()
-        _music.stream = null
+    for player in [_music, _music_alt]:
+        if player != null:
+            player.stop()
+            player.stream = null
 
 
 ## Joue un effet nomme, en ignorant les rejeux trop rapproches.

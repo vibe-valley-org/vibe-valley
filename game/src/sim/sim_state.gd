@@ -51,6 +51,7 @@ var act: int = 1
 
 var victory: bool = false
 var finished: bool = false
+var loss_reason := ""
 var cash_negative_ticks: int = 0
 var zero_reputation_ticks: int = 0
 
@@ -77,6 +78,7 @@ func apply_config(config: SimConfig) -> void:
     act = 1
     victory = false
     finished = false
+    loss_reason = ""
     cash_negative_ticks = 0
     zero_reputation_ticks = 0
     clear_buildings()
@@ -551,8 +553,10 @@ func _step_economy(economy: Economy, modifiers: Dictionary) -> void:
         var reputation_limit := int(economy.profile.fail_zero_reputation_seconds * TICKS_PER_SECOND)
         if cash_limit > 0 and cash_negative_ticks >= cash_limit:
             finished = true
+            loss_reason = "bankruptcy"
         elif reputation_limit > 0 and zero_reputation_ticks >= reputation_limit:
             finished = true
+            loss_reason = "shutdown"
 
 
 func _update_act(profile: EconomyProfile) -> void:

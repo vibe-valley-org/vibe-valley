@@ -31,6 +31,9 @@ func _ready() -> void:
     _expect("11.25" in board._result.text and "-40" in board._result.text, "Comparaison du score et du solde")
     for code in ["", "VV1:abc", "VV1:1:10001:0:1:2026-01-01:99", "VV1:1:1:1:1:2026-13-01:1"]:
         _expect(board._decode(code).is_empty(), "Code invalide accepté")
+    for date in ["2026-02-29", "1900-02-29", "2026-04-31", "2026-1-001", "2026-+1-01"]:
+        _expect(board._decode("VV1:1:1:1:1:%s:1" % date).is_empty(), "Date invalide acceptée " + date)
+    _expect(not board._decode("VV1:1:1:1:1:2000-02-29:1").is_empty(), "Année bissextile")
     DirAccess.remove_absolute(board.path)
     if _failures == 0:
         print("Ranking: PASS")

@@ -12,6 +12,8 @@ func _expect(condition: bool, message: String) -> void:
 func _ready() -> void:
     var previous_locale := TranslationServer.get_locale()
     var main := preload("res://scenes/main.tscn").instantiate()
+    var prefs_path := "user://test_act_one_%d.cfg" % OS.get_process_id()
+    main.get_node("GameMenu")._preferences.path = prefs_path
     add_child(main)
     var tutorial: CanvasLayer = main.get_node("Onboarding")
     var menu: CanvasLayer = main.get_node("GameMenu")
@@ -21,6 +23,7 @@ func _ready() -> void:
         var french := ""
         for locale in ["fr", "en"]:
             menu._set_language(locale)
+            _expect(TranslationServer.get_locale() == locale, "Langue active " + locale)
             _expect(tutorial._text.text == tr(key) and tr(key) != key, "Étape traduite")
             if locale == "fr":
                 french = tr(key)
@@ -31,7 +34,7 @@ func _ready() -> void:
         elif step == 3:
             tutorial._on_resources_changed({"sold_per_min": 1})
     tutorial.stop()
-    menu._set_language("fr")
+    DirAccess.remove_absolute(prefs_path)
     TranslationServer.set_locale(previous_locale)
     if _failures == 0:
         print("Act 1 FR/EN: PASS")

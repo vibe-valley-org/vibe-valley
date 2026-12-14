@@ -73,12 +73,19 @@ func _decode(code: String) -> Dictionary:
     if score < 0 or score > 10000 or act < 1 or act > 3 or duration < 0:
         return {}
     var date := parts[5].split("-")
-    if date.size() != 3 or parts[5].length() != 10:
+    if date.size() != 3 or date[0].length() != 4 or date[1].length() != 2 or date[2].length() != 2:
         return {}
     for field in date:
-        if not field.is_valid_int():
+        if not field.is_valid_int() or field.begins_with("+"):
             return {}
-    if int(date[1]) not in range(1, 13) or int(date[2]) not in range(1, 32):
+    var year := int(date[0])
+    var month := int(date[1])
+    var day := int(date[2])
+    if year < 1 or month < 1 or month > 12:
+        return {}
+    var leap := year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+    var days := [31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    if day < 1 or day > days[month - 1]:
         return {}
     return {"seed": parts[1], "score": score / 100.0, "cash": int(parts[3]),
         "act": act, "date": parts[5], "duration": duration}

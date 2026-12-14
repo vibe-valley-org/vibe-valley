@@ -252,6 +252,7 @@ func request_new_run(seed_value: int) -> void:
 
     EventBus.speed_changed.emit(_sim.speed)
     EventBus.slop_meter_changed.emit(_sim.slop_meter)
+    EventBus.new_run_started.emit(seed_value)
     EventBus.run_started.emit(seed_value)
     EventBus.resources_changed.emit(_sim.get_snapshot())
     _emit_contract_offers()

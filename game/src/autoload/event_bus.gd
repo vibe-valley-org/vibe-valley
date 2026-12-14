@@ -37,9 +37,13 @@ signal game_loaded(slot: int, success: bool)
 
 signal new_run_requested(seed: int)
 signal run_started(seed: int)
+## Emis uniquement pour une run neuve, jamais au chargement d'une sauvegarde.
+signal new_run_started(seed: int)
 signal run_finished(victory: bool, stats: Dictionary)
 
 signal speed_changed(speed: float)
 signal slop_meter_changed(value: int)
 signal camera_orientation_changed(quarter_turns: int)
 signal onboarding_replay_requested()
+## Une carte d'histoire plein ecran s'ouvre ou se ferme.
+signal story_shown(visible: bool)

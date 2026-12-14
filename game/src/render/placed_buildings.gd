@@ -24,7 +24,8 @@ func _ready() -> void:
     _refresh({})
 
 
-func _refresh(_snapshot: Dictionary) -> void:
+func _refresh(snapshot: Dictionary) -> void:
+    var overflow := _overflow_ratio(snapshot)
     var live := {}
     for building in GameState.get_buildings():
         var data := LIBRARY.get_by_id(building.id)
@@ -38,7 +39,7 @@ func _refresh(_snapshot: Dictionary) -> void:
             view.set_meta("building_id", building.id)
             view.position = _grid.footprint_center(building.cell, building.footprint)
             add_child(view)
-        _apply_state(view, building)
+        _apply_state(view, building, overflow)
         live[building.cell] = view
     for cell in _views:
         if not live.has(cell):
@@ -46,12 +47,25 @@ func _refresh(_snapshot: Dictionary) -> void:
     _views = live
 
 
-func _apply_state(view: Node3D, building: BuildingInstance) -> void:
+## Part du debit perdu parce que le hub ne suit pas. Zero si le marche est la
+## vraie limite : le hub ne doit pas s'accuser a la place du marche.
+func _overflow_ratio(snapshot: Dictionary) -> float:
+    var waste := float(snapshot.get("waste_per_min", 0.0))
+    var production := float(snapshot.get("slop_per_min", 0.0))
+    var demand := float(snapshot.get("demand_per_min", 0.0))
+    if waste <= 0.5 or production <= 0.5 or demand + 0.5 < production:
+        return 0.0
+    return clampf(waste / production, 0.05, 1.0)
+
+
+func _apply_state(view: Node3D, building: BuildingInstance, overflow: float) -> void:
     var operating: bool = building.active and not building.burnout
     if _has_property(view, &"level") and int(view.get("level")) != building.level:
         view.set("level", building.level)
     if _has_property(view, &"active") and bool(view.get("active")) != operating:
         view.set("active", operating)
+    if _has_property(view, &"overflow") and not is_equal_approx(float(view.get("overflow")), overflow):
+        view.set("overflow", overflow)
 
 
 ## Vrai si la vue expose la propriete demandee. Les petites vues n'ont pas de niveau.

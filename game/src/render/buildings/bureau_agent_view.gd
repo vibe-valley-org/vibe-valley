@@ -41,6 +41,8 @@ var _materials: Dictionary = {}
 var _off_material: StandardMaterial3D
 var _parts: Dictionary = {}
 var _glow_surfaces: Array = []
+## Battement des ecrans : un bureau qui travaille clignote, un bureau en veille non.
+var _pulse := 0.0
 
 
 func _ready() -> void:
@@ -48,6 +50,14 @@ func _ready() -> void:
     _build_parts()
     _apply_level()
     _apply_power()
+    set_process(active)
+
+
+## Les dalles eclairees respirent tant que le bureau tourne.
+func _process(delta: float) -> void:
+    _pulse = fmod(_pulse + delta, TAU)
+    var energy := 0.3 + 0.14 * sin(_pulse * 3.2) + 0.05 * sin(_pulse * 11.0)
+    (_materials[&"lime_glow"] as StandardMaterial3D).emission_energy_multiplier = energy
 
 
 ## Nombre de triangles réellement rendus au niveau courant.
@@ -120,6 +130,7 @@ func _apply_level() -> void:
 ## Seules les surfaces `lime_glow` s'éteignent en veille. La plante et le tapis
 ## gardent leur lime mat : ce ne sont pas des éléments alimentés.
 func _apply_power() -> void:
+    set_process(active)
     var override_material: StandardMaterial3D = null if active else _off_material
     for entry: Dictionary in _glow_surfaces:
         var part: MeshInstance3D = entry["part"]

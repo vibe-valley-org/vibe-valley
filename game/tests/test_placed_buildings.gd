@@ -25,6 +25,7 @@ func _ready() -> void:
     _check(placed != null, "noeud PlacedBuildings absent de main.tscn")
     if placed != null:
         _test_views(placed)
+        _test_overflow(placed)
 
     if _failures > 0:
         push_error("test_placed_buildings: %d erreur(s)" % _failures)
@@ -52,6 +53,23 @@ func _test_views(placed: Node3D) -> void:
             "%s: niveau inattendu" % id
         )
         view.queue_free()
+
+
+## La saturation du hub ne s'affiche que si le hub est vraiment le goulot.
+func _test_overflow(placed: Node3D) -> void:
+    _check(is_zero_approx(placed._overflow_ratio({})), "aucun dechet, aucune alerte")
+    _check(
+        is_zero_approx(placed._overflow_ratio({"waste_per_min": 20.0, "slop_per_min": 120.0, "demand_per_min": 60.0})),
+        "un marche sature n'accuse pas le hub"
+    )
+    var ratio: float = placed._overflow_ratio(
+        {"waste_per_min": 60.0, "slop_per_min": 120.0, "demand_per_min": 900.0}
+    )
+    _check(ratio > 0.4 and ratio < 0.6, "la moitie du debit perdu donne une alerte moyenne")
+    _check(
+        is_equal_approx(placed._overflow_ratio({"waste_per_min": 200.0, "slop_per_min": 100.0, "demand_per_min": 900.0}), 1.0),
+        "l'alerte plafonne a 1"
+    )
 
 
 func _check(condition: bool, message: String) -> void:

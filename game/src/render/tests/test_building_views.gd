@@ -24,8 +24,31 @@ func _run() -> void:
     for entry: Dictionary in CASES:
         _check_case(entry)
 
+    _check_hub_overflow()
+
     print("Vues de batiments: ", "PASS" if _failures == 0 else "FAIL (%d)" % _failures)
     quit(_failures)
+
+
+## Le hub doit rendre la saturation visible : piles et enseigne d'alerte.
+func _check_hub_overflow() -> void:
+    var hub: Node3D = (load("res://scenes/world/hub.tscn") as PackedScene).instantiate()
+    root.add_child(hub)
+    _check(not (hub.get_node("Pile0") as Node3D).visible, "aucune pile sans saturation")
+    _check(not (hub.get_node("OverflowWarning") as Node3D).visible, "aucune alerte sans saturation")
+
+    hub.set("overflow", 1.0)
+    for step in 3:
+        _check((hub.get_node("Pile%d" % step) as Node3D).visible, "pile %d visible a saturation pleine" % step)
+    _check((hub.get_node("OverflowWarning") as Node3D).visible, "alerte visible a saturation pleine")
+
+    hub.set("overflow", 0.2)
+    _check((hub.get_node("Pile0") as Node3D).visible, "petite pile a faible saturation")
+    _check(not (hub.get_node("Pile2") as Node3D).visible, "pas de grande pile a faible saturation")
+
+    hub.set("active", false)
+    _check(not (hub.get_node("OverflowWarning") as Node3D).visible, "pas d'alerte quand le hub est en veille")
+    hub.queue_free()
 
 
 func _check_case(entry: Dictionary) -> void:
@@ -80,7 +103,8 @@ func _union_aabb(view: Node3D, level_value: int) -> AABB:
         var parts := mesh_node.name.begins_with("Level")
         if parts and int(mesh_node.name.trim_prefix("Level")) > level_value:
             continue
-        result = mesh_node.get_aabb() if first else result.merge(mesh_node.get_aabb())
+        var world_aabb: AABB = mesh_node.transform * mesh_node.get_aabb()
+        result = world_aabb if first else result.merge(world_aabb)
         first = false
     return result
 

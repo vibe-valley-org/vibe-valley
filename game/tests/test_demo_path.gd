@@ -51,6 +51,11 @@ func _run() -> void:
     _click(start.get_global_rect().get_center())
     _check(menu._started, "Nouvelle partie par clic")
     await process_frame
+    # La run s'ouvre sur une carte d'histoire : le joueur la passe avant de construire.
+    var story := main.get_node("StoryPanel")
+    story._skip_all()
+    await process_frame
+    _check(not story.is_open(), "Histoire passee")
     _click(buildings._toggle.get_global_rect().get_center())
     await process_frame
     _check(buildings._panel.visible, "Panneau ouvert par clic")
@@ -120,6 +125,9 @@ func _run() -> void:
     _check(save.has_save(1), "Sauvegarde depuis le panneau")
     state.request_new_run(77)
     _check(state.get_buildings().is_empty(), "Nouvelle partie vierge")
+    await process_frame
+    # Une run neuve rouvre l'histoire : on la passe avant de recharger.
+    story._skip_all()
     await process_frame
     first_slot = saves._rows.get_child(0).get_child(1)
     var load_button := first_slot.get_child(1) as Button

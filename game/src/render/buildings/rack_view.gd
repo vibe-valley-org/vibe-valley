@@ -49,6 +49,9 @@ var _neon_material: StandardMaterial3D
 var _status_material: StandardMaterial3D
 var _gold_material: StandardMaterial3D
 var _cloud_material: StandardMaterial3D
+## Ventilateurs qui tournent : la preuve visible que le rack calcule.
+var _fans: Array[Node3D] = []
+var _pulse := 0.0
 
 
 func _ready() -> void:
@@ -59,6 +62,7 @@ func _ready() -> void:
     for level_value in range(MIN_LEVEL + 1, MAX_LEVEL + 1):
         _build_level(level_value)
     _add_cable_anchor()
+    _add_fans()
     _built = true
     _apply_level()
     _apply_active()
@@ -209,12 +213,39 @@ func _add_cable_anchor() -> void:
     add_child(anchor)
 
 
+## Deux ventilateurs animes, un par entree d'air de facade.
+func _add_fans() -> void:
+    for side in [-1.0, 1.0]:
+        var hub := Node3D.new()
+        hub.name = "Fan%d" % int(side)
+        hub.position = Vector3(side * 0.52, 2.22, 0.93)
+        add_child(hub)
+        for blade in 3:
+            var mesh_instance := MeshInstance3D.new()
+            var box := BoxMesh.new()
+            box.size = Vector3(0.26, 0.05, 0.02)
+            mesh_instance.mesh = box
+            mesh_instance.material_override = _gold_material
+            mesh_instance.rotation.z = TAU * float(blade) / 3.0
+            hub.add_child(mesh_instance)
+        _fans.append(hub)
+
+
+## Souffle du rack : LED qui battent, ventilateurs qui tournent.
+func _process(delta: float) -> void:
+    _pulse = fmod(_pulse + delta, TAU)
+    _led_material.emission_energy_multiplier = LED_ENERGY * (0.55 + 0.45 * sin(_pulse * 4.0))
+    for fan in _fans:
+        fan.rotation.z += delta * 9.0
+
+
 func _apply_level() -> void:
     for index in _levels.size():
         _levels[index].visible = index + MIN_LEVEL + 1 <= level
 
 
 func _apply_active() -> void:
+    set_process(active)
     _led_material.emission_energy_multiplier = LED_ENERGY if active else 0.0
     _led_material.albedo_color = LIME if active else STANDBY
     _neon_material.emission_energy_multiplier = NEON_ENERGY if active else 0.0

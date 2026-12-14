@@ -35,6 +35,15 @@ const SIGN_ENERGY := 1.0
         if _built:
             _apply_active()
 
+
+## Saturation du hub, de 0 a 1. Quand elle monte, le slop s'empile devant le
+## quai et l'enseigne d'alerte clignote : la penalite se voit sans lire.
+@export var overflow := 0.0:
+    set(value):
+        overflow = clampf(value, 0.0, 1.0)
+        if _built:
+            _apply_overflow()
+
 var _built := false
 var _levels: Array[MeshInstance3D] = []
 var _triangles: Dictionary = {}
@@ -42,6 +51,11 @@ var _materials: Dictionary = {}
 var _sign_material: StandardMaterial3D
 var _glow_material: StandardMaterial3D
 var _gold_material: StandardMaterial3D
+var _warning_material: StandardMaterial3D
+var _belt_slops: Array[MeshInstance3D] = []
+var _piles: Array[MeshInstance3D] = []
+var _warning: Node3D
+var _pulse := 0.0
 
 
 func _ready() -> void:
@@ -51,9 +65,12 @@ func _ready() -> void:
     _build_base()
     for level_value in range(MIN_LEVEL + 1, MAX_LEVEL + 1):
         _build_level(level_value)
+    _build_belt()
+    _build_overflow()
     _built = true
     _apply_level()
     _apply_active()
+    _apply_overflow()
 
 
 ## Nombre de triangles visibles pour le niveau courant.
@@ -76,6 +93,8 @@ func _build_materials() -> void:
     _materials[&"belt"] = _emissive(LIME, 0.4)
     _glow_material = _emissive(GOLD, 0.25)
     _materials[&"glow"] = _glow_material
+    _warning_material = _emissive(GOLD, 0.9)
+    _materials[&"warning"] = _warning_material
 
 
 func _build_base() -> void:
@@ -128,10 +147,6 @@ func _add_conveyor(builder: FlatMeshBuilder) -> void:
     builder.add_box(Vector3(0.55, 0.6, 1.0), Vector3(1.28, 0.06, 1.78), &"beige")
     for side in [-1.0, 1.0]:
         builder.add_box(Vector3(0.55 + side * 0.69, 0.46, 1.0), Vector3(0.08, 0.09, 1.8), &"gold")
-    for index in 3:
-        var z := 0.4 + float(index) * 0.6
-        builder.add_box(Vector3(0.55, 0.75, z), Vector3(0.26, 0.22, 0.26), &"gold")
-        builder.add_box(Vector3(0.55, 0.86, z), Vector3(0.14, 0.03, 0.14), &"sign")
     builder.add_box(Vector3(0.55, 0.15, 1.0), Vector3(0.9, 0.16, 1.5), &"beige")
     builder.add_box(Vector3(0.55, 0.5, 0.12), Vector3(1.3, 0.04, 0.05), &"sign")
 
@@ -226,6 +241,101 @@ func _build_beacon(builder: FlatMeshBuilder) -> void:
     builder.add_box(Vector3(0, 4.71, -1.88), Vector3(0.12, 0.12, 0.12), &"gold")
 
 
+## Cubes de slop animes sur le tapis : la marchandise avance vers la camera.
+func _build_belt() -> void:
+    var cube := BoxMesh.new()
+    cube.size = Vector3(0.26, 0.22, 0.26)
+    var cap := BoxMesh.new()
+    cap.size = Vector3(0.14, 0.03, 0.14)
+    for index in 3:
+        var slop := MeshInstance3D.new()
+        slop.name = "Slop%d" % index
+        slop.mesh = cube
+        slop.material_override = _materials[&"gold"]
+        slop.position = Vector3(0.55, 0.75, 0.2 + float(index) * 0.62)
+        add_child(slop)
+        var top := MeshInstance3D.new()
+        top.mesh = cap
+        top.material_override = _sign_material
+        top.position = Vector3(0.0, 0.12, 0.0)
+        slop.add_child(top)
+        _belt_slops.append(slop)
+
+
+## Piles de slop perdu et enseigne d'alerte, construites une seule fois.
+## La pile occupe le coin avant droit, hors du tapis, pour ne rien masquer.
+func _build_overflow() -> void:
+    for step in 3:
+        var builder := FlatMeshBuilder.new()
+        var rows := 1 + step
+        for level in rows:
+            for index in 3 - level:
+                var offset := Vector3(
+                    1.32 + float(index) * 0.24 + float(level) * 0.07,
+                    0.13 + float(level) * 0.24,
+                    1.28 + float(level) * 0.2
+                )
+                var tilt := Basis(Vector3.UP, deg_to_rad(-9.0 + 9.0 * float((index + level) % 3)))
+                builder.add_box(offset, Vector3(0.23, 0.23, 0.23), &"gold", tilt)
+                if level == rows - 1:
+                    builder.add_box(
+                        offset + Vector3(0.0, 0.13, 0.0),
+                        Vector3(0.1, 0.02, 0.1),
+                        &"lime"
+                    )
+        var pile := _add_group("Pile%d" % step, builder)
+        pile.visible = false
+        _piles.append(pile)
+
+    _warning = Node3D.new()
+    _warning.name = "OverflowWarning"
+    _warning.position = Vector3(1.62, 2.0, 1.5)
+    add_child(_warning)
+    var post := MeshInstance3D.new()
+    var post_mesh := BoxMesh.new()
+    post_mesh.size = Vector3(0.07, 1.6, 0.07)
+    post.mesh = post_mesh
+    post.material_override = _materials[&"ink"]
+    post.position = Vector3(0.0, -0.8, 0.0)
+    _warning.add_child(post)
+    var diamond := MeshInstance3D.new()
+    var diamond_mesh := BoxMesh.new()
+    diamond_mesh.size = Vector3(0.4, 0.4, 0.09)
+    diamond.mesh = diamond_mesh
+    diamond.material_override = _warning_material
+    diamond.rotation.z = PI / 4.0
+    _warning.add_child(diamond)
+    var bar := MeshInstance3D.new()
+    var bar_mesh := BoxMesh.new()
+    bar_mesh.size = Vector3(0.06, 0.22, 0.04)
+    bar.mesh = bar_mesh
+    bar.material_override = _materials[&"ink"]
+    bar.position = Vector3(0.0, 0.0, 0.06)
+    _warning.add_child(bar)
+    _warning.visible = false
+
+
+func _process(delta: float) -> void:
+    if active:
+        for slop in _belt_slops:
+            slop.position.z += delta * 0.55
+            if slop.position.z > 1.75:
+                slop.position.z = 0.05
+    if _warning.visible:
+        _pulse = fmod(_pulse + delta, TAU)
+        _warning_material.emission_energy_multiplier = 0.5 + 0.5 * sin(_pulse * 7.0)
+        _warning.rotation.y = 0.12 * sin(_pulse * 7.0)
+
+
+func _apply_overflow() -> void:
+    for step in _piles.size():
+        var threshold := 0.02 + 0.34 * float(step)
+        _piles[step].visible = overflow > threshold
+    if _warning != null:
+        _warning.visible = overflow > 0.02 and active
+    set_process(active or overflow > 0.02)
+
+
 func _add_group(node_name: String, builder: FlatMeshBuilder) -> MeshInstance3D:
     var instance := MeshInstance3D.new()
     instance.name = node_name
@@ -246,6 +356,9 @@ func _apply_active() -> void:
     _glow_material.emission_energy_multiplier = 0.25 if active else 0.0
     _glow_material.albedo_color = GOLD if active else DECAY
     _gold_material.albedo_color = GOLD if active else DECAY
+    if _warning != null:
+        _warning.visible = overflow > 0.02 and active
+    set_process(active or overflow > 0.02)
 
 
 func _matte(color: Color, roughness: float) -> StandardMaterial3D:

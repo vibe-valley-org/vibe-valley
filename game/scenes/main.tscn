@@ -20,6 +20,8 @@
 
 [ext_resource type="Script" path="res://src/audio/audio_director.gd" id="audio_director"]
 
+[ext_resource type="Script" path="res://src/render/slop_flow.gd" id="slop_flow"]
+
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.27, 0.47, 0.72, 1)
 sky_horizon_color = Color(0.76, 0.8, 0.86, 1)
@@ -101,3 +103,6 @@ script = ExtResource("ui_save_panel")
 
 [node name="PlacedBuildings" type="Node3D" parent="."]
 script = ExtResource("placed_buildings")
+
+[node name="SlopFlow" type="Node3D" parent="."]
+script = ExtResource("slop_flow")

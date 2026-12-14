@@ -5,6 +5,8 @@ extends PanelContainer
 @export var tint := Color("151b33")
 @export var icon: Texture2D
 @export var value_font_size := 24
+var _warning := false
+var _accessible := false
 var _style: StyleBoxFlat
 @onready var value_label: Label = $Padding/Stack/Value
 
@@ -37,5 +39,12 @@ func _fit_value() -> void:
     value_label.add_theme_font_size_override("font_size", font_size)
 
 func set_warning(warning: bool) -> void:
-    _style.border_color = Color("2a3352")
-    value_label.add_theme_color_override("font_color", Color("ff5c5c") if warning else Color("f4f1ea"))
+    _warning = warning
+    var alert := Color("ffbf47") if _accessible else Color("ff5c5c")
+    _style.border_color = alert if warning and _accessible else Color("2a3352")
+    value_label.add_theme_color_override("font_color", alert if warning else Color("f4f1ea"))
+
+func set_accessible_palette(enabled: bool) -> void:
+    _accessible = enabled
+    $Padding/Stack/Heading/Icon.modulate = Color("73ceff") if enabled else accent
+    set_warning(_warning)

@@ -36,6 +36,10 @@ func _ready() -> void:
     _test_game_state_suspension()
     _test_burnout_sleep()
     _test_event_data_copy()
+    _test_gravity_floor()
+    _test_zero_duration_not_applied()
+    _test_empty_library_reschedules()
+    _test_reset_start_tick()
 
     if _failures > 0:
         push_error("test_events: %d erreur(s)" % _failures)
@@ -261,6 +265,7 @@ func _test_game_state_signals() -> void:
     _resolved = 0
     _triggered_ids.clear()
     GameState.request_new_run(7)
+    GameState._events.choice_events_enabled = false
     for i in range(1800):
         GameState._on_tick()
 
@@ -274,6 +279,7 @@ func _test_game_state_continuity() -> void:
     _resolved = 0
     _triggered_ids.clear()
     GameState.request_new_run(11)
+    GameState._events.choice_events_enabled = false
     for i in range(9000):
         GameState._on_tick()
 
@@ -303,6 +309,9 @@ func _test_game_state_suspension() -> void:
         _triggered_ids.clear()
         GameState.request_new_run(seed_value)
         GameState._events.choice_events_enabled = true
+        # Backstop : le drapeau de production est rendu même si une assertion
+        # interrompt le test avant la restauration explicite en fin de bloc.
+        _restore_choice_events.call_deferred()
         for i in range(1800):
             GameState._on_tick()
 
@@ -320,7 +329,11 @@ func _test_game_state_suspension() -> void:
             var tick_after: int = int(GameState.get_snapshot().tick)
             GameState._on_tick()
             _expect(GameState.get_snapshot().tick == tick_after + 1, "tick reprend après choix")
-        GameState._events.choice_events_enabled = false
+        _restore_choice_events()
+
+
+func _restore_choice_events() -> void:
+    GameState._events.choice_events_enabled = false
 
 
 func _test_burnout_sleep() -> void:
@@ -367,6 +380,54 @@ func _test_event_data_copy() -> void:
     data.i18n_key = &"mutated"
     var fresh := GameState.get_event_data(&"data_leak")
     _expect(fresh != null and fresh.i18n_key != &"mutated", "event data renvoyé en copie")
+
+
+func _test_gravity_floor() -> void:
+    var harsh: EconomyProfile = PROFILE.duplicate()
+    harsh.event_gravity = 4.0
+    var manager := EventManager.new(harsh, EVENTS)
+    manager.reset(1)
+    _expect(is_equal_approx(manager._gravity_multiplier(0.5), 0.0), "gravité bornée à zéro")
+    _expect(manager._gravity_multiplier(0.5) >= 0.0, "multiplicateur jamais négatif")
+    _expect(is_equal_approx(manager._gravity_multiplier(2.0), 2.0), "bonus supérieur à 1 non réduit")
+
+
+func _test_zero_duration_not_applied() -> void:
+    var event := EventData.new()
+    event.id = &"test_zero_duration"
+    var effect := EventEffect.new()
+    effect.kind = "production_multiplier"
+    effect.value = 0.5
+    effect.duration_s = 0.0
+    event.effects.append(effect)
+    var library := EventLibrary.new()
+    library.events.append(event)
+
+    var manager := EventManager.new(PROFILE, library)
+    manager.reset(1)
+    var results := manager.trigger(&"test_zero_duration", _context)
+    _expect(not _applied(results), "effet de durée nulle signalé non appliqué")
+    _expect(manager.modifiers.is_empty(), "aucun modificateur de durée nulle")
+
+
+func _test_empty_library_reschedules() -> void:
+    var manager := EventManager.new(PROFILE, EventLibrary.new())
+    manager.reset(1)
+    var results := manager.advance(1800, _context)
+    _expect(results.is_empty(), "aucun event sans bibliothèque")
+    _expect(manager.next_event_tick > manager.tick, "prochain event replanifié sans bibliothèque")
+func _test_reset_start_tick() -> void:
+    var manager := EventManager.new(PROFILE, EVENTS)
+    manager.reset(7, 5000)
+    _expect(manager.tick == 5000, "horloge des events restaurée à 5000")
+    _expect(
+        manager.next_event_tick == 5000 + EventManager.FIRST_EVENT_TICK,
+        "prochain event planifié après 5000"
+    )
+
+    manager.reset(7)
+    _expect(manager.tick == 0, "nouvelle partie repart de zéro")
+    _expect(manager.next_event_tick == EventManager.FIRST_EVENT_TICK, "premier event à 1800")
 
 
 func _new_manager(seed_value: int = 42) -> EventManager:

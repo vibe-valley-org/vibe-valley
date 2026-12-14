@@ -32,11 +32,17 @@ signal save_requested(slot: int)
 signal game_saved(slot: int, success: bool)
 signal load_requested(slot: int)
 signal game_loaded(slot: int, success: bool)
+## Émis quand un chargement échoue : raison machine et présence d'un backup.
+signal load_failed(slot: int, reason: StringName, backup_available: bool)
 
 signal new_run_requested(seed: int)
 signal run_started(seed: int)
 signal run_finished(victory: bool, stats: Dictionary)
+signal free_mode_requested()
+signal free_mode_started()
 
 signal speed_changed(speed: float)
 signal slop_meter_changed(value: int)
 signal camera_orientation_changed(quarter_turns: int)
+
+signal onboarding_replay_requested()

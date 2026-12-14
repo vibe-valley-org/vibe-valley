@@ -55,15 +55,24 @@ func _test_ipo_victory() -> void:
     _expect(is_equal_approx(float(_last_stats.get("slopshare", 0.0)), 50.0), "stats slopshare")
 
     var tick_after: int = int(GameState.get_snapshot().tick)
-    GameState._on_tick()
-    _expect(GameState.get_snapshot().tick == tick_after + 1, "continuation libre après IPO")
-    _expect(_finished_count == 1, "pas de deuxième run_finished")
+    var cash_after := float(GameState.get_snapshot().cash)
+    var reputation_after := float(GameState.get_snapshot().reputation)
 
     GameState.set_speed(4.0)
-    var tick_fast: int = int(GameState.get_snapshot().tick)
     GameState._on_tick()
-    _expect(GameState.get_snapshot().tick == tick_fast + 4, "continuation libre en 4x")
-    _expect(_finished_count == 1, "pas de run_finished en mode libre")
+    _expect(GameState.get_snapshot().tick == tick_after, "tick figé après l'IPO")
+    _expect(is_equal_approx(float(GameState.get_snapshot().cash), cash_after), "cash figé après l'IPO")
+    _expect(
+        is_equal_approx(float(GameState.get_snapshot().reputation), reputation_after),
+        "réputation figée après l'IPO"
+    )
+    _expect(_finished_count == 1, "pas de deuxième run_finished")
+    _expect(not GameState.get_snapshot().finished, "victoire sans défaite")
+
+    _last_reason = &""
+    EventBus.placement_confirmed.emit(&"desk", Vector2i(0, 0))
+    _expect(_last_reason == &"locked", "placement refusé après l'IPO")
+    _expect(GameState.get_buildings().is_empty(), "aucun bâtiment après l'IPO")
 
 
 func _test_bankruptcy() -> void:
@@ -117,6 +126,10 @@ func _load_state(act: int, cash: float, reputation: float, revenue: float, share
     data["commercial_revenue"] = revenue
     data["slopshare"] = share
     data["speed"] = 1.0
+    data["victory"] = false
+    data["finished"] = false
+    data["cash_negative_ticks"] = 0
+    data["zero_reputation_ticks"] = 0
     _expect(GameState.load_save_data(data), "chargement état")
 
 

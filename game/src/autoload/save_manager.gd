@@ -94,6 +94,8 @@ func load_slot(slot: int) -> Dictionary:
     if not prepared.ok:
         return _load_result(slot, false, StringName(prepared.reason), _backup_info(path))
 
+    if _validated_save_values(prepared.data).is_empty():
+        return _load_result(slot, false, &"corrupted", _backup_info(path))
     if not _load_full_save(prepared.data):
         return _load_result(slot, false, &"corrupted", _backup_info(path))
 
@@ -111,6 +113,8 @@ func load_backup(slot: int) -> Dictionary:
     var prepared := _prepare(_read_save(backup))
     if not prepared.ok:
         return _load_result(slot, false, StringName(prepared.reason))
+    if _validated_save_values(prepared.data).is_empty():
+        return _load_result(slot, false, &"corrupted")
     if not _load_full_save(prepared.data):
         return _load_result(slot, false, &"corrupted")
 
@@ -142,7 +146,7 @@ func slot_info(slot: int) -> Dictionary:
             "reason": prepared.reason,
         }
 
-    var values := SimState.new().validate_save_data(prepared.data.state)
+    var values := _validated_save_values(prepared.data)
     if values.is_empty():
         return {
             "exists": true,
@@ -205,19 +209,14 @@ func _load_result(
     return result
 
 
-## Toute sauvegarde lisible dont le numéro de version est connu mérite un `.bak`,
-## même ancienne : sinon un bump de version écraserait sans copie une v0 encore
-## migrable.
+## Un principal n'est copié en `.bak` que s'il est chargeable après migration.
+## Un ancien fichier lisible mais incohérent ne doit jamais écraser un secours
+## valide.
 func _is_backup_candidate(path: String) -> bool:
-    var data := _read_save(path)
-    if data.is_empty():
+    var prepared := _prepare(_read_save(path))
+    if not prepared.ok:
         return false
-    var version := _read_version(data)
-    if version < 0:
-        return false
-    if version == SAVE_VERSION:
-        return _is_valid_save_file(path)
-    return true
+    return not _validated_save_values(prepared.data).is_empty()
 
 
 ## Écrit le fichier, vérifie l'erreur après écriture et après fermeture.
@@ -249,44 +248,41 @@ func _load_full_save(data: Dictionary) -> bool:
     })
 
 
-func _is_valid_save_file(path: String) -> bool:
-    var data := _read_save(path)
-    if data.is_empty():
-        return false
-    var version := int(data.get("version", 0))
-    if version < 1 or version > SAVE_VERSION:
-        return false
-    if str(data.get("profile", "")) != str(PROFILE.id) or str(data.get("economy_version", "")) != PROFILE.economy_version:
-        return false
+## Valide les sections v2 d'une sauvegarde déjà préparée et renvoie les valeurs
+## normalisées de `state`, ou `{}` si l'état, les bâtiments, les contrats ou les
+## events sont invalides. Le chargement, l'aperçu du slot et le choix du secours
+## partagent cette validation.
+func _validated_save_values(data: Dictionary) -> Dictionary:
     if not data.has("state") or typeof(data.state) != TYPE_DICTIONARY:
-        return false
+        return {}
     for section in ["buildings", "contracts", "events"]:
         if data.has(section) and typeof(data[section]) != TYPE_DICTIONARY:
-            return false
+            return {}
 
     var probe := SimState.new()
-    if not probe.from_save_data(data.state):
-        return false
+    var values := probe.validate_save_data(data.state)
+    if values.is_empty():
+        return {}
     if not probe.load_buildings_from_save_data(data.get("buildings", {})):
-        return false
+        return {}
     for building in probe.get_buildings():
         if BUILDINGS.get_by_id(building.id) == null:
-            return false
+            return {}
         if (
             building.cell.x < 0
             or building.cell.y < 0
             or building.cell.x + building.footprint.x > PROFILE.map_size.x
             or building.cell.y + building.footprint.y > PROFILE.map_size.y
         ):
-            return false
+            return {}
 
     var contracts_probe := ContractManager.new(PROFILE, CONTRACTS)
     if not contracts_probe.from_save_data(data.get("contracts", {})):
-        return false
+        return {}
     var events_probe := EventManager.new(PROFILE, EVENTS)
     if not events_probe.from_save_data(data.get("events", {})):
-        return false
-    return true
+        return {}
+    return values
 
 
 func _read_save(path: String) -> Dictionary:

@@ -37,6 +37,16 @@ func _ready() -> void:
     EventBus.resources_changed.connect(_refresh)
 
 
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_TRANSLATION_CHANGED and _act > 0:
+        _update_labels()
+
+
+func _update_labels() -> void:
+    _badge.text = tr("ui.act.%d" % _act)
+    _banner.text = tr("ui.act.%d.detail" % _act)
+
+
 func _reset(_seed: int) -> void:
     _act = 0
     _refresh(GameState.get_snapshot())
@@ -47,8 +57,7 @@ func _refresh(snapshot: Dictionary) -> void:
     if act == _act or act < 1 or act > 3:
         return
     _act = act
-    _badge.text = "ui.act.%d" % act
-    _banner.text = "ui.act.%d.detail" % act
+    _update_labels()
     if _fade != null:
         _fade.kill()
     _banner.show()

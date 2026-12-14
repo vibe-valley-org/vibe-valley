@@ -1,5 +1,14 @@
 extends Node
 
+var _failures := 0
+
+
+func _expect(condition: bool, message: String) -> void:
+    if not condition:
+        _failures += 1
+        push_error(message)
+
+
 func _ready() -> void:
     var board := preload("res://src/ui/leaderboard.gd").new()
     board.path = "user://test_ranking.json"
@@ -14,14 +23,15 @@ func _ready() -> void:
         row.slopshare = i + 0.25
         EventBus.run_finished.emit(false, row)
     board._load_entries()
-    assert(board._entries.size() == 10)
-    assert(board._decode(board._entries[0]).score == 11.25)
-    assert(board._decode(board._entries[9]).seed == "2")
+    _expect(board._entries.size() == 10, "Dix scores conservés")
+    _expect(board._entries.size() >= 1 and board._decode(board._entries[0]).get("score") == 11.25, "Meilleur score")
+    _expect(board._entries.size() >= 10 and board._decode(board._entries[9]).get("seed") == "2", "Dernière seed retenue")
     board._input.text = board._latest
     board._input.text_submitted.emit(board._input.text)
-    assert("11.25" in board._result.text and "-40" in board._result.text)
+    _expect("11.25" in board._result.text and "-40" in board._result.text, "Comparaison du score et du solde")
     for code in ["", "VV1:abc", "VV1:1:10001:0:1:2026-01-01:99", "VV1:1:1:1:1:2026-13-01:1"]:
-        assert(board._decode(code).is_empty())
+        _expect(board._decode(code).is_empty(), "Code invalide accepté")
     DirAccess.remove_absolute(board.path)
-    print("Ranking: PASS")
-    get_tree().quit()
+    if _failures == 0:
+        print("Ranking: PASS")
+    get_tree().quit(1 if _failures > 0 else 0)

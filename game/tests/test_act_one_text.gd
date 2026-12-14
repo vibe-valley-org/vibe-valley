@@ -1,6 +1,16 @@
 extends Node
 
+var _failures := 0
+
+
+func _expect(condition: bool, message: String) -> void:
+    if not condition:
+        _failures += 1
+        push_error(message)
+
+
 func _ready() -> void:
+    var previous_locale := TranslationServer.get_locale()
     var main := preload("res://scenes/main.tscn").instantiate()
     add_child(main)
     var tutorial: CanvasLayer = main.get_node("Onboarding")
@@ -11,16 +21,18 @@ func _ready() -> void:
         var french := ""
         for locale in ["fr", "en"]:
             menu._set_language(locale)
-            assert(tutorial._text.text == tr(key) and tr(key) != key)
+            _expect(tutorial._text.text == tr(key) and tr(key) != key, "Étape traduite")
             if locale == "fr":
                 french = tr(key)
             else:
-                assert(tr(key) != french)
+                _expect(tr(key) != french, "Traductions distinctes")
         if step < 3:
             tutorial._on_building_placed(tutorial.BUILDINGS[step], Vector2i.ZERO, 1)
         elif step == 3:
             tutorial._on_resources_changed({"sold_per_min": 1})
     tutorial.stop()
     menu._set_language("fr")
-    print("Act 1 FR/EN: PASS")
-    get_tree().quit()
+    TranslationServer.set_locale(previous_locale)
+    if _failures == 0:
+        print("Act 1 FR/EN: PASS")
+    get_tree().quit(1 if _failures > 0 else 0)

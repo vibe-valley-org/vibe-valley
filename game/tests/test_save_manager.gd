@@ -22,6 +22,7 @@ func _ready() -> void:
     _test_corruption()
     _test_backup()
     _test_corrupt_main_preserves_backup()
+    _test_unreadable_old_main_preserves_backup()
     _test_missing_main_recovery()
     _test_slots_and_info()
     _test_migration()
@@ -227,6 +228,41 @@ func _test_corrupt_main_preserves_backup() -> void:
     _expect(is_equal_approx(GameState.get_snapshot().cash, 1111.0), "backup contient A")
 
 
+func _test_unreadable_old_main_preserves_backup() -> void:
+    _remove_slot(1)
+    GameState.request_new_run(31)
+    var state_a := GameState.get_save_data()
+    state_a["cash"] = 1212.0
+    _expect(GameState.load_save_data(state_a), "état A ancien principal")
+    _expect(_manager.save(1).ok, "save A ancien principal")
+
+    var state_b := GameState.get_save_data()
+    state_b["cash"] = 3434.0
+    _expect(GameState.load_save_data(state_b), "état B ancien principal")
+    _expect(_manager.save(1).ok, "save B ancien principal")
+
+    # Principal lisible en v1 mais incohérent : il ne doit pas écraser le backup.
+    var broken_state := GameState.get_save_data()
+    broken_state["cash"] = "beaucoup"
+    var broken := {
+        "version": 1,
+        "profile": str(PROFILE.id),
+        "economy_version": PROFILE.economy_version,
+        "saved_at": "2026-12-10T00:00:00",
+        "state": broken_state,
+    }
+    _write_text(TEST_DIR.path_join("slot_1.json"), JSON.stringify(broken))
+
+    var state_c := GameState.get_save_data()
+    state_c["cash"] = 5656.0
+    _expect(GameState.load_save_data(state_c), "état C ancien principal")
+    _expect(_manager.save(1).ok, "save C sur principal illisible")
+
+    var backup: Dictionary = _manager.load_backup(1)
+    _expect(backup.ok, "backup valide conservé face à un ancien principal illisible")
+    _expect(is_equal_approx(GameState.get_snapshot().cash, 1212.0), "backup contient A")
+
+
 func _test_missing_main_recovery() -> void:
     _remove_slot(1)
     GameState.request_new_run(12)
@@ -319,6 +355,20 @@ func _test_slot_info_validation() -> void:
     info = _manager.slot_info(2)
     _expect(not info.corrupted, "slot v0 lisible")
     _expect(info.version == SAVE_MANAGER_SCRIPT.SAVE_VERSION, "slot v0 vu à la version courante")
+
+    # Une section v2 invalide doit aussi invalider l'aperçu, pas seulement `state`.
+    _expect(_manager.save(2).ok, "sauvegarde v2 pour sections")
+    var section_path := TEST_DIR.path_join("slot_2.json")
+    var section_data = JSON.parse_string(_read_text(section_path))
+    section_data["events"] = "pas un dictionnaire"
+    _write_text(section_path, JSON.stringify(section_data))
+    info = _manager.slot_info(2)
+    _expect(info.exists, "slot events invalides existe")
+    _expect(info.corrupted, "slot aux events invalides marqué corrompu")
+    _expect(not info.has("cash"), "aucune valeur inventée pour events invalides")
+    var loaded: Dictionary = _manager.load_slot(2)
+    _expect(not loaded.ok, "chargement refusé pour events invalides")
+    _expect(loaded.reason == &"corrupted", "raison corrupted pour events invalides")
 
 
 func _test_invalid_types() -> void:

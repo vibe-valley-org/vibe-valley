@@ -638,6 +638,46 @@ func _active_of(economy: Economy, id: StringName) -> Array[Dictionary]:
     return result
 
 
+## Fiche d'un batiment pose pour l'inspecteur : les chiffres sortent d'Economy,
+## avec le niveau, l'adjacence et la penurie de compute du moment.
+func describe_building(building: BuildingInstance, economy: Economy) -> Dictionary:
+    var data := economy.library.get_by_id(building.id)
+    if data == null:
+        return {}
+    var adjacency := _adjacency_bonus(building, economy)
+    var entry: Array[Dictionary] = [{"level": building.level, "adjacency_bonus": adjacency}]
+    var ratio := economy.compute_ratio(compute_per_min, compute_consumed_per_min)
+    var output := 0.0
+    match data.production_kind:
+        "slop":
+            output = economy.production_per_min(entry, ratio, slop_meter)
+        "compute":
+            output = economy.compute_supply_per_min(entry)
+        "hub":
+            output = economy.hub_capacity_per_min(entry)
+        "reputation":
+            output = economy.reputation_gain_per_min(entry)
+        "quality":
+            output = minf(
+                economy.profile.studio_quality_cap,
+                economy.profile.studio_quality_bonus * ratio
+            )
+        "synergy":
+            output = adjacency
+    var sleeping := not building.active and not building.burnout
+    return {
+        "output": output,
+        "compute_ratio": ratio,
+        "adjacency": adjacency,
+        "upkeep": economy.upkeep_per_min(
+            [{"id": building.id, "level": building.level, "sleeping": sleeping}]
+        ),
+        "compute_use": data.compute_consumption * pow(economy.profile.production_growth, building.level - 1),
+        "upgrade_cost": economy.upgrade_cost(data, building.level),
+        "sleeping": sleeping,
+    }
+
+
 func _upkeep_buildings() -> Array[Dictionary]:
     var result: Array[Dictionary] = []
     for building in buildings:

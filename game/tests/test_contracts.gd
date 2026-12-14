@@ -27,6 +27,7 @@ func _initialize() -> void:
     _test_offer_index()
     _test_locked_offer()
     _test_availability()
+    _test_reset_start_tick()
 
     if _failures > 0:
         push_error("test_contracts: %d erreur(s)" % _failures)
@@ -264,6 +265,16 @@ func _find_offer(id: StringName) -> int:
         if _manager.offers[i].contract_id == id:
             return i
     return -1
+
+
+func _test_reset_start_tick() -> void:
+    _manager.reset(1, 60.0, 0.0, 5000)
+    _expect(_manager.tick == 5000, "horloge des contrats restaurée à 5000")
+    _manager.advance(1000, 1, 60.0, 0.0, 0.0, 100.0)
+    _expect(_manager.tick == 6000, "contrats alignés sur l'horloge de la run")
+
+    _manager.reset()
+    _expect(_manager.tick == 0, "nouvelle partie repart de zéro")
 
 
 func _expect(condition: bool, label: String) -> void:

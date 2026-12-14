@@ -101,8 +101,9 @@ func _test_success() -> void:
         GameState._on_tick()
         if _completed_id != &"":
             var after := GameState.get_snapshot()
-            var tick_revenue := float(after.cash_per_min) * SimState.DT_SECONDS / 60.0
-            prime_paid = float(after.cash) - cash_before - tick_revenue
+            # Depuis les versements par vagues, le cash ne bouge plus a chaque
+            # tick : la prime est la seule variation immediate.
+            prime_paid = float(after.cash) - cash_before
             hype_gained = float(after.hype) - hype_before
             break
 

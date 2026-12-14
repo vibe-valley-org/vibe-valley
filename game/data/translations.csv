@@ -146,6 +146,6 @@ build_panel.out.hub,%d slops/min,%d slops/min
 build_panel.out.bean,+%d %% aux bureaux voisins,+%d%% to nearby desks
 build_panel.out.studio,"+10 qualité, max +20","+10 quality, max +20"
 build_panel.out.pr,"+1,5 réputation/min",+1.5 reputation/min
-build_panel.out.power,+15 %% aux racks voisins,+15%% to nearby racks
+build_panel.out.power,+%d %% aux racks voisins,+%d%% to nearby racks
 build_panel.out.campus,acte 3 et IPO,Act 3 and IPO
 build_panel.out_only,Sort : %s,Out: %s

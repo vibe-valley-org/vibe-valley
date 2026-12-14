@@ -6,6 +6,9 @@ extends RefCounted
 
 const TICKS_PER_SECOND := 10
 const DT_SECONDS := 0.1
+## Les recettes sont creditees par vagues : un versement toutes les cinq
+## secondes simulees. Le cash avance donc par paliers visibles.
+const WAVE_TICKS := 50
 
 var tick: int = 0
 var run_time_s: float = 0.0
@@ -40,6 +43,12 @@ var finished: bool = false
 var cash_negative_ticks: int = 0
 var zero_reputation_ticks: int = 0
 
+## Argent gagne mais pas encore credite, et compte a rebours de la vague.
+var pending_cash: float = 0.0
+var wave_progress: int = 0
+var wave_serial: int = 0
+var wave_amount: float = 0.0
+
 var buildings: Array[BuildingInstance] = []
 var purchase_counts: Dictionary = {}
 var recent_revenue: Array[float] = []
@@ -56,6 +65,10 @@ func apply_config(config: SimConfig) -> void:
     hype = config.start_hype
     reputation = config.start_reputation
     slopshare = 0.0
+    pending_cash = 0.0
+    wave_progress = 0
+    wave_serial = 0
+    wave_amount = 0.0
     _reset_rates()
     slop_meter = config.start_slop_meter
     speed = 1.0
@@ -273,6 +286,10 @@ func to_save_data() -> Dictionary:
         "finished": finished,
         "cash_negative_ticks": cash_negative_ticks,
         "zero_reputation_ticks": zero_reputation_ticks,
+        "pending_cash": pending_cash,
+        "wave_progress": wave_progress,
+        "wave_serial": wave_serial,
+        "wave_amount": wave_amount,
     }
 
 
@@ -384,6 +401,11 @@ func from_save_data(data: Dictionary) -> bool:
     finished = bool(end_state.finished)
     cash_negative_ticks = int(end_state.cash_negative_ticks)
     zero_reputation_ticks = int(end_state.zero_reputation_ticks)
+    # v1 et v2 sans ces cles : la vague en cours repart de zero sans perdre le cash.
+    pending_cash = float(end_state.pending_cash)
+    wave_progress = int(end_state.wave_progress)
+    wave_serial = int(end_state.wave_serial)
+    wave_amount = float(end_state.wave_amount)
     _reset_rates()
     return true
 
@@ -396,6 +418,10 @@ func _read_end_state(data: Dictionary) -> Dictionary:
         "finished": false,
         "cash_negative_ticks": 0,
         "zero_reputation_ticks": 0,
+        "pending_cash": 0.0,
+        "wave_progress": 0,
+        "wave_serial": 0,
+        "wave_amount": 0.0,
     }
     for key in ["victory", "finished"]:
         if not data.has(key):
@@ -409,6 +435,21 @@ func _read_end_state(data: Dictionary) -> Dictionary:
         if not _is_int_value(data[key]) or int(data[key]) < 0:
             return {}
         state[key] = int(data[key])
+    # Une vague peut etre negative : quand les charges depassent les ventes.
+    for key in ["pending_cash", "wave_amount"]:
+        if not data.has(key):
+            continue
+        if not _is_finite_number(data[key]):
+            return {}
+        state[key] = float(data[key])
+    for key in ["wave_progress", "wave_serial"]:
+        if not data.has(key):
+            continue
+        if not _is_int_value(data[key]) or int(data[key]) < 0:
+            return {}
+        state[key] = int(data[key])
+    if state.wave_progress >= WAVE_TICKS:
+        return {}
     if state.victory and state.finished:
         return {}
     return state
@@ -472,6 +513,9 @@ func get_snapshot() -> Dictionary:
         "run_time_s": run_time_s,
         "victory": victory,
         "finished": finished,
+        "pending_cash": pending_cash,
+        "wave_serial": wave_serial,
+        "wave_amount": wave_amount,
     }
 
 
@@ -510,7 +554,14 @@ func _step_economy(economy: Economy, modifiers: Dictionary) -> void:
     if recent_revenue.size() > TICKS_PER_SECOND * 60:
         commercial_revenue_60s -= recent_revenue.pop_front()
     commercial_revenue_60s = maxf(0.0, commercial_revenue_60s)
-    cash += net * dt_min
+    pending_cash += net * dt_min
+    wave_progress += 1
+    if wave_progress >= WAVE_TICKS:
+        cash += pending_cash
+        wave_amount = pending_cash
+        pending_cash = 0.0
+        wave_progress = 0
+        wave_serial += 1
     compute = supply
     hype = economy.hype_after_tick(hype, sold_tick, 0.0, DT_SECONDS)
     # La dérive de qualité ne s'applique que si des ventes ont eu lieu ; le gain

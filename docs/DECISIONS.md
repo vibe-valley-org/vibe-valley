@@ -48,6 +48,9 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 | D-042 | 2026-12-14 | **Règle de lisibilité isométrique : le haut va au fond, le bas reste devant.** Tout prop haut est placé côté nord, aucun volume ne surplombe le quai ou l'entrée. | À 35° d'élévation, un objet de 2,4 m masque 3,4 m de profondeur derrière lui : un auvent au-dessus du tapis cachait tout le hub. | Validé |
 | D-043 | 2026-12-14 | **Audio synthétisé par `tools/generate_audio.py`, zéro échantillon tiers.** Six effets et une boucle lo-fi, bus `Music` et `SFX` sous `Master`. | Un tycoon muet ne vit pas, et la licence reste propre : tout est du contenu de l'équipe, régénérable. | Validé |
 
+| D-044 | 2026-12-14 | **Aucun chiffre affiché sans sa conséquence.** Chaque ressource du HUD garde son nom technique, mais un panneau permanent (`src/ui/chain_panel.gd`) traduit le snapshot en une phrase : quel maillon bloque et combien il coûte. Le Slop Meter affiche production, qualité, prix relatif et dérive de réputation. | Le playtest a montré le vrai défaut : le joueur voyait cinq nombres et un curseur « Volume » sans savoir ce qu'ils changeaient. Un tycoon se pilote sur des causes, pas sur des valeurs. | Validé |
+| D-045 | 2026-12-14 | **L'UI lit les formules, elle ne les réécrit pas.** `GameState.get_meter_preview` expose les effets d'un réglage du Slop Meter en appelant `Economy`. Aucun calcul d'économie n'est dupliqué dans `src/ui/`. | Deux implémentations de la même formule divergent toujours, et le joueur voit alors un aperçu faux. | Validé |
+
 ## Modèle
 
 ```text

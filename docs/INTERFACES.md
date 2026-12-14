@@ -167,7 +167,7 @@ Events :
 4. R2 applique les effets et émet `event_resolved(event_id, choice_id, applied)`.
 5. R3 ferme la carte et met à jour le HUD via `resources_changed`.
 
-Un event sans choix est résolu dans le tick avec `choice_id = auto`. Si l'event a des choix et que `EconomyProfile.choice_events_enabled` est vrai, R2 suspend le tick et les contrats jusqu'à `event_choice_made`. Le drapeau reste à `false` tant que l'interface de choix (#55) n'est pas livrée : `EventManager` écarte alors les events à choix du tirage et la partie continue. Il passera à `true` avec l'UI. `applied` vaut `false` quand aucun effet n'a été appliqué, par exemple quand les protections ont bloqué l'event ou qu'aucun bureau actif n'était disponible.
+Un event sans choix est résolu dans le tick avec `choice_id = auto`. Si l'event a des choix et que `EconomyProfile.choice_events_enabled` est vrai, R2 suspend le tick et les contrats jusqu'à `event_choice_made`. Le profil de démo active les choix avec la carte #55. Les tests sans interface les désactivent explicitement. `applied` vaut `false` quand aucun effet n'a été appliqué, par exemple quand les protections ont bloqué l'event ou qu'aucun bureau actif n'était disponible.
 
 Les events ne sont pas encore sauvegardés en v1. #45 les ajoute en v2.
 

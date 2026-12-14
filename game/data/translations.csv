@@ -22,6 +22,33 @@ ui.hud.reputation_hint,Confiance des clients sur 100.,Customer confidence out of
 ui.hud.slopshare_hint,Progression fondée sur les contenus effectivement livrés.,Progress based on content actually delivered.
 demo.rack.level,Niveau %s,Level %s
 demo.rack.idle,En veille,Idle
+building.bean,Bean bag,Bean bag
+building.campus,Campus,Campus
+building.desk,Bureau d'agent,Agent desk
+building.hub,Hub de distribution,Distribution hub
+building.power,Sous-station,Power substation
+building.pr,Bureau PR,PR desk
+building.rack,Rack GPU,GPU rack
+building.studio,Studio de contenu,Content studio
+contract.app,App douteuse,Dubious app
+contract.audit,Mission de remise à niveau,Remediation mission
+contract.licorne,Client licorne,Unicorn client
+contract.marque,Campagne de marque,Brand campaign
+contract.meme,Mème sponsorisé,Sponsored meme
+event.agent_burnout,Agent en burn-out,Agent burnout
+event.ai_grant,Subvention IA,AI grant
+event.bad_buzz,Buzz toxique,Bad buzz
+event.data_leak,Fuite de données,Data leak
+event.data_leak.accept_reputation,Assumer la fuite,Own the leak
+event.data_leak.pay_fine,Payer l'amende,Pay the fine
+event.hallucination,Hallucination,Hallucination
+event.influencer,Influenceur en vue,Influencer boost
+event.new_model,Nouveau modèle,New model
+event.power_outage,Panne de courant,Power outage
+event.regulator,Visite du régulateur,Regulator visit
+event.rival_unicorn,Licorne rivale,Rival unicorn
+event.surprise_audit,Audit surprise,Surprise audit
+event.viral_meme,Mème viral,Viral meme
 ui.reason.out_of_bounds,Hors de la carte,Outside the map
 ui.reason.occupied,Case déjà occupée,Cell already taken
 ui.reason.act_locked,Disponible à l'acte suivant,Unlocks in the next act

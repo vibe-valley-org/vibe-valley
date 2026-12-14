@@ -57,6 +57,8 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 
 | D-049 | 2026-12-14 | **La carte est habitée à l'intérieur et aux abords.** Touffes, cailloux et plaques de terre semés entre 17 et 29 m du centre, clôture à poteaux, panneau de chantier au bord, maisons voisines hors terrain, collines et route. Les détails ne bloquent aucune case : un bâtiment posé dessus les recouvre. | À la taille de caméra de la démo, on ne voyait que la grille : le joueur bâtissait au milieu de rien. Le décor se lit maintenant sans dézoomer, et rien ne change aux règles de placement. | Validé |
 
+| D-050 | 2026-12-14 | **Cliquer un bâtiment ouvre sa fiche.** Hors mode placement, le clic gauche sélectionne le bâtiment sous le curseur ; le sol referme la fiche. Elle affiche le rôle, la production réelle du moment, le compute, les charges, le bonus de voisinage, puis Améliorer et Mettre en veille. | C'était le dernier moment où le joueur avait un objet sous le curseur et aucun retour. La fiche lit `SimState.describe_building`, qui appelle `Economy` : l'UI ne réécrit aucune formule. | Validé |
+
 ## Modèle
 
 ```text

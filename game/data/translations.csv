@@ -27,6 +27,23 @@ ui.reason.occupied,Case déjà occupée,Cell already taken
 ui.reason.act_locked,Disponible à l'acte suivant,Unlocks in the next act
 ui.reason.not_enough_cash,Trésorerie insuffisante,Not enough cash
 ui.reason.locked,Ce bâtiment n'est pas encore accessible,This building is not available yet
+contracts_panel.title,Contrats,Contracts
+contracts_panel.app,App douteuse,Shady app
+contracts_panel.meme,Mème sponsorisé,Sponsored meme
+contracts_panel.marque,Campagne de marque,Brand campaign
+contracts_panel.audit,Mission de remise à niveau,Recovery mission
+contracts_panel.licorne,Client licorne,Unicorn client
+contracts_panel.details,Quota : %d | Prime : %d $ | %d s,Quota: %d | Bonus: $%d | %d s
+contracts_panel.active,Contrat actif : %s,Active contract: %s
+contracts_panel.accept,Accepter,Accept
+contracts_panel.decline,Refuser,Decline
+contracts_panel.success,Contrat réussi !,Contract completed!
+contracts_panel.failure,Contrat échoué.,Contract failed.
+contracts_panel.reason.act_locked,Acte suivant requis,Later act required
+contracts_panel.reason.not_enough_reputation,Réputation insuffisante,Not enough reputation
+contracts_panel.reason.reputation_too_high,Réputation trop élevée,Reputation too high
+contracts_panel.reason.not_enough_hype,Hype insuffisante,Not enough hype
+contracts_panel.reason.already_active,Un contrat est déjà actif,A contract is already active
 build_panel.open,Construire,Build
 build_panel.desk,Bureau,Desk
 build_panel.rack,Rack GPU,GPU rack

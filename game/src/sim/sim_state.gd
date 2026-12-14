@@ -132,10 +132,11 @@ func set_building_active(cell: Vector2i, active: bool) -> bool:
     var building := get_building_at(cell)
     if building == null:
         return false
-    if active and building.burnout:
-        return false
-    if not active:
-        building.burnout = false
+    if building.burnout:
+        if active:
+            return false
+        building.sleep_after_burnout = true
+        return true
     building.active = active
     return true
 
@@ -144,6 +145,8 @@ func start_burnout(cell: Vector2i) -> bool:
     var building := get_building_at(cell)
     if building == null:
         return false
+    if not building.burnout:
+        building.sleep_after_burnout = not building.active
     building.burnout = true
     building.active = false
     return true
@@ -154,7 +157,8 @@ func end_burnout(cell: Vector2i) -> bool:
     if building == null or not building.burnout:
         return false
     building.burnout = false
-    building.active = true
+    building.active = not building.sleep_after_burnout
+    building.sleep_after_burnout = false
     return true
 
 

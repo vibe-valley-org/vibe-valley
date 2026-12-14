@@ -5,7 +5,8 @@ extends RefCounted
 ## Aucun noeud Godot et aucun signal. `advance()` renvoie les résultats à
 ## appliquer par la simulation. Appeler `reset()` avant la première utilisation.
 
-const WINDOW_TICKS := 600
+const TICKS_PER_MINUTE := SimClock.TICKS_PER_SECOND * 60
+const WINDOW_TICKS := TICKS_PER_MINUTE
 const REFRESH_TICKS := 1200
 const MIN_REFERENCE_RATE := 60.0
 const MAX_REFERENCE_RATE := 10000.0
@@ -160,7 +161,7 @@ func reference_rate() -> float:
     var units := 0.0
     for value in recent_sales:
         units += value
-    var minutes := float(recent_sales.size()) / 600.0
+    var minutes := float(recent_sales.size()) / float(TICKS_PER_MINUTE)
     if minutes <= 0.0:
         return MIN_REFERENCE_RATE
     return clampf(units / minutes, MIN_REFERENCE_RATE, MAX_REFERENCE_RATE)
@@ -170,12 +171,18 @@ func refresh_offers(act: int, reputation: float, hype: float) -> void:
     var rate := reference_rate()
     offers.clear()
     for slot in [0, 1, 2]:
-        offers.append(_select_offer(slot, rate, act, reputation, hype))
+        var offer := _select_offer(slot, rate, act, reputation, hype)
+        if offer.is_empty():
+            continue
+        offers.append(offer)
 
 
 func _select_offer(slot: int, rate: float, act: int, reputation: float, hype: float) -> Dictionary:
+    ## `assert` est inopérant en release : un slot sans candidat est ignoré.
     var candidates := library.get_by_slot(slot)
-    assert(not candidates.is_empty(), "Aucun contrat pour le slot %d" % slot)
+    if candidates.is_empty():
+        push_error("Aucun contrat pour le slot %d" % slot)
+        return {}
 
     var data: ContractData = candidates[candidates.size() - 1]
     for candidate in candidates:
@@ -203,7 +210,7 @@ func accept(index: int, act: int, reputation: float, hype: float) -> Dictionary:
         "quota": offer.quota,
         "prime": offer.prime,
         "progress": 0.0,
-        "deadline_tick": tick + int(data.duration_s * 10.0),
+        "deadline_tick": tick + SimClock.ticks_for_seconds(data.duration_s),
         "quality_min": data.min_quality,
     }
     offers.remove_at(index)
@@ -317,7 +324,7 @@ func _is_finite_number(value) -> bool:
 func _make_offer(data: ContractData, rate: float, act: int, reputation: float, hype: float) -> Dictionary:
     assert(data != null, "ContractData introuvable dans la bibliothèque.")
     var quota := int(ceil(rate * (data.duration_s / 60.0) * data.fraction))
-    var prime := _round10(quota * profile.price_base * data.bonus_rate)
+    var prime := int(SimMath.round10(quota * profile.price_base * data.bonus_rate))
     var locked := not data.is_available(act, reputation, hype)
     var reason := data.locked_reason(act, reputation, hype)
 
@@ -339,7 +346,3 @@ func _lock_offers(reason: StringName) -> void:
     for offer in offers:
         offer["locked"] = true
         offer["reason"] = reason
-
-
-func _round10(value: float) -> int:
-    return int(ceil((value - 0.00000001) / 10.0) * 10.0)

@@ -101,6 +101,33 @@ La caméra est orthogonale, inclinée à 35°, avec une rotation par paliers de 
 6. Dossier de sortie : `builds/windows/`.
 7. Tester sur une machine sans Godot.
 
+## Tests headless
+
+`game/tests/run_all.sh` lance toute la suite et sort avec un code non nul si un
+test échoue.
+
+```bash
+bash game/tests/run_all.sh
+```
+
+Le script se place dans `game/`, découvre `tests/test_*.gd`,
+`src/render/tests/test_*.gd` et `src/ui/tests/*.gd`, puis choisit le mode de
+lancement d'après la première ligne du fichier : un test `extends Node` passe par
+`tests/run_node_test.gd`, un test `extends SceneTree` se lance directement. La
+dernière ligne affiche `RESULTAT: N/N OK`. Utilisable tel quel en CI.
+
+`game/tests/check_rules.sh` vérifie les règles du dépôt sans lancer Godot :
+tiret cadratin, tabulations, `print()` hors tests, `TODO` sans issue, `.uid`
+manquants, autoloads autorisés, secrets ou artefacts versionnés, fichiers de
+plus de 2 Mo.
+
+```bash
+bash game/tests/check_rules.sh
+```
+
+Les deux scripts tournent dans le workflow `.github/workflows/tests.yml`, qui
+exige aussi un titre de pull request conventionnel.
+
 ## Conventions
 
 - GDScript uniquement, 4 espaces, pas de tabulations.

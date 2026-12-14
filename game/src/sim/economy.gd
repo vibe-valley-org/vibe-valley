@@ -34,12 +34,15 @@ func demand_per_min(act: int, hype: float, reputation: float, event_multiplier: 
 
 
 func demand_cap(act: int) -> float:
+    # Utilisé par les tests et prévu pour #46, l'équilibrage du profil A.
     return demand_per_min(act, 100.0, 100.0)
 
 
 func compute_supply_per_min(racks: Array[Dictionary]) -> float:
     var total := 0.0
     var data := _data(&"rack")
+    if data == null:
+        return total
     for rack in racks:
         var level := int(rack.get("level", 1))
         var adjacency := float(rack.get("adjacency_bonus", 0.0))
@@ -51,6 +54,8 @@ func compute_demand_per_min(desks: Array[Dictionary], studios: Array[Dictionary]
     var total := 0.0
     var desk_data := _data(&"desk")
     var studio_data := _data(&"studio")
+    if desk_data == null or studio_data == null:
+        return total
     for desk in desks:
         var level := int(desk.get("level", 1))
         total += desk_data.compute_consumption * pow(profile.production_growth, level - 1)
@@ -63,6 +68,8 @@ func compute_demand_per_min(desks: Array[Dictionary], studios: Array[Dictionary]
 func hub_capacity_per_min(hubs: Array[Dictionary]) -> float:
     var total := 0.0
     var data := _data(&"hub")
+    if data == null:
+        return total
     for hub in hubs:
         var level := int(hub.get("level", 1))
         total += data.base_production * pow(profile.production_growth, level - 1)
@@ -78,6 +85,8 @@ func compute_ratio(supply: float, demand: float) -> float:
 func production_per_min(desks: Array[Dictionary], ratio: float, meter: int, event_multiplier: float = 1.0) -> float:
     var total := 0.0
     var data := _data(&"desk")
+    if data == null:
+        return total
     for desk in desks:
         var level := int(desk.get("level", 1))
         var adjacency := float(desk.get("adjacency_bonus", 0.0))
@@ -101,6 +110,8 @@ func upkeep_per_min(buildings: Array[Dictionary]) -> float:
     var total := 0.0
     for building in buildings:
         var data := _data(building.get("id", &""))
+        if data == null:
+            continue
         var level := int(building.get("level", 1))
         var sleeping := bool(building.get("sleeping", false))
         var multiplier := 0.25 if sleeping else 1.0
@@ -108,11 +119,8 @@ func upkeep_per_min(buildings: Array[Dictionary]) -> float:
     return total
 
 
-func net_per_min(revenue: float, upkeep: float, primes: float = 0.0, fines: float = 0.0) -> float:
-    return revenue + primes - upkeep - fines
-
-
 func hype_after_seconds(hype: float, seconds: float) -> float:
+    # Utilisé par les tests et prévu pour #46, l'équilibrage du profil A.
     return clampf(hype * pow(0.5, seconds / profile.hype_half_life_seconds), 0.0, 100.0)
 
 
@@ -123,6 +131,18 @@ func hype_after_tick(hype: float, units_delivered: float, event_bonus: float = 0
 
 func reputation_drift_per_min(quality_delivered: float) -> float:
     return (quality_delivered - profile.reputation_quality_center) / profile.reputation_quality_divisor
+
+
+## Gain de réputation apporté par les bureaux PR actifs, indépendant des ventes.
+func reputation_gain_per_min(prs: Array[Dictionary]) -> float:
+    var total := 0.0
+    var data := _data(&"pr")
+    if data == null:
+        return total
+    for pr in prs:
+        var level := int(pr.get("level", 1))
+        total += data.base_production * pow(profile.production_growth, level - 1)
+    return total
 
 
 func slopshare(units_delivered: float) -> float:
@@ -136,23 +156,25 @@ func ipo_reached(act: int, current_slopshare: float, reputation: float) -> bool:
 
 
 func capped_synergy_bonus(source_count: int, bonus_per_source: float, max_per_type: int = 2) -> float:
+    # Utilisé par les tests et prévu pour l'adjacence de SimState (#62).
     return float(mini(source_count, max_per_type)) * bonus_per_source
 
 
 func purchase_cost(data: BuildingData, bought_count: int) -> int:
-    return round10(data.cost * pow(profile.inflation, bought_count))
+    return int(SimMath.round10(data.cost * pow(profile.inflation, bought_count)))
 
 
 func upgrade_cost(data: BuildingData, current_level: int) -> int:
-    return round10(data.cost * pow(profile.upgrade_cost_growth, current_level))
-
-
-func round10(value: float) -> int:
-    return int(ceil((value - 0.00000001) / 10.0) * 10.0)
+    return int(SimMath.round10(data.cost * pow(profile.upgrade_cost_growth, current_level)))
 
 
 func _data(id: StringName) -> BuildingData:
-    assert(library != null, "BuildingLibrary manquante.")
+    ## `assert` est inopérant en release : on signale et on renvoie null.
+    ## Les appelants doivent tester le retour avant tout accès.
+    if library == null:
+        push_error("BuildingLibrary manquante.")
+        return null
     var data := library.get_by_id(id)
-    assert(data != null, "Bâtiment introuvable : %s" % id)
+    if data == null:
+        push_error("Bâtiment introuvable : %s" % id)
     return data

@@ -278,6 +278,9 @@ func choose(event_id: StringName, choice_id: StringName, context: Dictionary) ->
 func _trigger_tick(context: Dictionary) -> Array[Dictionary]:
     var data := _pick_event()
     if data == null:
+        # Bibliothèque vide ou entièrement filtrée : replanifier pour ne pas
+        # rescanner la bibliothèque à chaque tick.
+        next_event_tick = tick + _rng.randi_range(MIN_INTERVAL_TICKS, MAX_INTERVAL_TICKS)
         return []
     return trigger(data.id, context)
 
@@ -311,13 +314,13 @@ func _apply_effects(effects: Array[EventEffect], context: Dictionary) -> Diction
         var effect_applied := true
         match effect.kind:
             "production_multiplier":
-                _add_modifier("production", _gravity_multiplier(effect.value), effect.duration_s)
+                effect_applied = _add_modifier("production", _gravity_multiplier(effect.value), effect.duration_s)
             "compute_multiplier":
-                _add_modifier("compute", _gravity_multiplier(effect.value), effect.duration_s)
+                effect_applied = _add_modifier("compute", _gravity_multiplier(effect.value), effect.duration_s)
             "demand_multiplier":
-                _add_modifier("demand", _gravity_multiplier(effect.value), effect.duration_s)
+                effect_applied = _add_modifier("demand", _gravity_multiplier(effect.value), effect.duration_s)
             "quality_bonus":
-                _add_modifier("quality", effect.value, effect.duration_s)
+                effect_applied = _add_modifier("quality", effect.value, effect.duration_s)
             "hype":
                 results.append({ "type": "hype", "value": effect.value })
             "reputation":
@@ -333,7 +336,7 @@ func _apply_effects(effects: Array[EventEffect], context: Dictionary) -> Diction
                 else:
                     burnouts.append({
                         "cell": cell,
-                        "until_tick": tick + int(effect.duration_s * SimState.TICKS_PER_SECOND),
+                        "until_tick": tick + SimClock.ticks_for_seconds(effect.duration_s),
                     })
                     results.append({ "type": "burnout_start", "cell": cell })
             _:
@@ -359,28 +362,26 @@ func _condition_met(effect: EventEffect, context: Dictionary) -> bool:
 func _gravity_multiplier(value: float) -> float:
     if value >= 1.0:
         return value
-    return 1.0 - (1.0 - value) * profile.event_gravity
+    # GDD : réduction = max(0, 1 - p * gravité), jamais de multiplicateur négatif.
+    return maxf(0.0, 1.0 - (1.0 - value) * profile.event_gravity)
 
 
 func _fine_amount(context: Dictionary) -> int:
     var g60 := float(context.get("commercial_revenue_60s", 0.0))
     var raw := clampf(FINE_BASE * g60, FINE_MIN, FINE_MAX) * profile.event_gravity
-    return _round10(raw)
+    return int(SimMath.round10(raw))
 
 
-func _round10(value: float) -> int:
-    # GDD : arrondi10(x) = 10 * ceil(x / 10).
-    return int(ceil((value - 0.00000001) / 10.0) * 10.0)
-
-
-func _add_modifier(kind: String, value: float, duration_s: float) -> void:
+## Renvoie faux quand le modificateur est abandonné : l'effet n'est pas appliqué.
+func _add_modifier(kind: String, value: float, duration_s: float) -> bool:
     if duration_s <= 0.0:
-        return
+        return false
     modifiers.append({
         "kind": kind,
         "value": value,
-        "until_tick": tick + int(duration_s * SimState.TICKS_PER_SECOND),
+        "until_tick": tick + SimClock.ticks_for_seconds(duration_s),
     })
+    return true
 
 
 func _expire_modifiers() -> void:

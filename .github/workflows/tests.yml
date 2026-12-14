@@ -1,0 +1,91 @@
+name: tests
+
+# Deux jobs obligatoires : les règles du dépôt sans Godot, puis la suite
+# headless. La version de Godot est verrouillée ici et dans project.godot :
+# une montée de version se fait aux deux endroits en même temps.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: 4.7.2
+  GODOT_BIN: godot4
+
+jobs:
+  regles:
+    name: Règles du dépôt
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Récupère le dépôt
+        uses: actions/checkout@v4
+
+      - name: Vérifie les règles d'AGENTS.md
+        run: bash game/tests/check_rules.sh
+
+      - name: Vérifie le titre de la pull request
+        if: github.event_name == 'pull_request'
+        env:
+          TITRE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          motif='^(feat|fix|refactor|perf|test|docs|chore|ci|art|content|tech)(\([a-z0-9._-]+\))?: .{3,}'
+          if ! printf '%s' "$TITRE" | grep -qE "$motif"; then
+            echo "::error::Titre non conventionnel : '$TITRE'"
+            echo "Attendu : type(portée optionnelle): description en français."
+            exit 1
+          fi
+
+  headless:
+    name: Suite headless
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Récupère le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installe Godot ${{ env.GODOT_VERSION }}
+        run: |
+          set -euo pipefail
+          archive="Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${archive}"
+          curl -fsSL -o /tmp/godot.zip "$url"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          # Le runner GitHub n'est pas root et /usr/local/bin n'est pas
+          # inscriptible : on installe dans le PATH utilisateur, ajouté via
+          # GITHUB_PATH pour les étapes suivantes.
+          mkdir -p "$HOME/.local/bin"
+          install -m 0755 "/tmp/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/${GODOT_BIN}"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/${GODOT_BIN}" --version
+
+      - name: Importe le projet et refuse toute erreur de script
+        run: |
+          set -euo pipefail
+          # L'import compile les scripts, génère .godot/, les traductions et le
+          # cache des class_name. Une erreur de parse n'y fait pas échouer
+          # Godot, donc on la cherche explicitement dans la sortie.
+          "${GODOT_BIN}" --headless --path game --import 2>&1 | tee /tmp/import.log
+          if grep -qE 'Parse Error|SCRIPT ERROR|Failed to load script' /tmp/import.log; then
+            echo "::error::Erreur de script détectée pendant l'import."
+            exit 1
+          fi
+          test -f game/data/translations.fr.translation || {
+            echo "::error::Traductions non générées : game/data/translations.fr.translation absent."
+            exit 1
+          }
+
+      - name: Lance la suite de tests
+        run: bash game/tests/run_all.sh

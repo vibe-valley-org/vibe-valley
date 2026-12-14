@@ -31,7 +31,6 @@ menu.title,Vibe Valley,Vibe Valley
 menu.new,Nouvelle partie,New game
 menu.continue,Continuer (emplacement 1),Continue (slot 1)
 menu.ranking,Classement local,Local leaderboard
-menu.ranking_pending,Classement à venir.,Leaderboard coming soon.
 menu.options,Options,Options
 menu.pause,Pause,Paused
 menu.resume,Reprendre,Resume
@@ -43,13 +42,12 @@ menu.slop,Slop Meter,Slop Meter
 menu.quality,Qualité,Quality
 menu.volume,Volume,Volume
 menu.replay_tutorial,Rejouer le tutoriel,Replay tutorial
-menu.master_volume,Volume principal,Master volume
 onboarding.skip,Passer le tutoriel,Skip tutorial
-onboarding.step.1,Place un bureau pour produire du contenu.,Place a desk to produce content.
-onboarding.step.2,Place un rack pour fournir du compute.,Place a rack to provide compute.
-onboarding.step.3,Place un hub pour livrer ta production.,Place a hub to deliver your production.
-onboarding.step.4,Réalise ta première vente.,Make your first sale.
-onboarding.step.5,Accepte ton premier contrat.,Accept your first contract.
+onboarding.step.1,Ouvrez Construire et placez un bureau sur la grille.,Open Build and place a desk on the grid.
+onboarding.step.2,Ajoutez un rack GPU pour alimenter le bureau en compute.,Add a GPU rack to supply compute to your desk.
+onboarding.step.3,Placez un hub de vente pour livrer vos slops.,Place a sales hub to deliver your slops.
+onboarding.step.4,Attendez la première vente. Surveillez votre trésorerie !,Wait for your first sale. Watch your cash!
+onboarding.step.5,Ouvrez Contrats et acceptez une offre disponible.,Open Contracts and accept an available offer.
 save_panel.title,Sauvegardes,Save games
 save_panel.slot,Emplacement %d,Slot %d
 save_panel.empty,Vide,Empty
@@ -73,3 +71,82 @@ save_panel.error.io_error,Impossible de terminer l’opération.,Could not compl
 save_panel.error.economy_mismatch,Sauvegarde incompatible avec le profil économique.,Save uses an incompatible economy profile.
 save_panel.error.version_too_recent,Sauvegarde créée avec une version plus récente.,Save was created by a newer version.
 save_panel.error.migration_failed,Impossible de convertir cette sauvegarde.,Could not migrate this save.
+event.agent_burnout,Agent en burn-out,Agent burnout
+event.ai_grant,Subvention IA,AI grant
+event.bad_buzz,Buzz toxique,Bad buzz
+event.data_leak,Fuite de données,Data leak
+event.data_leak.accept_reputation,Assumer la fuite,Own the leak
+event.data_leak.pay_fine,Payer l'amende,Pay the fine
+event.hallucination,Hallucination,Hallucination
+event.influencer,Influenceur en vue,Influencer boost
+event.new_model,Nouveau modèle,New model
+event.power_outage,Panne de courant,Power outage
+event.regulator,Visite du régulateur,Regulator visit
+event.rival_unicorn,Licorne rivale,Rival unicorn
+event.surprise_audit,Audit surprise,Surprise audit
+event.viral_meme,Mème viral,Viral meme
+event.protected,Votre préparation vous protège.,Your preparation paid off. No damage!
+event.data_leak.detail,Le dossier « privé » était public. Payez une amende ou perdez 4 points de réputation.,Someone shared the private folder. Pay a fine or lose 4 reputation points?
+event.agent_burnout.detail,Un agent a rêvé en JSON. Son bureau prend 30 s de repos.,An agent dreamt in JSON. Their desk takes a 30-second break.
+event.ai_grant.detail,Votre dossier de subvention a séduit le jury. La trésorerie grimpe !,Your grant proposal wowed the jury. Cash is up!
+event.bad_buzz.detail,On parle de vous. Votre équipe de com préférerait le silence. Hype +15 et réputation −3.,Everyone is talking about you. PR wishes they would stop. Hype +15 and reputation −3.
+event.hallucination.detail,Le modèle invente ses sources. La production ralentit pendant 45 s.,The model made up its sources. Production slows for 45 seconds.
+event.influencer.detail,Un stream vous cite. Hype +20 et demande en hausse pendant 60 s.,A streamer gave you a shoutout. Hype +20 and higher demand for 60 seconds.
+event.new_model.detail,Le nouveau modèle réfléchit un peu plus. Qualité +10 et production ralentie pendant 60 s.,The new model thinks a little longer. Quality +10 and slower production for 60 seconds.
+event.power_outage.detail,Qui a branché la bouilloire sur le rack ? Compute réduit pendant 30 s.,Who plugged the kettle into the rack? Less compute for 30 seconds.
+event.regulator.detail,Le régulateur a lu les petites lignes. Une amende est débitée.,The regulator read the fine print. A fine has been deducted.
+event.rival_unicorn.detail,Une licorne monopolise les projecteurs. La demande baisse pendant 60 s.,A unicorn stole the spotlight. Demand drops for 60 seconds.
+event.surprise_audit.detail,Le contrôleur a trouvé le dossier « à trier ». Amende prélevée.,The auditor found the unsorted folder. A fine has been deducted.
+event.viral_meme.detail,Le chat du bureau fait le tour du monde. Hype +25 !,The office cat went global. Hype +25!
+ui.act.1,Acte 1 · Garage,Act 1 · Garage
+ui.act.2,Acte 2 · Open space,Act 2 · Open office
+ui.act.3,Acte 3 · Datacenter,Act 3 · Data center
+ui.act.1.detail,Garage · Bureau + rack + hub pour vendre. Visez 15 000 $ de recettes commerciales.,Garage · Build a desk + rack + hub to sell. Reach $15 000 in sales.
+ui.act.2.detail,Open space · Studio + PR + sous-station disponibles. Construisez le campus à 80 000 $ de ventes et 40 de réputation.,Open office · Studio + PR + substation unlocked. Build the campus at $80 000 in sales and 40 reputation.
+ui.act.3.detail,Datacenter · Niveau 5 débloqué ! Pour l’IPO atteignez 50 % de slopshare et au moins 10 de réputation.,Data center · Level 5 unlocked! Reach 50% slopshare and at least 10 reputation for the IPO.
+ui.end.ipo,IPO réussie · Slop City entre en Bourse,IPO complete · Slop City goes public
+ui.end.bankruptcy,Faillite · Réduisez les frais avant la prochaine expansion.,Bankruptcy · Cut upkeep before expanding again.
+ui.end.shutdown,Shutdown · Préservez votre réputation en réduisant le slop.,Shutdown · Protect your reputation by lowering slop.
+ui.end.solo,PDG du garage et de la machine à café,CEO of the garage and the coffee machine
+ui.end.team,Ministre des prompts à la chaîne,Chief prompt assembly officer
+ui.end.stats,Seed %d   ·   Slopshare %.2f %%   ·   %d agents,Seed %d   ·   Slopshare %.2f %%   ·   %d agents
+ui.end.money,Trésorerie %.0f $   ·   Ventes %.0f $,Cash $%.0f   ·   Sales $%.0f
+ui.end.export,Exporter en PNG,Export PNG
+ui.end.error,Export impossible,Export failed
+ui.end.replay,Rejouer,Play again
+ui.end.free,Continuer en mode libre,Continue in free play
+ui.rank.copy,Copier le code,Copy code
+ui.rank.paste,Collez un code VV1,Paste a VV1 code
+ui.rank.compare,Comparer,Compare
+ui.rank.empty,Aucune partie enregistrée,No runs yet
+ui.rank.error,Écriture du classement impossible,Could not save leaderboard
+ui.rank.invalid,Code de partie invalide,Invalid run code
+ui.rank.stats,Seed %s · %.2f %% · %d $ · Acte %d · %s · %d s,Seed %s · %.2f %% · $%d · Act %d · %s · %d s
+ui.pref.Master,Volume général,Master volume
+ui.pref.Music,Musique,Music
+ui.pref.SFX,Effets sonores,Sound effects
+ui.pref.Voice,Voix,Voice
+ui.pref.size,Taille des menus,Menu text size
+ui.pref.contrast,Contraste renforcé,High contrast
+ui.pref.palette,Daltonisme · HUD bleu et orange,Colorblind mode · Blue and orange HUD
+ui.pref.fullscreen,Plein écran,Fullscreen
+ui.pref.credits,Crédits,Credits
+ui.pref.team,Mattia · Rendu   Lucas · Simulation   Julien · Interface,Mattia · Art   Lucas · Simulation   Julien · UI
+ui.pref.fonts,Bricolage Grotesque · Inter · JetBrains Mono · OFL 1.1,Bricolage Grotesque · Inter · JetBrains Mono · OFL 1.1
+ui.pref.art,Icônes Lucide · ISC   Modèles · Équipe Vibe Valley,Lucide icons · ISC   Models · Team Vibe Valley
+ui.pref.error,Enregistrement des options impossible,Could not save options
+building.bean,Bean bag,Bean bag
+building.campus,Campus,Campus
+building.desk,Bureau d'agent,Agent desk
+building.hub,Hub de distribution,Distribution hub
+building.power,Sous-station,Power substation
+building.pr,Bureau PR,PR desk
+building.rack,Rack GPU,GPU rack
+building.studio,Studio de contenu,Content studio
+contract.app,App douteuse,Dubious app
+contract.audit,Mission de remise à niveau,Remediation mission
+contract.licorne,Client licorne,Unicorn client
+contract.marque,Campagne de marque,Brand campaign
+contract.meme,Mème sponsorisé,Sponsored meme
+save_panel.error.run_finished,La partie est terminée. Relancez une partie pour sauvegarder.,This run has ended. Start a new run to save.
+save_panel.error.invalid_slot,Emplacement invalide.,Invalid slot.

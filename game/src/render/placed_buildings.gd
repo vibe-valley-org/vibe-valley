@@ -26,6 +26,7 @@ func _ready() -> void:
 
 func _refresh(snapshot: Dictionary) -> void:
     var overflow := _overflow_ratio(snapshot)
+    var meter := int(snapshot.get("slop_meter", 50))
     var live := {}
     for building in GameState.get_buildings():
         var data := LIBRARY.get_by_id(building.id)
@@ -39,7 +40,7 @@ func _refresh(snapshot: Dictionary) -> void:
             view.set_meta("building_id", building.id)
             view.position = _grid.footprint_center(building.cell, building.footprint)
             add_child(view)
-        _apply_state(view, building, overflow)
+        _apply_state(view, building, overflow, meter)
         live[building.cell] = view
     for cell in _views:
         if not live.has(cell):
@@ -58,7 +59,7 @@ func _overflow_ratio(snapshot: Dictionary) -> float:
     return clampf(waste / production, 0.05, 1.0)
 
 
-func _apply_state(view: Node3D, building: BuildingInstance, overflow: float) -> void:
+func _apply_state(view: Node3D, building: BuildingInstance, overflow: float, meter: int) -> void:
     var operating: bool = building.active and not building.burnout
     if _has_property(view, &"level") and int(view.get("level")) != building.level:
         view.set("level", building.level)
@@ -66,6 +67,8 @@ func _apply_state(view: Node3D, building: BuildingInstance, overflow: float) -> 
         view.set("active", operating)
     if _has_property(view, &"overflow") and not is_equal_approx(float(view.get("overflow")), overflow):
         view.set("overflow", overflow)
+    if _has_property(view, &"meter") and int(view.get("meter")) != meter:
+        view.set("meter", meter)
 
 
 ## Vrai si la vue expose la propriete demandee. Les petites vues n'ont pas de niveau.

@@ -54,11 +54,22 @@ func _disconnect_source() -> void:
 func _refresh() -> void:
     for index in KEYS.size():
         var key: String = KEYS[index]
-        var card := _row.get_node(NODES[index])
-        var alert: bool = key == "cash" and _snapshot.get(key, 0.0) < 0.0
-        if key == "compute" and _snapshot.has("compute_consumed_per_min"):
-            alert = _snapshot.get(key, 0.0) < _snapshot["compute_consumed_per_min"]
-        card.set_content(tr("ui.hud." + key), _value(key), tr("ui.hud." + key + "_hint"), alert)
+        var card := _row.get_node_or_null(NODES[index])
+        if card == null:
+            push_error("resource_hud: carte %s introuvable" % NODES[index])
+            continue
+        card.set_content(tr("ui.hud." + key), _value(key), tr("ui.hud." + key + "_hint"), _alert(key))
+
+
+## Une alerte ne se calcule que sur une valeur réellement reçue.
+func _alert(key: String) -> bool:
+    if not _snapshot.has(key):
+        return false
+    if key == "cash":
+        return _snapshot[key] < 0.0
+    if key == "compute" and _snapshot.has("compute_consumed_per_min"):
+        return _snapshot[key] < _snapshot["compute_consumed_per_min"]
+    return false
 
 
 func _value(key: String) -> String:
@@ -80,13 +91,23 @@ func _value(key: String) -> String:
             return tr("ui.hud.points_value") % amount
 
 
+## Une seule échelle, la plus grande applicable : jamais de suffixe empilé.
+## Au-delà du milliard il n'existe pas de suffixe court dans le CSV, donc les
+## très grandes valeurs gardent tous leurs chiffres, groupés selon la locale.
 func _number(value: float, decimals: int) -> String:
-    if absf(value) >= 1e15:
-        return "%.2e" % value
-    for scale in [1e9, 1e6, 1e3]:
-        if absf(value) >= scale * (10.0 if scale == 1e3 else 1.0):
-            var suffix: String = {1e9: "ui.hud.billion", 1e6: "ui.hud.million", 1e3: "ui.hud.thousand"}[scale]
-            return _number(value / scale, 2) + tr(suffix)
+    var magnitude := absf(value)
+    if magnitude >= 1e15:
+        return _grouped(value, decimals)
+    if magnitude >= 1e9:
+        return _grouped(value / 1e9, decimals) + tr("ui.hud.billion")
+    if magnitude >= 1e6:
+        return _grouped(value / 1e6, decimals) + tr("ui.hud.million")
+    if magnitude >= 1e4: # quatre chiffres restent lisibles sans suffixe
+        return _grouped(value / 1e3, decimals) + tr("ui.hud.thousand")
+    return _grouped(value, decimals)
+
+
+func _grouped(value: float, decimals: int) -> String:
     var french := TranslationServer.get_locale().begins_with("fr")
     var parts := (("%." + str(decimals) + "f") % absf(value)).split(".")
     var integer: String = parts[0]
@@ -95,6 +116,6 @@ func _number(value: float, decimals: int) -> String:
         if index > 0 and (integer.length() - index) % 3 == 0:
             grouped += " " if french else ","
         grouped += integer[index]
-    if decimals > 0:
+    if decimals > 0 and parts.size() > 1:
         grouped += ("," if french else ".") + parts[1]
     return ("-" if value < 0.0 else "") + grouped

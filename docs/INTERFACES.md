@@ -64,12 +64,15 @@ Tous les signaux sont définis dans `EventBus`. Les identifiants sont en anglais
 | `game_saved` | `slot: int, success: bool` | R2 | R3 | après écriture |
 | `load_requested` | `slot: int` | R3 | R2 | menu |
 | `game_loaded` | `slot: int, success: bool` | R2 | R3 | après lecture |
+| `load_failed` | `slot: int, reason: StringName, backup_available: bool` | R2 | R3 | chargement refusé : raison machine et présence d'un backup |
 | `new_run_requested` | `seed: int` | R3 | R2 | écran titre |
 | `run_started` | `seed: int` | R2 | R1, R3 | après reset |
 | `run_finished` | `victory: bool, stats: Dictionary` | R2 | R3 | IPO, faillite ou shutdown |
+| `free_mode_requested` | aucun | R3 | R2 | bouton « continuer en libre » de l'écran de fin |
+| `free_mode_started` | aucun | R2 | R1, R3 | passage en mode libre accepté après une victoire |
 | `speed_changed` | `speed: float` | R3 | R2 | 1x, 2x, 4x, pause |
 | `slop_meter_changed` | `value: int` | R3 | R2 | slider 0 à 100 |
-| `camera_orientation_changed` | `quarter_turns: int` | R1 | R3 | rotation Q ou E |
+| `camera_orientation_changed` | `quarter_turns: int` | R1 | R3 | rotation A ou E, quarts comptés vers la droite |
 
 Notes :
 
@@ -178,7 +181,8 @@ Sauvegarde :
 1. R3 émet `save_requested(slot)` ou `load_requested(slot)`.
 2. R2 appelle `SaveManager`.
 3. R2 émet `game_saved` ou `game_loaded` avec le succès.
-4. R3 affiche un toast. R3 ne lit jamais le fichier.
+4. Sur un chargement refusé, R2 émet aussi `load_failed(slot, reason, backup_available)` : R3 traduit `reason` et propose le backup si `backup_available`.
+5. R3 affiche un toast. R3 ne lit jamais le fichier.
 
 Run :
 
@@ -187,10 +191,11 @@ Run :
 3. R1 vide les vues. R3 vide le HUD et affiche le seed.
 4. R2 émet `run_finished(victory, stats)` à l'IPO, à la faillite ou au shutdown.
 5. R3 affiche la carte d'empire et le post-mortem.
+6. Optionnel, après une victoire : R3 émet `free_mode_requested`, R2 appelle `GameState.enter_free_mode()`, émet `free_mode_started` et lève le gel.
 
 `stats` : `seed`, `act`, `cash`, `commercial_revenue`, `reputation`, `slopshare`, `run_time_s`, `buildings`, `agents`, `victory`.
 
-Après une victoire, `victory` passe à vrai et le tick s'arrête : `finished` reste faux, `run_finished` n'est émis qu'une fois et toutes les entrées joueur sont ignorées (placement, amélioration, contrats, slop meter). Après une défaite, `finished` passe à vrai et le tick s'arrête aussi.
+Après une victoire, `victory` passe à vrai et le tick s'arrête : `finished` reste faux, `run_finished` n'est émis qu'une fois et toutes les entrées joueur sont ignorées (placement, amélioration, contrats, slop meter). Le mode libre n'est disponible que sur action explicite : `GameState.enter_free_mode()` renvoie vrai, le tick et les entrées repartent, `is_run_over()` reste vrai pour l'écran de fin. Un second appel renvoie faux et n'émet pas `free_mode_started`. Après une défaite, `finished` passe à vrai, le tick s'arrête et le mode libre est refusé.
 
 ## 8. Données de gameplay
 
@@ -214,7 +219,7 @@ Les données vivent dans des `Resource` sous `game/data/`, écrites par R2.
 - `synergy_tags: Array[StringName]`
 - `synergy_target: StringName`
 - `synergy_bonus: float`
-- `synergy_max_count: int`, nombre maximum de voisins qu'un donneur peut affecter. Le plafond par receveur et par type de source (deux maximum) est appliqué par la simulation.
+- `synergy_max_count: int`, nombre maximum de voisins de ce type comptés pour un même receveur. Le bonus est plafonné par receveur et par type de source, deux voisins maximum.
 - `is_unique: bool`
 
 `BuildingInstance` (runtime, `RefCounted`) :
@@ -318,16 +323,19 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - 3 slots, un fichier `slot_N.json` par slot, plus un backup `slot_N.json.bak`.
 - Écriture dans `slot_N.json.tmp`, puis renommage sur le principal. Le principal n'est pas supprimé avant le renommage : si celui-ci échoue, l'ancien principal reste en place. Un `.tmp` orphelin est supprimé avant une nouvelle écriture.
 - Le backup n'est remplacé que si le principal est valide. Un principal corrompu ne remplace jamais le backup sain.
-- Migration par version dans `SaveManager`. Le stub v1 refuse les versions antérieures avec `migration_failed`.
+- Migration par version dans `SaveManager` : table de migrations appliquée en boucle jusqu'à `SAVE_VERSION`, à l'identique pour `load_slot` et `load_backup`. Une version source inconnue ou une migration qui casse le format renvoie `migration_failed`, une version supérieure renvoie `version_too_recent`. Toute modification de schéma de `SimState` bump `SAVE_VERSION` et ajoute une migration.
 - Chaque sauvegarde porte `profile` et `economy_version`. Un profil ou une version économique différente renvoie `economy_mismatch`.
-- Pas d'écrasement silencieux d'un fichier corrompu : `load_slot` renvoie `corrupted` et `backup_available`, `load_backup` recharge le backup.
+- Pas d'écrasement silencieux d'un fichier corrompu : `load_slot` renvoie `corrupted` et `backup_available`, `load_backup` recharge le backup. Tout JSON lisible à version connue est copié en `.bak`, même une version antérieure.
+- L'écriture passe par un `.tmp` vérifié après écriture et après fermeture ; si le renommage échoue, le `.tmp` est supprimé et `save` renvoie `io_error`.
+- `slot_info` valide l'état avec `SimState.validate_save_data` : un JSON valide mais incohérent ressort `corrupted: true`, jamais avec des valeurs inventées.
 - Si le principal manque mais qu'un backup existe, `load_slot` renvoie `no_save` avec `backup_available`. `slot_info` expose aussi `backup_available`.
 - API : `save(slot)`, `load_slot(slot)`, `load_backup(slot)`, `has_save(slot)`, `slot_info(slot)`.
-- Raisons : `invalid_slot`, `no_save`, `corrupted`, `version_too_recent`, `economy_mismatch`, `migration_failed`, `no_backup`, `io_error`, `run_finished`.
+- Raisons : `invalid_slot`, `no_save`, `corrupted`, `version_too_recent`, `economy_mismatch`, `migration_failed`, `no_backup`, `io_error`, `run_finished`. Elles sont transmises à R3 par `load_failed`.
 - Une run terminée, gagnée ou perdue, ne peut plus être sauvegardée : `save` renvoie `run_finished`.
+- Le mode libre n'est pas sauvegardé : une run gagnée reste terminée pour la sauvegarde, le mode libre repart de l'action du joueur sur l'écran de fin.
 - Les horloges des contrats et des events repartent du `tick` rechargé : contrats et events ne se rejouent pas les premiers 1200 ou 1800 ticks déjà écoulés.
 - Un slot invalide renvoie `invalid_slot` sans émettre `game_saved` ni `game_loaded` : ces signaux ne sortent que pour une tentative réelle.
-- `GameState.get_save_data()` et `GameState.load_save_data(data)` sérialisent et restaurent l'état.
+- `GameState.get_save_data()` et `GameState.load_save_data(data)` sérialisent et restaurent l'état. Le seed est stocké en chaîne pour rester exact au-delà de 2^53.
 - La sauvegarde v1 ne conserve pas les bâtiments, contrats ni events. La v2 (#45) les ajoute.
 - R2 seul écrit et lit les fichiers. R3 affiche l'état et les toasts.
 
@@ -359,6 +367,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - R2 : test de progression `test_progression_act2`.
 - R2 : test des events `test_events`.
 - R2 : test de progression `test_progression_act3`.
+- R2 : test du mode libre `test_free_mode`.
 - R2 : les tests qui étendent `Node` ne se lancent pas avec `--script` direct. Les exécuter via `godot4 --headless --path game --script res://tests/run_node_test.gd -- res://tests/test_building_inventory.gd`.
 - R1 : test manuel de la caméra, de la grille, du ghost, des placements et des refus.
 - R1 : test headless `test_grid_placement`, conversions et bornes de la grille, règles de placement, chargement de la scène principale.

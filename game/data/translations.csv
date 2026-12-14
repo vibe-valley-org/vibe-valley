@@ -244,3 +244,4 @@ empire.act,Acte             %d,Act              %d
 empire.duration,Durée            %s,Duration         %s
 empire.seed,Seed             %d,Seed             %d
 empire.copied,Code copié.,Code copied.
+empire.copy,Copier,Copy

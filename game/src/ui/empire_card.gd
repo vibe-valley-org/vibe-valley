@@ -93,7 +93,7 @@ func _build() -> void:
     _code.add_theme_font_size_override("font_size", 12)
     code_row.add_child(_code)
     _copy = Button.new()
-    _copy.text = "copy"
+    _copy.text = tr("empire.copy")
     _copy.pressed.connect(_copy_code)
     code_row.add_child(_copy)
 

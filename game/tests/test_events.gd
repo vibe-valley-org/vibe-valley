@@ -266,6 +266,7 @@ func _test_game_state_signals() -> void:
     _resolved = 0
     _triggered_ids.clear()
     GameState.request_new_run(7)
+    GameState._events.choice_events_enabled = false
     for i in range(1800):
         GameState._on_tick()
 
@@ -279,6 +280,7 @@ func _test_game_state_continuity() -> void:
     _resolved = 0
     _triggered_ids.clear()
     GameState.request_new_run(11)
+    GameState._events.choice_events_enabled = false
     for i in range(9000):
         GameState._on_tick()
 

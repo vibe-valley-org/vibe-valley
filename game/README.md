@@ -116,18 +116,6 @@ lancement d'après la première ligne du fichier : un test `extends Node` passe 
 `tests/run_node_test.gd`, un test `extends SceneTree` se lance directement. La
 dernière ligne affiche `RESULTAT: N/N OK`. Utilisable tel quel en CI.
 
-`game/tests/check_rules.sh` vérifie les règles du dépôt sans lancer Godot :
-tiret cadratin, tabulations, `print()` hors tests, `TODO` sans issue, `.uid`
-manquants, autoloads autorisés, secrets ou artefacts versionnés, fichiers de
-plus de 2 Mo.
-
-```bash
-bash game/tests/check_rules.sh
-```
-
-Les deux scripts tournent dans le workflow `.github/workflows/tests.yml`, qui
-exige aussi un titre de pull request conventionnel.
-
 ## Conventions
 
 - GDScript uniquement, 4 espaces, pas de tabulations.

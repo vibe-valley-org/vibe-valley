@@ -16,3 +16,5 @@ Chaque asset tiers utilisé dans le jeu doit être listé ici. Un asset sans lig
 - Licence refusée : inconnue, non commerciale, pas de dérivés.
 - Indiquer les modifications (recolor, scale, fusion).
 - Conserver une copie de la licence avec les polices dans `assets/fonts/` pour OFL, avec les icônes pour ISC.
+
+- Poignée du Slop Meter : création originale Vibe Valley, [dépôt du projet](https://github.com/vibe-valley-org/vibe-valley).

@@ -106,6 +106,22 @@ func _unhandled_input(event: InputEvent) -> void:
         return
     if event is InputEventKey and event.pressed and not event.echo:
         _try_debug_select(event.keycode)
+        return
+    if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+        _select_at(event.position)
+
+
+## Hors placement, un clic selectionne le batiment sous le curseur ou vide la selection.
+func _select_at(screen_position: Vector2) -> void:
+    var point: Variant = _ground_point(screen_position)
+    if point == null:
+        return
+    var cell := _grid.cell_at(point)
+    var building: BuildingInstance = GameState.get_building_at(cell) if GameState.has_method("get_building_at") else null
+    if building == null:
+        EventBus.building_deselected.emit()
+        return
+    EventBus.building_selected.emit(building.id, building.cell)
 
 
 ## Entre en mode placement pour un bâtiment de la bibliothèque.

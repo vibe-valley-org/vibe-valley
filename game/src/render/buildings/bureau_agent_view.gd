@@ -37,19 +37,30 @@ const SURFACE_ORDER := [&"cloud", &"beige", &"ink", &"gold", &"lime", &"lime_glo
         active = value
         _apply_power()
 
+## Réglage du Slop Meter : la lueur des écrans tire vers le lime du slop quand
+## le joueur pousse le volume, et reste blanche à haute qualité.
+@export_range(0, 100) var meter := 50:
+    set(value):
+        meter = clampi(value, 0, 100)
+        if _built:
+            _apply_meter()
+
 var _materials: Dictionary = {}
 var _off_material: StandardMaterial3D
 var _parts: Dictionary = {}
 var _glow_surfaces: Array = []
+var _built := false
 ## Battement des ecrans : un bureau qui travaille clignote, un bureau en veille non.
 var _pulse := 0.0
 
 
 func _ready() -> void:
+    _built = true
     _build_materials()
     _build_parts()
     _apply_level()
     _apply_power()
+    _apply_meter()
     set_process(active)
 
 
@@ -129,6 +140,16 @@ func _apply_level() -> void:
 
 ## Seules les surfaces `lime_glow` s'éteignent en veille. La plante et le tapis
 ## gardent leur lime mat : ce ne sont pas des éléments alimentés.
+## Teinte de la lueur, du blanc qualite au lime volume.
+func _apply_meter() -> void:
+    if _materials.is_empty():
+        return
+    var tint := CLOUD.lerp(LIME, float(meter) / 100.0)
+    var glow := _materials[&"lime_glow"] as StandardMaterial3D
+    glow.albedo_color = tint
+    glow.emission = tint
+
+
 func _apply_power() -> void:
     set_process(active)
     var override_material: StandardMaterial3D = null if active else _off_material

@@ -52,6 +52,10 @@ func _test_views(placed: Node3D) -> void:
             placed._has_property(view, &"level") == leveled,
             "%s: niveau inattendu" % id
         )
+        if id == &"desk":
+            var instance := BuildingInstance.new(&"desk", Vector2i(2, 2), Vector2i(2, 2), 1, true)
+            placed._apply_state(view, instance, 0.0, 73)
+            _check(int(view.get("meter")) == 73, "le reglage du slop meter atteint le bureau")
         view.queue_free()
 
 

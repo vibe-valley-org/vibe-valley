@@ -68,9 +68,8 @@ menu.title_return,Retour au titre,Return to title
 menu.back,Retour,Back
 menu.language_fr,Français,French
 menu.language_en,Anglais,English
-menu.slop,Slop Meter,Slop Meter
+menu.slop,SLOP METER,SLOP METER
 menu.quality,Qualité,Quality
-menu.volume,Volume,Volume
 onboarding.skip,Passer le tutoriel,Skip tutorial
 onboarding.step.1,"Tu es fauché, tu as un garage et un modèle d'IA. Pose un bureau : il crache du slop, la matière première que tu vas revendre.","You're broke, you have a garage and an AI model. Place a desk: it pumps out slop, the raw material you'll resell."
 onboarding.step.2,Un bureau sans compute tourne au ralenti. Pose un rack GPU à côté : il alimente les bureaux par les câbles que tu vois au sol.,A desk without compute crawls. Place a GPU rack nearby: it feeds the desks through the cables on the ground.
@@ -136,9 +135,6 @@ chain.diag.hub_cap,Ton hub sature : %s slops/min perdus. Ajoute un hub ou monte-
 chain.diag.demand,Le marché ne suit pas : monte la hype ou la réputation.,The market lags: raise hype or reputation.
 chain.diag.ok,Tout s'écoule. Résultat net : %s/min.,Everything sells. Net result: %s/min.
 menu.slop_hint,"À gauche tu produis plus mais moins cher, et la réputation baisse. À droite, l'inverse.","Left: more volume, lower price, reputation drops. Right: the opposite."
-menu.slop_volume,← Plus de volume,← More volume
-menu.slop_quality,Plus de qualité →,More quality →
-menu.slop_readout,prod ×%.2f · qualité %.0f · prix ×%.2f · réputation %+.1f/min,output ×%.2f · quality %.0f · price ×%.2f · reputation %+.1f/min
 onboarding.step_label,Étape %d sur 5,Step %d of 5
 build_panel.out.desk,%d slops/min,%d slops/min
 build_panel.out.rack,%d UC/min,%d CU/min
@@ -170,3 +166,29 @@ story.body.act2,"Tu débloques le studio (qualité), le bureau PR (réputation),
 story.kicker.act3,ACTE 3 · DATACENTER,ACT 3 · DATACENTER
 story.title.act3,Le campus tient debout,The campus stands
 story.body.act3,"Dernière ligne droite : monte les niveaux, blinde le compute, et va chercher l'IPO.","Final stretch: level up, stack compute, go get that IPO."
+inspect.level,Niveau %d sur %d,Level %d of %d
+inspect.upkeep,Charges        %s / min,Upkeep         %s / min
+inspect.bonus,Bonus voisins  +%d %%,Neighbour bonus +%d%%
+inspect.no_bonus,Bonus voisins  aucun,Neighbour bonus none
+inspect.upgrade,Améliorer · %s,Upgrade · %s
+inspect.max_level,Niveau maximum,Max level
+inspect.sleep,Mettre en veille,Put to sleep
+inspect.wake,Réveiller,Wake up
+inspect.burnout,À l'arrêt : burnout,Halted: burnout
+inspect.asleep,"En veille : ne produit rien, charges réduites","Asleep: produces nothing, lower upkeep"
+inspect.output.none,Aucune production,No output
+inspect.output.desk,Produit        %s slops/min,Produces       %s slops/min
+inspect.output.rack,Fournit        %s UC/min,Supplies       %s CU/min
+inspect.output.hub,Écoule         %s slops/min,Moves          %s slops/min
+inspect.output.pr,Gagne          %s réputation/min,Gains          %s reputation/min
+inspect.output.studio,Qualité globale +%s points,Global quality +%s points
+inspect.output.bean,Rend les bureaux voisins plus productifs,Makes nearby desks more productive
+inspect.output.power,Renforce les racks voisins,Boosts nearby racks
+inspect.output.campus,Quartier général de l'empire,Empire headquarters
+inspect.compute,Compute        %s UC/min,Compute        %s CU/min
+inspect.compute_none,Compute        aucun besoin,Compute        none needed
+inspect.limited,· compute à %d %%,· compute at %d%%
+menu.slop_quality_short,QUALITÉ,QUALITY
+menu.slop_volume_short,VOLUME,VOLUME
+menu.slop_price,prix unitaire %s $ / slop,unit price $%s / slop
+menu.slop_drift,réputation %s / min,reputation %s / min

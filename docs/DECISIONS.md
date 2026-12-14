@@ -44,6 +44,10 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 | D-039 | 2026-12-13 | **Ombres dynamiques conservées pour la démo.** Le soleil directionnel de `main.tscn` garde ses ombres dynamiques, portée 80 m, sur tous les bâtiments. | Le rendu low-poly y gagne beaucoup en lisibilité et le coût reste tenable sur la cible ; le budget d'`AGENTS.md` §7 est relevé pour cette phase et l'optimisation repart avec la passe art (#51). | Validé |
 | D-040 | 2026-12-13 | **Champs de production déclaratifs.** `BuildingData.production_kind` et `base_production` ne sont pas consommés : le studio tire son bonus d'`EconomyProfile` et seul le PR a un gain explicite. | Évite de dupliquer l'équilibrage dans les Resources, à brancher ou retirer en v2. | Validé |
 
+| D-041 | 2026-12-14 | **La chaîne de production est visible dans le monde.** Des agents portent le slop du bureau au hub (`src/render/slop_flow.gd`), les racks alimentent les bureaux par des câbles parcourus de paquets (`src/render/power_links.gd`), et chaque arrivée au hub affiche le montant gagné. | Sans flux visible, la boucle n'existait que dans le HUD : le joueur posait trois bâtiments et regardait des nombres. Le débit suit `sold_per_min`, donc le monde ralentit quand rien ne se vend. | Validé |
+| D-042 | 2026-12-14 | **Règle de lisibilité isométrique : le haut va au fond, le bas reste devant.** Tout prop haut est placé côté nord, aucun volume ne surplombe le quai ou l'entrée. | À 35° d'élévation, un objet de 2,4 m masque 3,4 m de profondeur derrière lui : un auvent au-dessus du tapis cachait tout le hub. | Validé |
+| D-043 | 2026-12-14 | **Audio synthétisé par `tools/generate_audio.py`, zéro échantillon tiers.** Six effets et une boucle lo-fi, bus `Music` et `SFX` sous `Master`. | Un tycoon muet ne vit pas, et la licence reste propre : tout est du contenu de l'équipe, régénérable. | Validé |
+
 ## Modèle
 
 ```text

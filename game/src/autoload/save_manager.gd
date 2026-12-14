@@ -7,12 +7,16 @@ extends Node
 ## Tout changement de schéma de `SimState` doit bumper `SAVE_VERSION` et ajouter
 ## une entrée dans `_migrations`, sinon les sauvegardes existantes deviennent
 ## illisibles. Une migration ne touche qu'à l'en-tête ou aux champs renommés.
-const SAVE_VERSION := 1
+## La v2 ajoute les bâtiments, contrats et events.
+const SAVE_VERSION := 2
 const SLOT_COUNT := 3
 const SAVE_DIR := "user://saves"
 const BACKUP_SUFFIX := ".bak"
 const TEMP_SUFFIX := ".tmp"
 const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
+const BUILDINGS: BuildingLibrary = preload("res://data/buildings/building_library.tres")
+const CONTRACTS: ContractLibrary = preload("res://data/contracts/contract_library.tres")
+const EVENTS: EventLibrary = preload("res://data/events/event_library.tres")
 
 var base_dir: String = SAVE_DIR
 ## Migrations par version source : `{ version: Callable(data) -> Dictionary }`.
@@ -20,7 +24,10 @@ var _migrations: Dictionary = {}
 
 
 func _init() -> void:
-    _migrations = { 0: _migrate_v0_to_v1 }
+    _migrations = {
+        0: _migrate_v0_to_v1,
+        1: _migrate_v1_to_v2,
+    }
 
 
 func _ready() -> void:
@@ -40,12 +47,16 @@ func save(slot: int) -> Dictionary:
     if not _ensure_dir():
         return _save_result(slot, false, &"io_error")
 
+    var payload := GameState.get_full_save_data()
     var data := {
         "version": SAVE_VERSION,
         "profile": str(PROFILE.id),
         "economy_version": PROFILE.economy_version,
         "saved_at": Time.get_datetime_string_from_system(true),
-        "state": GameState.get_save_data(),
+        "state": payload.state,
+        "buildings": payload.buildings,
+        "contracts": payload.contracts,
+        "events": payload.events,
     }
     var path := _slot_path(slot)
     var temp := path + TEMP_SUFFIX
@@ -83,7 +94,9 @@ func load_slot(slot: int) -> Dictionary:
     if not prepared.ok:
         return _load_result(slot, false, StringName(prepared.reason), _backup_info(path))
 
-    if not GameState.load_save_data(prepared.data.state):
+    if _validated_save_values(prepared.data).is_empty():
+        return _load_result(slot, false, &"corrupted", _backup_info(path))
+    if not _load_full_save(prepared.data):
         return _load_result(slot, false, &"corrupted", _backup_info(path))
 
     return _load_result(slot, true)
@@ -100,7 +113,9 @@ func load_backup(slot: int) -> Dictionary:
     var prepared := _prepare(_read_save(backup))
     if not prepared.ok:
         return _load_result(slot, false, StringName(prepared.reason))
-    if not GameState.load_save_data(prepared.data.state):
+    if _validated_save_values(prepared.data).is_empty():
+        return _load_result(slot, false, &"corrupted")
+    if not _load_full_save(prepared.data):
         return _load_result(slot, false, &"corrupted")
 
     return _load_result(slot, true, &"", { "backup": true })
@@ -131,7 +146,7 @@ func slot_info(slot: int) -> Dictionary:
             "reason": prepared.reason,
         }
 
-    var values := SimState.new().validate_save_data(prepared.data.state)
+    var values := _validated_save_values(prepared.data)
     if values.is_empty():
         return {
             "exists": true,
@@ -194,14 +209,14 @@ func _load_result(
     return result
 
 
-## Toute sauvegarde lisible dont le numéro de version est connu mérite un `.bak`,
-## même ancienne : sinon un bump de version écraserait sans copie une v0 encore
-## migrable.
+## Un principal n'est copié en `.bak` que s'il est chargeable après migration.
+## Un ancien fichier lisible mais incohérent ne doit jamais écraser un secours
+## valide.
 func _is_backup_candidate(path: String) -> bool:
-    var data := _read_save(path)
-    if data.is_empty():
+    var prepared := _prepare(_read_save(path))
+    if not prepared.ok:
         return false
-    return _read_version(data) >= 0
+    return not _validated_save_values(prepared.data).is_empty()
 
 
 ## Écrit le fichier, vérifie l'erreur après écriture et après fermeture.
@@ -222,6 +237,53 @@ func _write_verified(path: String, text: String) -> bool:
 func _discard(path: String) -> void:
     if FileAccess.file_exists(path):
         DirAccess.remove_absolute(path)
+func _load_full_save(data: Dictionary) -> bool:
+    if typeof(data.get("state")) != TYPE_DICTIONARY:
+        return false
+    return GameState.load_full_save_data({
+        "state": data.state,
+        "buildings": data.get("buildings", {}),
+        "contracts": data.get("contracts", {}),
+        "events": data.get("events", {}),
+    })
+
+
+## Valide les sections v2 d'une sauvegarde déjà préparée et renvoie les valeurs
+## normalisées de `state`, ou `{}` si l'état, les bâtiments, les contrats ou les
+## events sont invalides. Les trois sections sont obligatoires : la migration
+## v1 vers v2 les fournit, même pour une partie vide. Le chargement, l'aperçu du
+## slot et le choix du secours partagent cette validation.
+func _validated_save_values(data: Dictionary) -> Dictionary:
+    if not data.has("state") or typeof(data.state) != TYPE_DICTIONARY:
+        return {}
+    for section in ["buildings", "contracts", "events"]:
+        if not data.has(section) or typeof(data[section]) != TYPE_DICTIONARY:
+            return {}
+
+    var probe := SimState.new()
+    var values := probe.validate_save_data(data.state)
+    if values.is_empty():
+        return {}
+    if not probe.load_buildings_from_save_data(data.get("buildings", {})):
+        return {}
+    for building in probe.get_buildings():
+        if BUILDINGS.get_by_id(building.id) == null:
+            return {}
+        if (
+            building.cell.x < 0
+            or building.cell.y < 0
+            or building.cell.x + building.footprint.x > PROFILE.map_size.x
+            or building.cell.y + building.footprint.y > PROFILE.map_size.y
+        ):
+            return {}
+
+    var contracts_probe := ContractManager.new(PROFILE, CONTRACTS)
+    if not contracts_probe.from_save_data(data.get("contracts", {})):
+        return {}
+    var events_probe := EventManager.new(PROFILE, EVENTS)
+    if not events_probe.from_save_data(data.get("events", {})):
+        return {}
+    return values
 
 
 func _read_save(path: String) -> Dictionary:
@@ -316,6 +378,16 @@ func _is_integer_number(value) -> bool:
         return false
     var number := float(value)
     return not is_nan(number) and not is_inf(number) and number == floor(number)
+
+
+## v1 : le contenu de `state` reste compatible, la v2 ajoute les sections vides.
+func _migrate_v1_to_v2(data: Dictionary) -> Dictionary:
+    var migrated := data.duplicate(true)
+    migrated["version"] = 2
+    migrated["buildings"] = { "instances": [], "purchase_counts": {} }
+    migrated["contracts"] = {}
+    migrated["events"] = {}
+    return migrated
 
 
 func _backup_info(path: String) -> Dictionary:

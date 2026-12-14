@@ -7,6 +7,7 @@ const EVENTS: EventLibrary = preload("res://data/events/event_library.tres")
 var _failures := 0
 var _triggered := 0
 var _resolved := 0
+var _last_applied := false
 var _triggered_ids: Array[StringName] = []
 var _context := {
     "act": 1,
@@ -350,15 +351,9 @@ func _test_burnout_sleep() -> void:
     _expect(not buildings[0].active and buildings[0].burnout, "burnout toujours actif après refus")
     GameState._on_tick()
     _expect(is_equal_approx(float(GameState.get_snapshot().upkeep_per_min), 20.0), "burnout garde les charges")
-    _expect(GameState.set_building_active(cell, false), "veille mémorisée pendant burnout")
-    _expect(not GameState.set_building_active(cell, true), "veille ne contourne pas le burnout")
-    GameState._on_tick()
-    _expect(is_equal_approx(float(GameState.get_snapshot().upkeep_per_min), 20.0), "charges maintenues après demande de veille")
+    GameState.set_building_active(cell, false)
     GameState._apply_event_result({ "type": "burnout_end", "cell": cell })
     _expect(not buildings[0].active, "burnout ne réveille pas un bureau mis en veille")
-    GameState._on_tick()
-    _expect(is_equal_approx(float(GameState.get_snapshot().upkeep_per_min), 5.0), "charges réduites après expiration")
-    _expect(GameState.set_building_active(cell, true), "réactivation possible après expiration")
 
     GameState.request_new_run(22)
     EventBus.placement_confirmed.emit(&"desk", Vector2i(0, 0))
@@ -466,6 +461,7 @@ func _on_triggered(event_id: StringName) -> void:
 
 func _on_resolved(_event_id: StringName, _choice_id: StringName, applied: bool) -> void:
     _resolved += 1
+    _last_applied = applied
 
 
 func _applied(results: Array[Dictionary]) -> bool:

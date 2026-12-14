@@ -2,10 +2,12 @@ class_name SimState
 extends RefCounted
 ## État pur de la simulation, sans aucun noeud Godot.
 ##
-## Le tick est fixe : 10 ticks par seconde simulée, soit 0,1 seconde par tick.
+## Le tick est fixe, voir `SimClock`.
 
-const TICKS_PER_SECOND := 10
-const DT_SECONDS := 0.1
+## Déprécié, utiliser SimClock.
+const TICKS_PER_SECOND := SimClock.TICKS_PER_SECOND
+## Déprécié, utiliser SimClock.
+const DT_SECONDS := SimClock.DT_SECONDS
 ## Source unique des vitesses acceptées, partagée avec `GameState`.
 const ALLOWED_SPEEDS := [0.0, 1.0, 2.0, 4.0]
 ## Bornes des champs flottants non structurants : nom -> [min, max].
@@ -43,6 +45,10 @@ var price_per_unit: float = 0.0
 var revenue_per_min: float = 0.0
 var upkeep_per_min: float = 0.0
 var quality: float = 0.0
+## Ratio compute fourni sur besoin, plafonné à 1. Vaut 1 quand rien ne consomme.
+var compute_ratio: float = 1.0
+## Somme des bonus d'adjacence des bâtiments actifs. Lecture seule, pour le debug.
+var synergy_bonus: float = 0.0
 
 var slop_meter: int = 50
 var speed: float = 1.0
@@ -87,7 +93,7 @@ func apply_config(config: SimConfig) -> void:
 func advance_tick(economy: Economy, modifiers: Dictionary = {}) -> void:
     assert(economy != null, "Economy manquante pour le tick.")
     tick += 1
-    run_time_s = tick * DT_SECONDS
+    run_time_s = tick * SimClock.DT_SECONDS
     _step_economy(economy, modifiers)
 
 
@@ -198,8 +204,83 @@ func increment_purchase_count(id: StringName) -> void:
     purchase_counts[id] = get_purchase_count(id) + 1
 
 
+func buildings_to_save_data() -> Dictionary:
+    var instances: Array[Dictionary] = []
+    for building in buildings:
+        instances.append({
+            "id": String(building.id),
+            "cell": { "x": building.cell.x, "y": building.cell.y },
+            "footprint": { "x": building.footprint.x, "y": building.footprint.y },
+            "level": building.level,
+            "active": building.active,
+            "burnout": building.burnout,
+            "sleep_after_burnout": building.sleep_after_burnout,
+        })
+
+    var counts := {}
+    for id in purchase_counts:
+        counts[String(id)] = int(purchase_counts[id])
+    return { "instances": instances, "purchase_counts": counts }
+
+
+func load_buildings_from_save_data(data: Dictionary) -> bool:
+    if data.is_empty():
+        clear_buildings()
+        return true
+    if typeof(data.get("instances")) != TYPE_ARRAY:
+        return false
+    var counts_value = data.get("purchase_counts", {})
+    if typeof(counts_value) != TYPE_DICTIONARY:
+        return false
+
+    var loaded: Array[BuildingInstance] = []
+    for entry in data.instances:
+        if typeof(entry) != TYPE_DICTIONARY:
+            return false
+        var id := StringName(str(entry.get("id", "")))
+        if id == &"":
+            return false
+        var cell := _vector_from_dict(entry.get("cell"))
+        var footprint := _vector_from_dict(entry.get("footprint"))
+        if cell.x < 0 or cell.y < 0 or footprint.x <= 0 or footprint.y <= 0:
+            return false
+        if not _is_int_value(entry.get("level")):
+            return false
+        var level := int(entry.level)
+        if level < 1:
+            return false
+        var active = entry.get("active", true)
+        var burnout = entry.get("burnout", false)
+        var sleep_after_burnout = entry.get("sleep_after_burnout", false)
+        if (
+            typeof(active) != TYPE_BOOL
+            or typeof(burnout) != TYPE_BOOL
+            or typeof(sleep_after_burnout) != TYPE_BOOL
+        ):
+            return false
+        if bool(sleep_after_burnout) and not bool(burnout):
+            return false
+        var building := BuildingInstance.new(id, cell, footprint, level, active)
+        building.burnout = burnout
+        building.sleep_after_burnout = sleep_after_burnout
+        loaded.append(building)
+
+    var loaded_counts := {}
+    for key in counts_value:
+        if not _is_int_value(counts_value[key]):
+            return false
+        var count := int(counts_value[key])
+        if count < 0:
+            return false
+        loaded_counts[StringName(str(key))] = count
+
+    buildings = loaded
+    purchase_counts = loaded_counts
+    return true
+
+
 func to_save_data() -> Dictionary:
-    # `compute` est un flux : sa valeur sauvegardée sera retirée en v2 (#45).
+    # `compute` est un flux, recalculé au tick suivant : il n'est pas sauvegardé en v2.
     # `run_time_s` n'est plus écrit : il se dérive du tick, une seconde source
     # de vérité ne peut que diverger. La lecture reste tolérante.
     # Le seed est écrit en chaîne : le JSON ne connaît que des flottants et
@@ -208,7 +289,8 @@ func to_save_data() -> Dictionary:
         "tick": tick,
         "cash": cash,
         "commercial_revenue": commercial_revenue,
-        "compute": compute,
+        "commercial_revenue_60s": commercial_revenue_60s,
+        "recent_revenue": recent_revenue.duplicate(),
         "hype": hype,
         "reputation": reputation,
         "slopshare": slopshare,
@@ -320,6 +402,16 @@ func _read_optional(data: Dictionary) -> Dictionary:
         return {}
     values["slop_meter"] = int(meter.value)
 
+    var revenue_60 := _read_optional_float(data, "commercial_revenue_60s", [0.0, INF])
+    if revenue_60.is_empty():
+        return {}
+    values["commercial_revenue_60s"] = float(revenue_60.value)
+
+    var recent := _read_recent_revenue(data)
+    if recent.is_empty():
+        return {}
+    values["recent_revenue"] = recent.values
+
     var end_state := _read_end_state(data)
     if end_state.is_empty():
         return {}
@@ -335,6 +427,22 @@ func _read_optional_float(data: Dictionary, key: String, bounds: Array) -> Dicti
     if number < float(bounds[0]) or number > float(bounds[1]):
         return {}
     return { "value": number }
+
+
+func _read_recent_revenue(data: Dictionary) -> Dictionary:
+    if not data.has("recent_revenue"):
+        var empty: Array[float] = []
+        return { "values": empty }
+    if typeof(data.recent_revenue) != TYPE_ARRAY:
+        return {}
+    var values: Array[float] = []
+    for value in data.recent_revenue:
+        if not _is_finite_number(value) or float(value) < 0.0:
+            return {}
+        values.append(float(value))
+    if values.size() > TICKS_PER_SECOND * 60:
+        return {}
+    return { "values": values }
 
 
 func _read_optional_int(data: Dictionary, key: String, fallback: int, low: int, high: int) -> Dictionary:
@@ -353,6 +461,8 @@ func _is_coherent(values: Dictionary) -> bool:
     if int(values.tick) < 0:
         return false
     if float(values.compute) < 0.0:
+        return false
+    if float(values.commercial_revenue_60s) < 0.0:
         return false
     if float(values.hype) < 0.0 or float(values.hype) > 100.0:
         return false
@@ -373,12 +483,11 @@ func _apply_save_values(values: Dictionary) -> void:
     clear_buildings()
 
     tick = int(values.tick)
-    run_time_s = tick * DT_SECONDS
+    run_time_s = tick * SimClock.DT_SECONDS
     cash = float(values.cash)
     commercial_revenue = float(values.commercial_revenue)
-    # La fenêtre de 60 s est reconstruite après le chargement. #45 v2.
-    commercial_revenue_60s = 0.0
-    recent_revenue.clear()
+    commercial_revenue_60s = float(values.commercial_revenue_60s)
+    recent_revenue = values.recent_revenue
     compute = float(values.compute)
     hype = float(values.hype)
     reputation = float(values.reputation)
@@ -436,6 +545,14 @@ func _is_finite_number(value) -> bool:
     return not is_nan(number) and not is_inf(number)
 
 
+func _vector_from_dict(value) -> Vector2i:
+    if typeof(value) != TYPE_DICTIONARY:
+        return Vector2i(-1, -1)
+    if not _is_int_value(value.get("x")) or not _is_int_value(value.get("y")):
+        return Vector2i(-1, -1)
+    return Vector2i(int(value.x), int(value.y))
+
+
 func _is_allowed_speed(value: float) -> bool:
     return is_allowed_speed(value)
 
@@ -475,6 +592,8 @@ func get_snapshot() -> Dictionary:
         "run_time_s": run_time_s,
         "victory": victory,
         "finished": finished,
+        "compute_ratio": compute_ratio,
+        "synergy_bonus": synergy_bonus,
     }
 
 
@@ -489,10 +608,12 @@ func _step_economy(economy: Economy, modifiers: Dictionary) -> void:
     var hubs := _active_of(economy, &"hub")
     var studios := _active_of(economy, &"studio")
     var prs := _active_of(economy, &"pr")
+    synergy_bonus = _total_synergy_bonus(economy)
 
     var supply := economy.compute_supply_per_min(racks) * compute_multiplier
     var compute_need := economy.compute_demand_per_min(desks, studios)
     var ratio := economy.compute_ratio(supply, compute_need)
+    compute_ratio = ratio
     quality = economy.quality(slop_meter, studios.size(), ratio, quality_bonus)
     var production := economy.production_per_min(desks, ratio, slop_meter, production_multiplier)
     var hub_capacity := economy.hub_capacity_per_min(hubs)
@@ -501,21 +622,21 @@ func _step_economy(economy: Economy, modifiers: Dictionary) -> void:
     var price := economy.price_per_unit(quality)
     var revenue := economy.revenue_per_min(sold, price)
     var upkeep := economy.upkeep_per_min(_upkeep_buildings())
-    var net := economy.net_per_min(revenue, upkeep)
+    var net := revenue - upkeep
     var waste := economy.waste_per_min(production, sold)
 
-    var dt_min := DT_SECONDS / 60.0
+    var dt_min := SimClock.minutes_for_ticks(1)
     var sold_tick := sold * dt_min
     var revenue_tick := revenue * dt_min
     commercial_revenue += revenue_tick
     commercial_revenue_60s += revenue_tick
     recent_revenue.append(revenue_tick)
-    if recent_revenue.size() > TICKS_PER_SECOND * 60:
+    if recent_revenue.size() > SimClock.TICKS_PER_SECOND * 60:
         commercial_revenue_60s -= recent_revenue.pop_front()
     commercial_revenue_60s = maxf(0.0, commercial_revenue_60s)
     cash += net * dt_min
     compute = supply
-    hype = economy.hype_after_tick(hype, sold_tick, 0.0, DT_SECONDS)
+    hype = economy.hype_after_tick(hype, sold_tick, 0.0, SimClock.DT_SECONDS)
     # La dérive de qualité ne s'applique que si des ventes ont eu lieu ; le gain
     # des bureaux PR s'applique à chaque tick, indépendamment des ventes (GDD).
     var reputation_delta := economy.reputation_gain_per_min(prs) * dt_min
@@ -549,8 +670,8 @@ func _step_economy(economy: Economy, modifiers: Dictionary) -> void:
     if not victory and economy.ipo_reached(act, slopshare, reputation):
         victory = true
     if not victory and not finished:
-        var cash_limit := int(economy.profile.fail_negative_cash_seconds * TICKS_PER_SECOND)
-        var reputation_limit := int(economy.profile.fail_zero_reputation_seconds * TICKS_PER_SECOND)
+        var cash_limit := SimClock.ticks_for_seconds(economy.profile.fail_negative_cash_seconds)
+        var reputation_limit := SimClock.ticks_for_seconds(economy.profile.fail_zero_reputation_seconds)
         if cash_limit > 0 and cash_negative_ticks >= cash_limit:
             finished = true
             loss_reason = "bankruptcy"
@@ -578,6 +699,8 @@ func _reset_rates() -> void:
     revenue_per_min = 0.0
     upkeep_per_min = 0.0
     quality = 0.0
+    compute_ratio = 1.0
+    synergy_bonus = 0.0
 
 
 func _active_of(economy: Economy, id: StringName) -> Array[Dictionary]:
@@ -601,6 +724,17 @@ func _upkeep_buildings() -> Array[Dictionary]:
             "sleeping": not building.active and not building.burnout,
         })
     return result
+
+
+## Somme des bonus d'adjacence des bâtiments actifs. C'est la valeur réelle que
+## le debug affiche, calculée là où l'adjacence est connue.
+func _total_synergy_bonus(economy: Economy) -> float:
+    var total := 0.0
+    for building in buildings:
+        if not building.active:
+            continue
+        total += _adjacency_bonus(building, economy)
+    return total
 
 
 func _adjacency_bonus(target: BuildingInstance, economy: Economy) -> float:

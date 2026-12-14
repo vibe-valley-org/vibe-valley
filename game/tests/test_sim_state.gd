@@ -45,6 +45,7 @@ func _initialize() -> void:
         "slop_per_min", "demand_per_min", "sold_per_min", "waste_per_min",
         "price_per_unit", "revenue_per_min", "upkeep_per_min", "quality", "slop_meter",
         "speed", "seed", "run_time_s", "victory", "finished",
+        "compute_ratio", "synergy_bonus",
     ]:
         _expect(snapshot.has(key), "snapshot.%s" % key)
 
@@ -54,6 +55,7 @@ func _initialize() -> void:
     _test_revenue_window()
     _test_pr_reputation()
     _test_pr_level_gain()
+    _test_snapshot_debug_keys()
 
     if _failures > 0:
         push_error("test_sim_state: %d erreur(s)" % _failures)
@@ -178,6 +180,25 @@ func _test_pr_level_gain() -> void:
     for i in range(TICKS):
         sim.advance_tick(economy)
     _expect(is_equal_approx(sim.reputation, 62.4), "PR niveau 2 gagne 2,4 R/min")
+
+
+## Le snapshot expose le ratio réel et la synergie réelle, sans que l'overlay de
+## debug ait à recalculer les formules.
+func _test_snapshot_debug_keys() -> void:
+    var economy := Economy.new(PROFILE, LIBRARY)
+    var sim := SimState.new()
+    sim.apply_config(SimConfig.new())
+    _expect(is_equal_approx(sim.get_snapshot().compute_ratio, 1.0), "ratio neutre avant le premier tick")
+    _expect(is_equal_approx(sim.get_snapshot().synergy_bonus, 0.0), "synergie nulle sans bâtiment")
+
+    # Deux bureaux qui partagent une arête : chacun reçoit 0,05 de l'autre.
+    sim.add_building(&"desk", Vector2i(0, 0), Vector2i.ONE)
+    sim.add_building(&"desk", Vector2i(1, 0), Vector2i.ONE)
+    sim.advance_tick(economy)
+
+    var snapshot := sim.get_snapshot()
+    _expect(is_equal_approx(float(snapshot.compute_ratio), 0.0), "ratio compute nul sans rack")
+    _expect(is_equal_approx(float(snapshot.synergy_bonus), 0.10), "synergie réelle de deux bureaux voisins")
 
 
 func _sim_with_buildings() -> SimState:

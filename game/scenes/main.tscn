@@ -47,13 +47,6 @@ ambient_light_energy = 0.3
 reflected_light_source = 2
 tonemap_mode = 2
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
-size = Vector2(160, 160)
-
-[sub_resource type="StandardMaterial3D" id="Material_ground"]
-albedo_color = Color(0.33, 0.4, 0.34, 1)
-roughness = 0.9
-
 [node name="Main" type="Node3D"]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -64,10 +57,6 @@ rotation_degrees = Vector3(-50, -35, 0)
 light_energy = 1.2
 shadow_enabled = true
 directional_shadow_max_distance = 80.0
-
-[node name="Ground" type="MeshInstance3D" parent="."]
-mesh = SubResource("PlaneMesh_ground")
-surface_material_override/0 = SubResource("Material_ground")
 
 [node name="Terrain" type="Node3D" parent="."]
 script = ExtResource("terrain")

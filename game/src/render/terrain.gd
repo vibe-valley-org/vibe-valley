@@ -61,12 +61,12 @@ func _ready() -> void:
 ## Sol de vallee : une grande nappe qui prolonge la pelouse hors du terrain.
 func _add_valley_floor() -> void:
     var mesh := PlaneMesh.new()
-    mesh.size = Vector2(_half_extent * 9.0, _half_extent * 9.0)
+    mesh.size = Vector2(_half_extent * 40.0, _half_extent * 40.0)
     var instance := MeshInstance3D.new()
     instance.name = "ValleyFloor"
     instance.mesh = mesh
     instance.material_override = _matte(VALLEY)
-    instance.position.y = 0.004
+    instance.position.y = 0.0
     add_child(instance)
 
 

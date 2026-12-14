@@ -28,6 +28,8 @@
 
 [ext_resource type="Script" path="res://src/render/terrain.gd" id="terrain"]
 
+[ext_resource type="Script" path="res://src/ui/story_panel.gd" id="ui_story_panel"]
+
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.27, 0.47, 0.72, 1)
 sky_horizon_color = Color(0.76, 0.8, 0.86, 1)
@@ -109,6 +111,9 @@ script = ExtResource("ui_game_menu")
 
 [node name="Onboarding" type="CanvasLayer" parent="."]
 script = ExtResource("ui_onboarding")
+
+[node name="StoryPanel" type="CanvasLayer" parent="."]
+script = ExtResource("ui_story_panel")
 
 [node name="SavePanel" type="CanvasLayer" parent="."]
 script = ExtResource("ui_save_panel")

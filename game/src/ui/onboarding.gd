@@ -15,6 +15,7 @@ func _ready() -> void:
     EventBus.building_placed.connect(_on_building_placed)
     EventBus.resources_changed.connect(_on_resources_changed)
     EventBus.contract_accepted.connect(_on_contract_accepted)
+    EventBus.story_shown.connect(_on_story_shown)
 
 func _exit_tree() -> void:
     if _step >= 0:
@@ -53,6 +54,12 @@ func _build_ui() -> void:
 
 func _on_new_run(_seed: int) -> void:
     start()
+
+
+## Pendant une carte d'histoire, le tutoriel s'effface : une seule consigne a la fois.
+func _on_story_shown(visible: bool) -> void:
+    if _card != null:
+        _card.visible = visible == false and _step >= 0
 
 func start() -> void:
     if _step < 0:

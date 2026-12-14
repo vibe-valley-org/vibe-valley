@@ -149,3 +149,24 @@ build_panel.out.pr,"+1,5 réputation/min",+1.5 reputation/min
 build_panel.out.power,+%d %% aux racks voisins,+%d%% to nearby racks
 build_panel.out.campus,acte 3 et IPO,Act 3 and IPO
 build_panel.out_only,Sort : %s,Out: %s
+story.next,Continuer,Continue
+story.skip,Passer l'histoire,Skip the story
+story.action.build_desk,Poser mon premier bureau,Place my first desk
+story.kicker.1,CHAPITRE 1 · LE GARAGE,CHAPTER 1 · THE GARAGE
+story.title.1,"Tu n'as rien, sauf un modèle",You have nothing but a model
+story.body.1,"1 800 dollars, un PC qui ronfle et un modèle d'IA capable de pondre n'importe quoi. Le monde n'a rien demandé. Vends-lui du slop.","$1,800, a wheezing PC and an AI model that can churn out anything. The world asked for none of it. Sell it slop."
+story.kicker.2,CHAPITRE 2 · LA CHAÎNE,CHAPTER 2 · THE CHAIN
+story.title.2,"Trois bâtiments, une seule idée","Three buildings, one idea"
+story.body.2,"Un bureau produit du slop. Un rack lui donne le compute pour tourner. Un hub encaisse : c'est le seul à transformer le slop en argent. Sans hub, tu produis dans le vide.","A desk makes slop. A rack feeds it compute. A hub cashes in: it alone turns slop into money. Without a hub, you produce nothing but waste."
+story.kicker.3,CHAPITRE 3 · L'OBJECTIF,CHAPTER 3 · THE GOAL
+story.title.3,"50 % du marché, et l'IPO","50% of the market, then the IPO"
+story.body.3,"Atteins la moitié du marché mondial du slop et tu entres en bourse. Le reste, la déco et les primes, c'est du bonus.",Reach half the world slop market and you go public. Decor and bonuses are just gravy.
+story.kicker.sale,PREMIER VIREMENT,FIRST PAYOUT
+story.title.sale,L'argent arrive par vagues,Money arrives in waves
+story.body.sale,"Un agent vient de déposer sa cargaison. Toutes les cinq secondes, une vague pareille tombe sur le quai : regarde le montant au-dessus du hub, il est réel.",An agent just dropped off its load. Every five seconds another wave lands on the dock: the amount above the hub is real money.
+story.kicker.act2,ACTE 2 · OPEN SPACE,ACT 2 · OPEN SPACE
+story.title.act2,Le garage craque,The garage bursts
+story.body.act2,"Tu débloques le studio (qualité), le bureau PR (réputation), la sous-station (compute) et le bean bag (bureaux voisins plus productifs).","You unlock the studio (quality), the PR office (reputation), the substation (compute) and the bean bag (more productive neighbours)."
+story.kicker.act3,ACTE 3 · DATACENTER,ACT 3 · DATACENTER
+story.title.act3,Le campus tient debout,The campus stands
+story.body.act3,"Dernière ligne droite : monte les niveaux, blinde le compute, et va chercher l'IPO.","Final stretch: level up, stack compute, go get that IPO."

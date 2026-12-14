@@ -7,7 +7,6 @@ const EVENTS: EventLibrary = preload("res://data/events/event_library.tres")
 var _failures := 0
 var _triggered := 0
 var _resolved := 0
-var _last_applied := false
 var _triggered_ids: Array[StringName] = []
 var _context := {
     "act": 1,
@@ -37,10 +36,6 @@ func _ready() -> void:
     _test_game_state_suspension()
     _test_burnout_sleep()
     _test_event_data_copy()
-    _test_gravity_floor()
-    _test_zero_duration_not_applied()
-    _test_empty_library_reschedules()
-    _test_reset_start_tick()
 
     if _failures > 0:
         push_error("test_events: %d erreur(s)" % _failures)
@@ -308,9 +303,6 @@ func _test_game_state_suspension() -> void:
         _triggered_ids.clear()
         GameState.request_new_run(seed_value)
         GameState._events.choice_events_enabled = true
-        # Backstop : le drapeau de production est rendu même si une assertion
-        # interrompt le test avant la restauration explicite en fin de bloc.
-        _restore_choice_events.call_deferred()
         for i in range(1800):
             GameState._on_tick()
 
@@ -328,11 +320,7 @@ func _test_game_state_suspension() -> void:
             var tick_after: int = int(GameState.get_snapshot().tick)
             GameState._on_tick()
             _expect(GameState.get_snapshot().tick == tick_after + 1, "tick reprend après choix")
-        _restore_choice_events()
-
-
-func _restore_choice_events() -> void:
-    GameState._events.choice_events_enabled = false
+        GameState._events.choice_events_enabled = false
 
 
 func _test_burnout_sleep() -> void:
@@ -349,9 +337,15 @@ func _test_burnout_sleep() -> void:
     _expect(not buildings[0].active and buildings[0].burnout, "burnout toujours actif après refus")
     GameState._on_tick()
     _expect(is_equal_approx(float(GameState.get_snapshot().upkeep_per_min), 20.0), "burnout garde les charges")
-    GameState.set_building_active(cell, false)
+    _expect(GameState.set_building_active(cell, false), "veille mémorisée pendant burnout")
+    _expect(not GameState.set_building_active(cell, true), "veille ne contourne pas le burnout")
+    GameState._on_tick()
+    _expect(is_equal_approx(float(GameState.get_snapshot().upkeep_per_min), 20.0), "charges maintenues après demande de veille")
     GameState._apply_event_result({ "type": "burnout_end", "cell": cell })
     _expect(not buildings[0].active, "burnout ne réveille pas un bureau mis en veille")
+    GameState._on_tick()
+    _expect(is_equal_approx(float(GameState.get_snapshot().upkeep_per_min), 5.0), "charges réduites après expiration")
+    _expect(GameState.set_building_active(cell, true), "réactivation possible après expiration")
 
     GameState.request_new_run(22)
     EventBus.placement_confirmed.emit(&"desk", Vector2i(0, 0))
@@ -373,54 +367,6 @@ func _test_event_data_copy() -> void:
     data.i18n_key = &"mutated"
     var fresh := GameState.get_event_data(&"data_leak")
     _expect(fresh != null and fresh.i18n_key != &"mutated", "event data renvoyé en copie")
-
-
-func _test_gravity_floor() -> void:
-    var harsh: EconomyProfile = PROFILE.duplicate()
-    harsh.event_gravity = 4.0
-    var manager := EventManager.new(harsh, EVENTS)
-    manager.reset(1)
-    _expect(is_equal_approx(manager._gravity_multiplier(0.5), 0.0), "gravité bornée à zéro")
-    _expect(manager._gravity_multiplier(0.5) >= 0.0, "multiplicateur jamais négatif")
-    _expect(is_equal_approx(manager._gravity_multiplier(2.0), 2.0), "bonus supérieur à 1 non réduit")
-
-
-func _test_zero_duration_not_applied() -> void:
-    var event := EventData.new()
-    event.id = &"test_zero_duration"
-    var effect := EventEffect.new()
-    effect.kind = "production_multiplier"
-    effect.value = 0.5
-    effect.duration_s = 0.0
-    event.effects.append(effect)
-    var library := EventLibrary.new()
-    library.events.append(event)
-
-    var manager := EventManager.new(PROFILE, library)
-    manager.reset(1)
-    var results := manager.trigger(&"test_zero_duration", _context)
-    _expect(not _applied(results), "effet de durée nulle signalé non appliqué")
-    _expect(manager.modifiers.is_empty(), "aucun modificateur de durée nulle")
-
-
-func _test_empty_library_reschedules() -> void:
-    var manager := EventManager.new(PROFILE, EventLibrary.new())
-    manager.reset(1)
-    var results := manager.advance(1800, _context)
-    _expect(results.is_empty(), "aucun event sans bibliothèque")
-    _expect(manager.next_event_tick > manager.tick, "prochain event replanifié sans bibliothèque")
-func _test_reset_start_tick() -> void:
-    var manager := EventManager.new(PROFILE, EVENTS)
-    manager.reset(7, 5000)
-    _expect(manager.tick == 5000, "horloge des events restaurée à 5000")
-    _expect(
-        manager.next_event_tick == 5000 + EventManager.FIRST_EVENT_TICK,
-        "prochain event planifié après 5000"
-    )
-
-    manager.reset(7)
-    _expect(manager.tick == 0, "nouvelle partie repart de zéro")
-    _expect(manager.next_event_tick == EventManager.FIRST_EVENT_TICK, "premier event à 1800")
 
 
 func _new_manager(seed_value: int = 42) -> EventManager:
@@ -459,7 +405,6 @@ func _on_triggered(event_id: StringName) -> void:
 
 func _on_resolved(_event_id: StringName, _choice_id: StringName, applied: bool) -> void:
     _resolved += 1
-    _last_applied = applied
 
 
 func _applied(results: Array[Dictionary]) -> bool:

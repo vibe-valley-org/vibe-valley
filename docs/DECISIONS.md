@@ -59,6 +59,8 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 
 | D-050 | 2026-12-14 | **Cliquer un bâtiment ouvre sa fiche.** Hors mode placement, le clic gauche sélectionne le bâtiment sous le curseur ; le sol referme la fiche. Elle affiche le rôle, la production réelle du moment, le compute, les charges, le bonus de voisinage, puis Améliorer et Mettre en veille. | C'était le dernier moment où le joueur avait un objet sous le curseur et aucun retour. La fiche lit `SimState.describe_building`, qui appelle `Economy` : l'UI ne réécrit aucune formule. | Validé |
 
+| D-051 | 2026-12-14 | **Le Slop Meter est un panneau, et il se voit dans le monde.** Qualité à gauche, volume à droite, valeurs en gros, prix unitaire et dérive de réputation colorée. La lueur des écrans de bureau vire du blanc (qualité) au lime (volume). | L'ancienne bande annonçait « plus de volume » à gauche alors que le réglage 0 donne 90 de qualité : les deux bouts étaient inversés, et rien dans le monde ne suivait le curseur. | Validé |
+
 ## Modèle
 
 ```text

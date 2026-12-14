@@ -5,8 +5,10 @@ func _initialize() -> void:
 
 func _test_menu() -> void:
     var main: Node = load("res://scenes/main.tscn").instantiate()
-    root.add_child(main)
     var menu: CanvasLayer = main.get_node("GameMenu")
+    var prefs_path := "user://test_menu_%d.cfg" % OS.get_process_id()
+    menu._preferences.path = prefs_path
+    root.add_child(main)
     var state := root.get_node("GameState")
     assert(menu._title_panel.visible)
     assert(state.get_snapshot().speed == 0.0)
@@ -21,6 +23,7 @@ func _test_menu() -> void:
     assert(state.get_snapshot().speed == 1.0)
     menu._show_options()
     menu._set_language("en")
+    DirAccess.remove_absolute(prefs_path)
     assert(TranslationServer.get_locale() == "en")
     menu._back()
     assert(menu._title_panel.visible)

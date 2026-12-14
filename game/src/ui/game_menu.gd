@@ -2,13 +2,17 @@ extends CanvasLayer
 ## Menus et contrôle Slop : la simulation reçoit les actions via EventBus.
 
 const BODY_FONT: Font = preload("res://assets/fonts/inter.ttf")
+const MONO_FONT: Font = preload("res://assets/fonts/jetbrainsmono.ttf")
 var _title_panel: PanelContainer
 var _pause_panel: PanelContainer
 var _options_panel: PanelContainer
 var _ranking_panel: PanelContainer
-var _hud: VBoxContainer
+var _hud: PanelContainer
 var _slider: HSlider
-var _readout: Label
+var _quality_value: Label
+var _volume_value: Label
+var _price: Label
+var _reputation: Label
 var _previous_speed := 1.0
 var _started := false
 var _origin := "title"
@@ -82,54 +86,68 @@ func _build_ui() -> void:
     var first := title.get_child(1) as Button
     first.grab_focus()
 
-## Slop Meter : deux lignes, le titre et l'effet chiffre du reglage.
+## Slop Meter : un vrai panneau de reglage, lisible d'un coup d'oeil.
+##
+## A gauche la qualite, a droite le volume. Le curseur se deplace entre les
+## deux, et les deux valeurs bougent en direct avec le prix et la derive de
+## reputation. Rien n'est calcule ici : tout vient de GameState.
 func _build_slop_meter(root: Control) -> void:
+    var card := PanelContainer.new()
+    card.name = "SlopMeter"
+    card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+    card.offset_left = -370
+    card.offset_right = 370
+    card.offset_top = -136
+    card.offset_bottom = -20
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("#0B1026E6")
+    style.border_color = Color("#2A3352")
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(12)
+    style.set_content_margin_all(12)
+    card.add_theme_stylebox_override("panel", style)
+    root.add_child(card)
+    _hud = card
+
     var column := VBoxContainer.new()
-    column.name = "SlopMeter"
-    column.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-    column.offset_left = -330
-    column.offset_top = -128
-    column.offset_right = 330
-    column.offset_bottom = -72
-    column.add_theme_constant_override("separation", 2)
-    root.add_child(column)
-    _hud = column
+    column.add_theme_constant_override("separation", 6)
+    card.add_child(column)
 
     var header := HBoxContainer.new()
     header.add_theme_constant_override("separation", 8)
     column.add_child(header)
     var title := _label(header, "menu.slop")
+    title.add_theme_font_override("font", MONO_FONT)
+    title.add_theme_font_size_override("font_size", 11)
+    title.add_theme_color_override("font_color", Color("#9AA4C0"))
     title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     title.tooltip_text = tr("menu.slop_hint")
-    _readout = Label.new()
-    _readout.name = "Readout"
-    _readout.add_theme_font_override("font", preload("res://assets/fonts/jetbrainsmono.ttf"))
-    _readout.add_theme_font_size_override("font_size", 12)
-    _readout.add_theme_color_override("font_color", Color("#D6DCF0"))
-    _readout.mouse_filter = Control.MOUSE_FILTER_PASS
-    header.add_child(_readout)
+    _reputation = Label.new()
+    _reputation.name = "Reputation"
+    _reputation.add_theme_font_override("font", MONO_FONT)
+    _reputation.add_theme_font_size_override("font_size", 11)
+    header.add_child(_reputation)
 
-    var row := HBoxContainer.new()
-    row.add_theme_constant_override("separation", 8)
-    column.add_child(row)
-    var less := _label(row, "menu.slop_volume")
-    less.add_theme_font_size_override("font_size", 13)
-    less.add_theme_color_override("font_color", Color("#C3CBE0"))
+    var body := HBoxContainer.new()
+    body.add_theme_constant_override("separation", 14)
+    column.add_child(body)
+    _quality_value = _stat_block(body, "menu.slop_quality_short", Color("#F4F1EA"))
     _slider = HSlider.new()
     _slider.min_value = 0
     _slider.max_value = 100
     _slider.step = 1
-    _slider.custom_minimum_size = Vector2(240, 28)
+    _slider.custom_minimum_size = Vector2(300, 30)
     _slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     _slider.tooltip_text = tr("menu.slop_hint")
     var track := StyleBoxFlat.new()
     track.bg_color = Color("#2A3352")
     track.set_corner_radius_all(4)
-    track.content_margin_top = 4
-    track.content_margin_bottom = 4
+    track.content_margin_top = 5
+    track.content_margin_bottom = 5
     _slider.add_theme_stylebox_override("slider", track)
     var gradient := Gradient.new()
-    gradient.colors = PackedColorArray([Color("#C6FF00"), Color("#FF6B6B")])
+    gradient.colors = PackedColorArray([Color("#F4F1EA"), Color("#FFC53D"), Color("#C6FF00")])
     var gradient_texture := GradientTexture1D.new()
     gradient_texture.gradient = gradient
     var fill := StyleBoxTexture.new()
@@ -140,26 +158,67 @@ func _build_slop_meter(root: Control) -> void:
     _slider.add_theme_icon_override("grabber", handle)
     _slider.add_theme_icon_override("grabber_highlight", handle)
     _slider.value_changed.connect(_set_slop)
-    row.add_child(_slider)
-    var more := _label(row, "menu.slop_quality")
-    more.add_theme_font_size_override("font_size", 13)
-    more.add_theme_color_override("font_color", Color("#C3CBE0"))
+    body.add_child(_slider)
+    _volume_value = _stat_block(body, "menu.slop_volume_short", Color("#C6FF00"), true)
+
+    var footer := HBoxContainer.new()
+    footer.add_theme_constant_override("separation", 8)
+    column.add_child(footer)
+    _price = Label.new()
+    _price.name = "Price"
+    _price.add_theme_font_override("font", MONO_FONT)
+    _price.add_theme_font_size_override("font_size", 11)
+    _price.add_theme_color_override("font_color", Color("#9AA4C0"))
+    footer.add_child(_price)
+
+
+## Un bloc etiquette + grande valeur, pour les deux bouts du curseur.
+func _stat_block(parent: Node, key: String, color: Color, right_aligned := false) -> Label:
+    var box := VBoxContainer.new()
+    box.add_theme_constant_override("separation", 0)
+    box.custom_minimum_size.x = 108
+    parent.add_child(box)
+    var caption := _label(box, key)
+    if right_aligned:
+        caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    caption.add_theme_font_override("font", MONO_FONT)
+    caption.add_theme_font_size_override("font_size", 10)
+    caption.add_theme_color_override("font_color", Color("#9AA4C0"))
+    var value := Label.new()
+    if right_aligned:
+        value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    value.add_theme_font_override("font", MONO_FONT)
+    value.add_theme_font_size_override("font_size", 22)
+    value.add_theme_color_override("font_color", color)
+    box.add_child(value)
+    return value
 
 
 ## Effets chiffres du reglage courant, lus sur la simulation, pas recalcules ici.
 func _update_readout() -> void:
-    if _readout == null:
+    if _slider == null or _quality_value == null:
         return
     var preview := GameState.get_meter_preview(int(_slider.value))
-    var text := tr("menu.slop_readout") % [
-        preview["volume"],
-        preview["quality"],
-        preview["price_ratio"],
-        preview["reputation"],
-    ]
+    _quality_value.text = _decimal(preview["quality"], 0)
+    _volume_value.text = "×" + _decimal(preview["volume"], 2)
+    _price.text = tr("menu.slop_price") % _decimal(preview["price"], 1)
+
+    var drift := float(preview["reputation"])
+    _reputation.text = tr("menu.slop_drift") % _signed(drift)
+    _reputation.add_theme_color_override(
+        "font_color", Color("#C6FF00") if drift >= 0.0 else Color("#FF6B6B")
+    )
+
+
+func _decimal(value: float, digits: int) -> String:
+    var text := ("%." + str(digits) + "f") % float(value)
     if TranslationServer.get_locale().begins_with("fr"):
         text = text.replace(".", ",")
-    _readout.text = text
+    return text
+
+
+func _signed(value: float) -> String:
+    return ("+" if value >= 0.0 else "-") + _decimal(absf(value), 1)
 
 
 func _panel(root: Control) -> PanelContainer:

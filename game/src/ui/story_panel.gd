@@ -69,8 +69,8 @@ func _build() -> void:
     root.add_child(_veil)
 
     _card = PanelContainer.new()
-    _card.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
     _card.custom_minimum_size.x = 680
+    _card.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
     var style := StyleBoxFlat.new()
     style.bg_color = Color("#151B33")
     style.border_color = Color("#C6FF00")

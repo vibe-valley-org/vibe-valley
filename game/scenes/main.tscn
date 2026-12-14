@@ -11,6 +11,8 @@
 
 [ext_resource type="Script" path="res://src/ui/contract_panel.gd" id="ui_contract_panel"]
 
+[ext_resource type="Script" path="res://src/render/placed_buildings.gd" id="placed_buildings"]
+
 [ext_resource type="Script" path="res://src/ui/game_menu.gd" id="ui_game_menu"]
 
 [ext_resource type="Script" path="res://src/ui/onboarding.gd" id="ui_onboarding"]
@@ -80,6 +82,9 @@ script = ExtResource("5_placement")
 
 [node name="ContractPanel" type="CanvasLayer" parent="."]
 script = ExtResource("ui_contract_panel")
+
+[node name="PlacedBuildings" type="Node3D" parent="."]
+script = ExtResource("placed_buildings")
 
 [node name="GameMenu" type="CanvasLayer" parent="."]
 script = ExtResource("ui_game_menu")

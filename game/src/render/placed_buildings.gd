@@ -6,8 +6,15 @@ const LIBRARY: BuildingLibrary = preload("res://data/buildings/building_library.
 const SCENES := {
     &"desk": preload("res://scenes/world/bureau_agent.tscn"),
     &"rack": preload("res://scenes/world/rack.tscn"),
+    &"hub": preload("res://scenes/world/hub.tscn"),
+    &"bean": preload("res://scenes/world/bean.tscn"),
+    &"studio": preload("res://scenes/world/studio.tscn"),
+    &"pr": preload("res://scenes/world/pr.tscn"),
+    &"power": preload("res://scenes/world/power.tscn"),
+    &"campus": preload("res://scenes/world/campus.tscn"),
 }
-const FALLBACK_COLORS := {&"hub": Color("#FFC53D"), &"bean": Color("#C6FF00")}
+## Couleur de secours si un view_id n'a pas encore de scene.
+const FALLBACK_COLORS := {}
 var _grid := GridMath.new(PROFILE.map_size)
 var _views: Dictionary = {}
 
@@ -31,17 +38,28 @@ func _refresh(_snapshot: Dictionary) -> void:
             view.set_meta("building_id", building.id)
             view.position = _grid.footprint_center(building.cell, building.footprint)
             add_child(view)
-        if SCENES.has(view_id):
-            if view.get("level") != building.level:
-                view.set("level", building.level)
-            var operating: bool = building.active and not building.burnout
-            if view.get("active") != operating:
-                view.set("active", operating)
+        _apply_state(view, building)
         live[building.cell] = view
     for cell in _views:
         if not live.has(cell):
             _views[cell].queue_free()
     _views = live
+
+
+func _apply_state(view: Node3D, building: BuildingInstance) -> void:
+    var operating: bool = building.active and not building.burnout
+    if _has_property(view, &"level") and int(view.get("level")) != building.level:
+        view.set("level", building.level)
+    if _has_property(view, &"active") and bool(view.get("active")) != operating:
+        view.set("active", operating)
+
+
+## Vrai si la vue expose la propriete demandee. Les petites vues n'ont pas de niveau.
+func _has_property(view: Node3D, property: StringName) -> bool:
+    for entry: Dictionary in view.get_property_list():
+        if entry.get("name") == property:
+            return true
+    return false
 
 
 func _create_view(view_id: StringName, footprint: Vector2i) -> Node3D:

@@ -11,6 +11,7 @@ var footprint: Vector2i = Vector2i(2, 2)
 var level: int = 1
 var active: bool = true
 var burnout: bool = false
+var sleep_after_burnout: bool = false
 
 
 func _init(

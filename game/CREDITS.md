@@ -15,7 +15,7 @@ Chaque asset tiers utilisé dans le jeu doit être listé ici. Un asset sans lig
 | Sous-station, mesh procédural | Équipe Vibe Valley | Création originale du projet | src/render/buildings/power_view.gd | Mesh généré par script, transformateur, isolateurs et câbles au sol |
 | Campus, mesh procédural | Équipe Vibe Valley | Création originale du projet | src/render/buildings/campus_view.gd | Mesh généré par script, hall vitré, tour d'angle et couronne neon |
 | Effets sonores place, sell, error, level_up, contract_win, alert | Équipe Vibe Valley | Création originale du projet | tools/generate_audio.py | Synthèse numérique produite par le script, aucun échantillon tiers, WAV 44,1 kHz mono |
-| Boucle musicale music_loop | Équipe Vibe Valley | Création originale du projet | tools/generate_audio.py | Pad, basse et percussion synthétisés par le script, 84 BPM, OGG Vorbis |
+| Boucles musicales music_loop, music_openspace, music_datacenter | Équipe Vibe Valley | Création originale du projet | tools/generate_audio.py | Pad, basse et percussion synthétisés par le script, une ambiance par acte, OGG Vorbis |
 
 ## Règles
 

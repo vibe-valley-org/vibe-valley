@@ -34,6 +34,14 @@
 
 [ext_resource type="Script" path="res://src/ui/event_panel.gd" id="ui_event_panel"]
 
+[ext_resource type="Script" path="res://src/render/act_ambience.gd" id="act_ambience"]
+
+[ext_resource type="Script" path="res://src/render/paths.gd" id="paths"]
+
+[ext_resource type="Script" path="res://src/render/event_vfx.gd" id="event_vfx"]
+
+[ext_resource type="Script" path="res://src/ui/empire_card.gd" id="ui_empire_card"]
+
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.27, 0.47, 0.72, 1)
 sky_horizon_color = Color(0.76, 0.8, 0.86, 1)
@@ -61,6 +69,9 @@ rotation_degrees = Vector3(-50, -35, 0)
 light_energy = 1.2
 shadow_enabled = true
 directional_shadow_max_distance = 80.0
+
+[node name="ActAmbience" type="Node3D" parent="."]
+script = ExtResource("act_ambience")
 
 [node name="Terrain" type="Node3D" parent="."]
 script = ExtResource("terrain")
@@ -96,6 +107,9 @@ script = ExtResource("ui_building_panel")
 [node name="ContractPanel" type="CanvasLayer" parent="."]
 script = ExtResource("ui_contract_panel")
 
+[node name="EventVfx" type="CanvasLayer" parent="."]
+script = ExtResource("event_vfx")
+
 [node name="EventPanel" type="CanvasLayer" parent="."]
 script = ExtResource("ui_event_panel")
 
@@ -111,6 +125,9 @@ script = ExtResource("ui_game_menu")
 [node name="Onboarding" type="CanvasLayer" parent="."]
 script = ExtResource("ui_onboarding")
 
+[node name="EmpireCard" type="CanvasLayer" parent="."]
+script = ExtResource("ui_empire_card")
+
 [node name="StoryPanel" type="CanvasLayer" parent="."]
 script = ExtResource("ui_story_panel")
 
@@ -122,6 +139,9 @@ script = ExtResource("placed_buildings")
 
 [node name="SlopFlow" type="Node3D" parent="."]
 script = ExtResource("slop_flow")
+
+[node name="Paths" type="Node3D" parent="."]
+script = ExtResource("paths")
 
 [node name="PowerLinks" type="Node3D" parent="."]
 script = ExtResource("power_links")

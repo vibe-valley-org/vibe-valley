@@ -233,3 +233,14 @@ event.ai_grant,Subvention IA,AI grant
 event.ai_grant.body,L'État finance l'innovation. Ou du moins ce qu'il croit en être.,The state funds innovation. Or what it believes to be innovation.
 event.surprise_audit,Audit surprise,Surprise audit
 event.surprise_audit.body,"Un inspecteur veut voir tes registres, ton PR et tes excuses.","An inspector wants your books, your PR and your excuses."
+empire.title.win,L'empire tient debout,The empire stands
+empire.title.lose,Fin de la run,Run over
+empire.subtitle.win,Tu as pris la moitié du marché du slop. Voilà ta carte d'empire.,You took half the slop market. Here is your empire card.
+empire.subtitle.lose,"La partie s'arrête, le bilan reste.","The run stops, the score stays."
+empire.slopshare,Slopshare        %s %%,Slopshare        %s%%
+empire.revenue,Recettes         %s,Revenue          %s
+empire.agents,Bureaux          %d,Desks            %d
+empire.act,Acte             %d,Act              %d
+empire.duration,Durée            %s,Duration         %s
+empire.seed,Seed             %d,Seed             %d
+empire.copied,Code copié.,Code copied.

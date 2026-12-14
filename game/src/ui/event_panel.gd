@@ -52,7 +52,10 @@ func _build() -> void:
     _card = PanelContainer.new()
     _card.name = "Card"
     _card.custom_minimum_size.x = 720
-    _card.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+    _card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    _card.offset_top = 0
+    _card.offset_bottom = 0
+    _card.grow_vertical = Control.GROW_DIRECTION_BOTH
     var style := StyleBoxFlat.new()
     style.bg_color = Color("#151B33")
     style.border_color = Color("#2A3352")

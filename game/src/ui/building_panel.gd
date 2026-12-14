@@ -2,7 +2,6 @@ extends CanvasLayer
 ## Panneau de construction : les coûts et le placement restent gérés par R2 et R1.
 
 const LIBRARY: BuildingLibrary = preload("res://data/buildings/building_library.tres")
-const IDS := [&"desk", &"rack", &"hub", &"bean", &"studio", &"pr", &"power", &"campus"]
 const BODY_FONT: Font = preload("res://assets/fonts/inter.ttf")
 var _snapshot: Dictionary = {}
 var _cards: Dictionary = {}
@@ -54,7 +53,8 @@ func _create_interface() -> void:
     cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     cards.add_theme_constant_override("separation", 8)
     scroll.add_child(cards)
-    for id in IDS:
+    for building in LIBRARY.buildings:
+        var id := building.id
         var button := Button.new()
         button.custom_minimum_size = Vector2(256, 64)
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -68,7 +68,11 @@ func _create_interface() -> void:
 func _toggle_panel() -> void:
     _panel.visible = not _panel.visible
     if _panel.visible:
-        _cards[IDS[0]].grab_focus()
+        _refresh(_snapshot)
+        for button in _cards.values():
+            if button.visible and not button.disabled:
+                button.grab_focus()
+                break
 
 func _select_building(id: StringName) -> void:
     EventBus.build_mode_requested.emit(id)
@@ -83,8 +87,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _refresh(snapshot: Dictionary) -> void:
     _snapshot = snapshot.duplicate()
     _toggle.text = tr("build_panel.open")
-    for id in IDS:
-        var data := LIBRARY.get_by_id(id)
+    if not _panel.visible:
+        return
+    for data in LIBRARY.buildings:
+        var id := data.id
         var cost: int = GameState.get_purchase_cost(id)
         var act_locked := int(snapshot.get("act", 1)) < data.unlock_act
         var locked := act_locked or (

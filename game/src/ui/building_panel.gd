@@ -8,6 +8,7 @@ var _snapshot: Dictionary = {}
 var _cards: Dictionary = {}
 var _toggle: Button
 var _panel: PanelContainer
+var _legend: Label
 
 func _ready() -> void:
     _create_interface()
@@ -48,19 +49,27 @@ func _create_interface() -> void:
     var scroll := ScrollContainer.new()
     scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     scroll.follow_focus = true
-    scroll.custom_minimum_size.y = 380
+    scroll.custom_minimum_size.y = 424
     _panel.add_child(scroll)
     var cards := VBoxContainer.new()
     cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     cards.add_theme_constant_override("separation", 8)
     scroll.add_child(cards)
+    var legend := Label.new()
+    legend.name = "Legend"
+    legend.custom_minimum_size.x = 256
+    legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    legend.add_theme_font_size_override("font_size", 12)
+    legend.add_theme_color_override("font_color", Color("#9AA4C0"))
+    cards.add_child(legend)
+    _legend = legend
     for id in IDS:
         var button := Button.new()
-        button.custom_minimum_size = Vector2(256, 64)
+        button.custom_minimum_size = Vector2(256, 96)
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-        button.autowrap_mode = TextServer.AUTOWRAP_OFF
+        button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         button.add_theme_font_override("font", BODY_FONT)
-        button.add_theme_font_size_override("font_size", 14)
+        button.add_theme_font_size_override("font_size", 13)
         button.pressed.connect(_select_building.bind(id))
         cards.add_child(button)
         _cards[id] = button
@@ -83,6 +92,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _refresh(snapshot: Dictionary) -> void:
     _snapshot = snapshot.duplicate()
     _toggle.text = tr("build_panel.open")
+    _legend.text = tr("build_panel.legend")
     for id in IDS:
         var data := LIBRARY.get_by_id(id)
         var cost: int = GameState.get_purchase_cost(id)
@@ -96,8 +106,39 @@ func _refresh(snapshot: Dictionary) -> void:
         var button: Button = _cards[id]
         button.visible = not act_locked
         button.disabled = locked or poor
-        button.text = tr("build_panel." + str(id)) + "  " + (tr("build_panel.cost") % str(cost)) + "\n" + _effect(data)
-        button.tooltip_text = (tr("build_panel.footprint") % [data.footprint.x, data.footprint.y]) + "\n" + (_effect(data) if status.is_empty() else status)
+        button.text = "\n".join(
+            [
+                tr("build_panel." + str(id)) + "   " + (tr("build_panel.cost") % str(cost)),
+                tr("build_panel.role." + str(id)),
+                _chain_line(data),
+            ]
+        )
+        var hint: String = tr("build_panel.footprint") % [data.footprint.x, data.footprint.y]
+        hint += "\n" + _effect(data)
+        if not status.is_empty():
+            hint += "\n" + status
+        button.tooltip_text = hint
+
+
+## Ce que le batiment demande et ce qu'il apporte, en valeurs courtes.
+func _chain_line(data: BuildingData) -> String:
+    var out := _output(data)
+    var needs_key := "build_panel.needs." + str(data.id)
+    var needs := tr(needs_key)
+    if needs == needs_key or needs.is_empty():
+        return tr("build_panel.out_only") % out
+    return tr("build_panel.chain") % [needs, out]
+
+
+## Sortie chiffree, sans phrase : la carte reste lisible en deux lignes.
+func _output(data: BuildingData) -> String:
+    var key := "build_panel.out." + str(data.id)
+    if data.id in [&"desk", &"rack", &"hub"]:
+        return tr(key) % int(data.base_production)
+    if data.id == &"bean" or data.id == &"power":
+        return tr(key) % int(data.synergy_bonus * 100.0)
+    return tr(key)
+
 
 func _effect(data: BuildingData) -> String:
     if data.id == &"bean":
@@ -106,4 +147,3 @@ func _effect(data: BuildingData) -> String:
     if data.id in [&"desk", &"rack", &"hub"]:
         return tr(key) % int(data.base_production)
     return tr(key)
-

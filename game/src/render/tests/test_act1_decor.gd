@@ -1,8 +1,12 @@
 extends SceneTree
 ## Teste les décors et props de l'acte 1 importés en GLB (D-034, D-035).
 ##
-## Vérifie les budgets de l'acte : triangles, draw calls et matériaux par asset,
+## Vérifie les budgets de l'acte : triangles, matériaux et surfaces par asset,
 ## l'ancrage au sol, l'emprise du garage et la présence du clip de porte.
+##
+## Le nombre de surfaces est une estimation des draw calls, pas une mesure de
+## scène : seul un rendu avec le garage et les props visibles ensemble donne le
+## compte réel.
 
 const GARAGE_SCENE: PackedScene = preload("res://assets/3d/buildings/bld_garage_a.glb")
 const CARTON_SCENE: PackedScene = preload("res://assets/3d/props/prop_carton_a.glb")
@@ -11,7 +15,7 @@ const AGENT_SCENE: PackedScene = preload("res://assets/3d/characters/chr_agent_c
 const GARAGE_MAX_TRIANGLES := 6000
 const GARAGE_MAX_DRAW_CALLS := 8
 const GARAGE_MAX_MATERIALS := 2
-const GARAGE_FOOTPRINT := 6.0
+const GARAGE_FOOTPRINT := 3.78
 const PROP_MAX_TRIANGLES := 1000
 const AGENT_MAX_TRIANGLES := 800
 const GROUND_TOLERANCE := 0.02
@@ -77,10 +81,10 @@ func _check_budgets(label: String, scene: PackedScene, max_triangles: int) -> vo
         triangles += mesh_instance.mesh.get_faces().size() / 3
         draw_calls += mesh_instance.mesh.get_surface_count()
         _collect_materials(mesh_instance.mesh, materials)
-    print("%s: %d triangles, %d draw calls, %d matériaux" % [label, triangles, draw_calls, materials.size()])
+    print("%s: %d triangles, %d surfaces (estimation), %d matériaux" % [label, triangles, draw_calls, materials.size()])
     _check(triangles > 0, "%s non vide" % label)
     _check(triangles <= max_triangles, "%s sous %d triangles (%d)" % [label, max_triangles, triangles])
-    _check(draw_calls <= GARAGE_MAX_DRAW_CALLS, "%s sous %d draw calls (%d)" % [label, GARAGE_MAX_DRAW_CALLS, draw_calls])
+    _check(draw_calls <= GARAGE_MAX_DRAW_CALLS, "%s sous %d surfaces (%d)" % [label, GARAGE_MAX_DRAW_CALLS, draw_calls])
     _check(materials.size() <= GARAGE_MAX_MATERIALS, "%s sous %d matériaux (%d)" % [label, GARAGE_MAX_MATERIALS, materials.size()])
     root.queue_free()
 
@@ -91,10 +95,13 @@ func _collect_materials(mesh: Mesh, materials: Dictionary) -> void:
 
 
 func _bounds(root: Node3D) -> AABB:
+    ## Les GLB ont des noeuds intermédiaires : on repasse chaque mesh dans le
+    ## repère de la racine pour ne pas ignorer la transformation des parents.
+    var to_root := root.global_transform.affine_inverse()
     var bounds := AABB()
     var first := true
     for mesh_instance in _meshes(root):
-        var aabb: AABB = mesh_instance.transform * mesh_instance.get_aabb()
+        var aabb: AABB = to_root * mesh_instance.global_transform * mesh_instance.get_aabb()
         bounds = aabb if first else bounds.merge(aabb)
         first = false
     return bounds

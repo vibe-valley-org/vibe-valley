@@ -1,27 +1,27 @@
 extends Node3D
-## Fait circuler des agents du bureau jusqu'au hub de distribution.
+## Fait arriver l'argent en vagues visibles, du bureau jusqu'au hub.
 ##
-## Sans ce flux, la chaine de production n'existe que dans le HUD. Chaque
-## aller porte des slops du bureau au hub et rend la recette lisible sur place
-## avec un montant flottant. Le debit suit les ventes reelles, donc le flux
-## s'accelere avec la production et se coupe quand rien ne se vend.
+## La simulation credite les recettes toutes les cinq secondes. Ce noeud suit
+## `wave_serial` : a chaque vague, il lance une escouade d'agents depuis les
+## bureaux. Ils marchent a la meme cadence, atteignent le hub ensemble, et le
+## montant de la vague s'affiche au-dessus du quai. Sans vague, aucun agent :
+## le monde ne ment pas sur ce qui se vend.
 
 const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
 const LIBRARY: BuildingLibrary = preload("res://data/buildings/building_library.tres")
 
-## Un agent represente un lot de slops. Plus le lot est petit, plus la chaine
-## grouille tot, mais plus il faut d'agents a l'ecran.
-const UNITS_PER_TRIP := 5.0
-const MAX_AGENTS := 28
-const MAX_SPAWN_RATE := 6.0
-const WALK_SPEED := 2.6
-const WALK_SPEED_MAX := 4.2
+## Slops portes par un agent. Plus le lot est petit, plus la vague est dense.
+const UNITS_PER_TRIP := 4.0
+const MAX_AGENTS_PER_WAVE := 8
+const MAX_AGENTS := 32
+const MAX_PENDING_WAVES := 6
+## Duree du trajet, identique pour toute la vague : ils arrivent ensemble.
+const WALK_SECONDS := 2.2
 const BOUNCE_HEIGHT := 0.07
 const BOUNCE_COUNT := 3.0
-## Rayon du demi-tour a l'entree et a la sortie des batiments.
 const DOOR_OFFSET := 1.15
 const TARGET_REFRESH_SECONDS := 0.5
-const LABEL_LIFETIME := 0.9
+const LABEL_LIFETIME := 1.1
 
 const CLOUD := Color("#F4F1EA")
 const BEIGE := Color("#D8CCB2")
@@ -32,10 +32,11 @@ const BODY_COLORS := [GOLD, LIME, CLOUD, BEIGE]
 
 var _grid := GridMath.new(PROFILE.map_size)
 var _agents: Array[Dictionary] = []
+var _waves: Array[Dictionary] = []
 var _sources: Array[Vector3] = []
 var _sinks: Array[Vector3] = []
 var _snapshot: Dictionary = {}
-var _spawn_budget := 0.0
+var _last_wave_serial := -1
 var _refresh_left := 0.0
 var _agents_root: Node3D
 var _body_mesh: CapsuleMesh
@@ -61,18 +62,59 @@ func get_agent_count() -> int:
     return _agents.size()
 
 
+## Nombre de vagues encore en route.
+func get_wave_count() -> int:
+    return _waves.size()
+
+
 func _on_resources_changed(snapshot: Dictionary) -> void:
     _snapshot = snapshot
     _refresh_left = 0.0
+    _watch_waves(snapshot)
+
+
+## Une vague est un versement : on la joue une seule fois.
+func _watch_waves(snapshot: Dictionary) -> void:
+    var serial := int(snapshot.get("wave_serial", 0))
+    if _last_wave_serial < 0:
+        _last_wave_serial = serial
+        return
+    if serial <= _last_wave_serial:
+        return
+    _last_wave_serial = serial
+    _launch_wave(float(snapshot.get("wave_amount", 0.0)), snapshot)
+
+
+func _launch_wave(revenue: float, snapshot: Dictionary) -> void:
+    if _waves.size() >= MAX_PENDING_WAVES:
+        return
+    if _sources.is_empty() or _sinks.is_empty():
+        return
+
+    var price := maxf(0.01, float(snapshot.get("price_per_unit", 0.0)))
+    var units := absf(revenue) / price
+    var agents := clampi(int(round(units / UNITS_PER_TRIP)), 1, MAX_AGENTS_PER_WAVE)
+    if revenue == 0.0:
+        return
+
+    _waves.append({"remaining": agents, "revenue": revenue})
+    var index := _waves.size() - 1
+    for order in agents:
+        if _agents.size() >= MAX_AGENTS:
+            _waves[index]["remaining"] = int(_waves[index]["remaining"]) - 1
+            continue
+        _spawn_one(index, order, agents)
 
 
 func _on_run_started(_seed: int) -> void:
     _clear_agents()
+    _last_wave_serial = -1
 
 
 func _on_game_loaded(_slot: int, success: bool) -> void:
     if success:
         _clear_agents()
+    _last_wave_serial = -1
     _refresh_left = 0.0
 
 
@@ -87,7 +129,6 @@ func _process(delta: float) -> void:
         _refresh_left = TARGET_REFRESH_SECONDS
 
     _update_agents(delta)
-    _spawn_agents(delta, speed)
 
 
 func _refresh_targets() -> void:
@@ -106,28 +147,9 @@ func _refresh_targets() -> void:
             _sinks.append(center)
 
 
-func _spawn_agents(delta: float, speed: float) -> void:
+func _spawn_one(wave_index: int, order: int, total: int) -> void:
     if _sources.is_empty() or _sinks.is_empty():
-        _spawn_budget = 0.0
         return
-    if _agents.size() >= MAX_AGENTS:
-        _spawn_budget = 0.0
-        return
-
-    var sold_per_min := float(_snapshot.get("sold_per_min", 0.0))
-    if sold_per_min <= 0.0:
-        _spawn_budget = 0.0
-        return
-
-    var per_second := sold_per_min / 60.0 / UNITS_PER_TRIP * speed
-    var rate := clampf(per_second, 0.0, MAX_SPAWN_RATE)
-    _spawn_budget += rate * delta
-    while _spawn_budget >= 1.0 and _agents.size() < MAX_AGENTS:
-        _spawn_budget -= 1.0
-        _spawn_one(speed)
-
-
-func _spawn_one(speed: float) -> void:
     var source := _sources[randi() % _sources.size()]
     var sink := _nearest(source, _sinks)
     var direction := (sink - source).normalized()
@@ -136,8 +158,7 @@ func _spawn_one(speed: float) -> void:
 
     var start := source + direction * DOOR_OFFSET
     var end := sink - direction * DOOR_OFFSET
-    var distance := start.distance_to(end)
-    if distance < 0.5:
+    if start.distance_to(end) < 0.5:
         return
 
     var agent := _create_agent()
@@ -145,43 +166,38 @@ func _spawn_one(speed: float) -> void:
     agent.position = start
     agent.rotation.y = atan2(direction.x, direction.z)
 
-    var walk_speed := minf(WALK_SPEED * speed, WALK_SPEED_MAX)
+    # Un leger decalage d'ordre evite que tous les agents se superposent.
+    var spread := 0.35 * (float(order) / float(maxi(1, total - 1)) - 0.5)
+    var side := Vector3(-direction.z, 0.0, direction.x) * spread
     _agents.append(
         {
             "node": agent,
-            "start": start,
-            "end": end,
+            "start": start + side,
+            "end": end + side,
             "progress": 0.0,
-            "duration": distance / walk_speed,
-            "revenue": _trip_revenue(),
+            "duration": WALK_SECONDS,
+            "wave": wave_index,
         }
     )
 
 
-func _trip_revenue() -> int:
-    var price := float(_snapshot.get("price_per_unit", 0.0))
-    var amount := price * UNITS_PER_TRIP
-    return maxi(1, int(round(amount)))
-
-
 func _update_agents(delta: float) -> void:
-    var finished: Array[Dictionary] = []
+    var arrived: Array[Dictionary] = []
     for entry in _agents:
         entry["progress"] = float(entry["progress"]) + delta / float(entry["duration"])
         var progress := float(entry["progress"])
         if progress >= 1.0:
-            finished.append(entry)
+            arrived.append(entry)
             continue
         _place_agent(entry, progress)
-    if finished.is_empty():
+    if arrived.is_empty():
         return
 
-    for entry in finished:
+    for entry in arrived:
         var node: Node3D = entry["node"]
-        _show_gain(node.position, int(entry["revenue"]))
         node.queue_free()
         _agents.erase(entry)
-        EventBus.slop_sold.emit(int(entry["revenue"]))
+        _complete_arrival(int(entry["wave"]))
 
 
 func _place_agent(entry: Dictionary, progress: float) -> void:
@@ -190,6 +206,23 @@ func _place_agent(entry: Dictionary, progress: float) -> void:
     var end: Vector3 = entry["end"]
     node.position = start.lerp(end, progress)
     node.position.y = absf(sin(progress * PI * BOUNCE_COUNT)) * BOUNCE_HEIGHT
+
+
+## Une vague est reglee quand tous ses agents sont arrives.
+func _complete_arrival(wave_index: int) -> void:
+    if wave_index < 0 or wave_index >= _waves.size():
+        return
+    var wave: Dictionary = _waves[wave_index]
+    wave["remaining"] = int(wave["remaining"]) - 1
+    if int(wave["remaining"]) > 0:
+        return
+
+    var revenue := int(round(float(wave["revenue"])))
+    var at: Vector3 = _sinks[0]
+    if not _sinks.is_empty():
+        at = _sinks[0]
+    _show_gain(at, revenue)
+    EventBus.slop_sold.emit(revenue)
 
 
 func _nearest(origin: Vector3, candidates: Array[Vector3]) -> Vector3:
@@ -209,7 +242,7 @@ func _clear_agents() -> void:
         if is_instance_valid(node):
             node.queue_free()
     _agents.clear()
-    _spawn_budget = 0.0
+    _waves.clear()
 
 
 # --- Construction des agents ----------------------------------------------
@@ -273,23 +306,23 @@ func _create_agent() -> Node3D:
     return agent
 
 
-## Montant flottant au-dessus du hub, pour que la vente se voie.
+## Montant de la vague au-dessus du hub : c'est le paiement qui tombe.
 func _show_gain(at: Vector3, revenue: int) -> void:
     var label := Label3D.new()
     label.name = "Gain"
-    label.text = "+%d $" % revenue
-    label.font_size = 64
-    label.pixel_size = 0.011
+    label.text = ("+%d $" if revenue >= 0 else "%d $") % revenue
+    label.font_size = 96
+    label.pixel_size = 0.014
     label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     label.no_depth_test = true
-    label.outline_size = 10
+    label.outline_size = 14
     label.outline_modulate = INK
-    label.modulate = GOLD
-    label.position = at + Vector3(0.0, 1.8, 0.0)
+    label.modulate = GOLD if revenue >= 0 else Color("#FF6B6B")
+    label.position = at + Vector3(0.0, 2.2, 0.0)
     _agents_root.add_child(label)
 
     var tween := label.create_tween()
     tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-    tween.tween_property(label, "position:y", label.position.y + 1.4, LABEL_LIFETIME)
+    tween.tween_property(label, "position:y", label.position.y + 1.6, LABEL_LIFETIME)
     tween.parallel().tween_property(label, "modulate:a", 0.0, LABEL_LIFETIME)
     tween.tween_callback(label.queue_free)

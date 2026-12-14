@@ -1,14 +1,10 @@
 extends Node
-## Test headless du flux d'agents : apparition, trajet et recette a l'arrivee.
+## Test headless des vagues d'agents : une vague par versement, une arrivee groupee.
 ##
 ## Lance par tests/run_all.sh via tests/run_node_test.gd, pour disposer des
 ## autoloads (EventBus, GameState) au chargement du script.
 
-const SNAPSHOT := {
-    "speed": 1.0,
-    "sold_per_min": 600.0,
-    "price_per_unit": 8.0,
-}
+const PRICE := 8.0
 
 var _failures := 0
 var _gains: Array[int] = []
@@ -21,44 +17,62 @@ func _ready() -> void:
     _check(flow != null, "noeud SlopFlow absent de main.tscn")
     if flow != null:
         _test_without_hub(flow)
-        _test_with_buildings(flow)
+        _test_wave(flow)
 
     if _failures > 0:
         push_error("test_slop_flow: %d erreur(s)" % _failures)
         get_tree().quit(1)
         return
-    print("test_slop_flow: flux OK")
+    print("test_slop_flow: vagues OK")
     get_tree().quit(0)
+
+
+func _snapshot(serial: int, amount: float) -> Dictionary:
+    return {
+        "speed": 1.0,
+        "sold_per_min": 600.0,
+        "price_per_unit": PRICE,
+        "wave_serial": serial,
+        "wave_amount": amount,
+    }
 
 
 func _test_without_hub(flow: Node3D) -> void:
     EventBus.placement_confirmed.emit(&"desk", Vector2i(2, 2))
-    flow._on_resources_changed(SNAPSHOT)
-    flow._refresh_targets()
+    flow._on_resources_changed(_snapshot(0, 0.0))
+    flow._on_resources_changed(_snapshot(1, 120.0))
     for index in 10:
         flow._process(0.2)
     _check(flow.get_agent_count() == 0, "des agents circulent sans hub")
+    _check(flow.get_wave_count() == 0, "une vague part sans hub")
 
 
-func _test_with_buildings(flow: Node3D) -> void:
+func _test_wave(flow: Node3D) -> void:
     EventBus.placement_confirmed.emit(&"hub", Vector2i(8, 2))
     EventBus.slop_sold.connect(_on_slop_sold)
-    flow._on_resources_changed(SNAPSHOT)
+    flow._on_resources_changed(_snapshot(1, 0.0))
     flow._refresh_targets()
-    for index in 10:
-        flow._process(0.2)
-    _check(flow.get_agent_count() > 0, "aucun agent entre le bureau et le hub")
 
-    flow._on_resources_changed({"speed": 1.0, "sold_per_min": 0.0, "price_per_unit": 8.0})
+    flow._on_resources_changed(_snapshot(2, 96.0))
+    for index in 10:
+        flow._process(0.1)
+    _check(flow.get_agent_count() > 1, "une vague lance plusieurs agents")
+    _check(flow.get_wave_count() == 1, "la vague est suivie")
+
     var guard := 0
     while flow.get_agent_count() > 0 and guard < 400:
         flow._process(0.1)
         guard += 1
-    _check(flow.get_agent_count() == 0, "les agents ne disparaissent jamais")
-    _check(not _gains.is_empty(), "aucune vente emise a l'arrivee")
-    if not _gains.is_empty():
-        _check(_gains[0] > 0, "montant de vente nul")
+    _check(flow.get_agent_count() == 0, "les agents terminent leur trajet")
+    _check(_gains.size() == 1, "un seul paiement par vague")
+    if _gains.size() == 1:
+        _check(_gains[0] == 96, "le paiement vaut le montant de la vague")
     _check(_has_gain_label(flow), "aucun montant flottant a l'arrivee")
+
+    flow._on_resources_changed(_snapshot(2, 96.0))
+    for index in 10:
+        flow._process(0.1)
+    _check(flow.get_agent_count() == 0, "un versement deja joue ne rejoue pas")
 
 
 func _has_gain_label(flow: Node3D) -> bool:

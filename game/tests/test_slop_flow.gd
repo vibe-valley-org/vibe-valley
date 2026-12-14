@@ -58,6 +58,14 @@ func _test_with_buildings(flow: Node3D) -> void:
     _check(not _gains.is_empty(), "aucune vente emise a l'arrivee")
     if not _gains.is_empty():
         _check(_gains[0] > 0, "montant de vente nul")
+    _check(_has_gain_label(flow), "aucun montant flottant a l'arrivee")
+
+
+func _has_gain_label(flow: Node3D) -> bool:
+    for child in flow._agents_root.get_children():
+        if child is Label3D and (child as Label3D).text.begins_with("+"):
+            return true
+    return false
 
 
 func _on_slop_sold(revenue: int) -> void:

@@ -216,19 +216,19 @@ func _clear_agents() -> void:
 
 func _build_resources() -> void:
     _body_mesh = CapsuleMesh.new()
-    _body_mesh.radius = 0.17
-    _body_mesh.height = 0.52
+    _body_mesh.radius = 0.28
+    _body_mesh.height = 0.86
     _body_mesh.radial_segments = 8
     _body_mesh.rings = 2
 
     _hat_mesh = CylinderMesh.new()
-    _hat_mesh.top_radius = 0.1
-    _hat_mesh.bottom_radius = 0.19
-    _hat_mesh.height = 0.12
+    _hat_mesh.top_radius = 0.16
+    _hat_mesh.bottom_radius = 0.32
+    _hat_mesh.height = 0.18
     _hat_mesh.radial_segments = 6
 
     _cube_mesh = BoxMesh.new()
-    _cube_mesh.size = Vector3(0.16, 0.16, 0.16)
+    _cube_mesh.size = Vector3(0.26, 0.26, 0.26)
 
     for color in BODY_COLORS:
         _body_materials.append(_matte(color))
@@ -254,20 +254,20 @@ func _create_agent() -> Node3D:
     var body := MeshInstance3D.new()
     body.mesh = _body_mesh
     body.material_override = _body_materials[randi() % _body_materials.size()]
-    body.position.y = 0.26
+    body.position.y = 0.43
     agent.add_child(body)
 
     var hat := MeshInstance3D.new()
     hat.mesh = _hat_mesh
     hat.material_override = _ink_material
-    hat.position.y = 0.58
+    hat.position.y = 0.95
     agent.add_child(hat)
 
     var slop := MeshInstance3D.new()
     slop.name = "Slop"
     slop.mesh = _cube_mesh
     slop.material_override = _lime_material
-    slop.position = Vector3(0.0, 0.34, 0.26)
+    slop.position = Vector3(0.0, 0.55, 0.42)
     agent.add_child(slop)
 
     return agent
@@ -278,18 +278,18 @@ func _show_gain(at: Vector3, revenue: int) -> void:
     var label := Label3D.new()
     label.name = "Gain"
     label.text = "+%d $" % revenue
-    label.font_size = 48
-    label.pixel_size = 0.006
+    label.font_size = 64
+    label.pixel_size = 0.011
     label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     label.no_depth_test = true
     label.outline_size = 10
     label.outline_modulate = INK
     label.modulate = GOLD
-    label.position = at + Vector3(0.0, 1.4, 0.0)
+    label.position = at + Vector3(0.0, 1.8, 0.0)
     _agents_root.add_child(label)
 
     var tween := label.create_tween()
     tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-    tween.tween_property(label, "position:y", label.position.y + 1.1, LABEL_LIFETIME)
+    tween.tween_property(label, "position:y", label.position.y + 1.4, LABEL_LIFETIME)
     tween.parallel().tween_property(label, "modulate:a", 0.0, LABEL_LIFETIME)
     tween.tween_callback(label.queue_free)

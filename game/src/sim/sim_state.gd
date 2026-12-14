@@ -6,6 +6,20 @@ extends RefCounted
 
 const TICKS_PER_SECOND := 10
 const DT_SECONDS := 0.1
+## Source unique des vitesses acceptées, partagée avec `GameState`.
+const ALLOWED_SPEEDS := [0.0, 1.0, 2.0, 4.0]
+## Bornes des champs flottants non structurants : nom -> [min, max].
+const OPTIONAL_FLOAT_BOUNDS := {
+    "commercial_revenue": [0.0, INF],
+    "compute": [0.0, INF],
+    "hype": [0.0, 100.0],
+    "reputation": [0.0, 100.0],
+    "slopshare": [0.0, 100.0],
+}
+const DEFAULT_SLOP_METER := 50
+## Les seeds et compteurs doivent rester sous 2^53 pour survivre à un JSON
+## qui ne connaît que des flottants.
+const MAX_SAFE_INTEGER := 9007199254740992
 
 var tick: int = 0
 var run_time_s: float = 0.0
@@ -184,9 +198,12 @@ func increment_purchase_count(id: StringName) -> void:
 
 func to_save_data() -> Dictionary:
     # `compute` est un flux : sa valeur sauvegardée sera retirée en v2 (#45).
+    # `run_time_s` n'est plus écrit : il se dérive du tick, une seconde source
+    # de vérité ne peut que diverger. La lecture reste tolérante.
+    # Le seed est écrit en chaîne : le JSON ne connaît que des flottants et
+    # deux seeds distincts au-delà de 2^53 convergeraient.
     return {
         "tick": tick,
-        "run_time_s": run_time_s,
         "cash": cash,
         "commercial_revenue": commercial_revenue,
         "compute": compute,
@@ -195,7 +212,7 @@ func to_save_data() -> Dictionary:
         "slopshare": slopshare,
         "slop_meter": slop_meter,
         "speed": speed,
-        "run_seed": run_seed,
+        "run_seed": str(run_seed),
         "act": act,
         "victory": victory,
         "finished": finished,
@@ -205,79 +222,174 @@ func to_save_data() -> Dictionary:
 
 
 func from_save_data(data: Dictionary) -> bool:
-    for key in ["tick", "slop_meter", "run_seed", "act"]:
-        if not data.has(key) or not _is_int_value(data[key]):
-            return false
-    for key in ["run_time_s", "cash", "compute", "hype", "reputation", "slopshare", "speed"]:
-        if not data.has(key) or not _is_finite_number(data[key]):
-            return false
+    var values := validate_save_data(data)
+    if values.is_empty():
+        return false
+    _apply_save_values(values)
+    return true
 
-    var saved_revenue := 0.0
-    if data.has("commercial_revenue"):
-        if not _is_finite_number(data["commercial_revenue"]):
-            return false
-        saved_revenue = float(data["commercial_revenue"])
-        if saved_revenue < 0.0:
-            return false
+
+## Valide un état sauvegardé et renvoie ses valeurs normalisées, ou `{}` si
+## l'état est invalide. `SaveManager.slot_info` passe par ici : le chargement
+## et l'aperçu d'un slot partagent exactement la même validation.
+##
+## Deux niveaux, volontairement différents :
+## - champs structurants (tick, cash, run_seed, act, speed) : obligatoires et
+##   stricts, leur absence rend la sauvegarde inutilisable ;
+## - champs non structurants : une clé absente prend sa valeur par défaut, une
+##   clé présente doit rester valide. C'est ce qui permet de retirer `compute`
+##   en v2 (#45) sans invalider les sauvegardes v1.
+func validate_save_data(data: Dictionary) -> Dictionary:
+    var required := _read_required(data)
+    if required.is_empty():
+        return {}
+    var optional := _read_optional(data)
+    if optional.is_empty():
+        return {}
+    required.merge(optional)
+    return required if _is_coherent(required) else {}
+
+
+## Champs structurants : absents, mal typés ou hors bornes, on refuse l'état.
+func _read_required(data: Dictionary) -> Dictionary:
+    if not data.has("tick") or not _is_int_value(data["tick"]) or int(data["tick"]) < 0:
+        return {}
+    if not data.has("cash") or not _is_finite_number(data["cash"]):
+        return {}
+    if not data.has("act") or not _is_int_value(data["act"]):
+        return {}
+    if int(data["act"]) < 1 or int(data["act"]) > 3:
+        return {}
+    if not data.has("speed") or not _is_finite_number(data["speed"]):
+        return {}
+    if not is_allowed_speed(float(data["speed"])):
+        return {}
+    if not data.has("run_seed"):
+        return {}
+    var seed := _read_seed(data["run_seed"])
+    if seed.is_empty():
+        return {}
+    return {
+        "tick": int(data["tick"]),
+        "cash": float(data["cash"]),
+        "act": int(data["act"]),
+        "speed": float(data["speed"]),
+        "run_seed": int(seed.value),
+    }
+
+
+## Lit le seed. Format v1 : chaîne d'entier exacte. Un nombre reste accepté
+## pour les sauvegardes v0, à condition qu'il soit entier et sous 2^53.
+func _read_seed(value) -> Dictionary:
+    var number := 0
+    match typeof(value):
+        TYPE_STRING:
+            if not String(value).is_valid_int():
+                return {}
+            number = String(value).to_int()
+        TYPE_INT:
+            number = int(value)
+        TYPE_FLOAT:
+            var float_value := float(value)
+            if is_nan(float_value) or is_inf(float_value) or float_value != floor(float_value):
+                return {}
+            if absf(float_value) >= float(MAX_SAFE_INTEGER):
+                return {}
+            number = int(float_value)
+        _:
+            return {}
+    if absi(number) >= MAX_SAFE_INTEGER:
+        return {}
+    return { "value": number }
+
+
+## Champs non structurants : valeur par défaut si absents, validation du type et
+## des bornes seulement s'ils sont présents.
+func _read_optional(data: Dictionary) -> Dictionary:
+    var values := {}
+    for key in OPTIONAL_FLOAT_BOUNDS:
+        var read := _read_optional_float(data, key, OPTIONAL_FLOAT_BOUNDS[key])
+        if read.is_empty():
+            return {}
+        values[key] = float(read.value)
+
+    var meter := _read_optional_int(data, "slop_meter", DEFAULT_SLOP_METER, 0, 100)
+    if meter.is_empty():
+        return {}
+    values["slop_meter"] = int(meter.value)
 
     var end_state := _read_end_state(data)
     if end_state.is_empty():
-        return false
+        return {}
+    return values.merged(end_state)
 
-    var saved_tick := int(data.tick)
-    var saved_time := float(data.run_time_s)
-    var saved_cash := float(data.cash)
-    var saved_compute := float(data.compute)
-    var saved_hype := float(data.hype)
-    var saved_reputation := float(data.reputation)
-    var saved_slopshare := float(data.slopshare)
-    var saved_meter := int(data.slop_meter)
-    var saved_speed := float(data.speed)
-    var saved_seed := int(data.run_seed)
-    var saved_act := int(data.act)
 
-    if saved_tick < 0 or saved_time < 0.0:
-        return false
-    if saved_compute < 0.0:
-        return false
-    if saved_hype < 0.0 or saved_hype > 100.0:
-        return false
-    if saved_reputation < 0.0 or saved_reputation > 100.0:
-        return false
-    if saved_slopshare < 0.0 or saved_slopshare > 100.0:
-        return false
-    if saved_meter < 0 or saved_meter > 100:
-        return false
-    if saved_act < 1 or saved_act > 3:
-        return false
-    if not _is_allowed_speed(saved_speed):
-        return false
+func _read_optional_float(data: Dictionary, key: String, bounds: Array) -> Dictionary:
+    if not data.has(key):
+        return { "value": 0.0 }
+    if not _is_finite_number(data[key]):
+        return {}
+    var number := float(data[key])
+    if number < float(bounds[0]) or number > float(bounds[1]):
+        return {}
+    return { "value": number }
 
+
+func _read_optional_int(data: Dictionary, key: String, fallback: int, low: int, high: int) -> Dictionary:
+    if not data.has(key):
+        return { "value": fallback }
+    if not _is_int_value(data[key]):
+        return {}
+    var number := int(data[key])
+    if number < low or number > high:
+        return {}
+    return { "value": number }
+
+
+## Bornes et invariants des valeurs lues.
+func _is_coherent(values: Dictionary) -> bool:
+    if int(values.tick) < 0:
+        return false
+    if float(values.compute) < 0.0:
+        return false
+    if float(values.hype) < 0.0 or float(values.hype) > 100.0:
+        return false
+    if float(values.reputation) < 0.0 or float(values.reputation) > 100.0:
+        return false
+    if float(values.slopshare) < 0.0 or float(values.slopshare) > 100.0:
+        return false
+    if int(values.slop_meter) < 0 or int(values.slop_meter) > 100:
+        return false
+    if int(values.act) < 1 or int(values.act) > 3:
+        return false
+    return is_allowed_speed(float(values.speed))
+
+
+func _apply_save_values(values: Dictionary) -> void:
     # La sauvegarde v1 ne contient pas les bâtiments. La v2 les ajoute (#45).
     # Un acte 3 chargé sans campus reste acte 3 : l'invariant sera revérifié en v2.
     clear_buildings()
 
-    tick = saved_tick
+    tick = int(values.tick)
     run_time_s = tick * DT_SECONDS
-    cash = saved_cash
-    commercial_revenue = saved_revenue
+    cash = float(values.cash)
+    commercial_revenue = float(values.commercial_revenue)
     # La fenêtre de 60 s est reconstruite après le chargement. #45 v2.
     commercial_revenue_60s = 0.0
     recent_revenue.clear()
-    compute = saved_compute
-    hype = saved_hype
-    reputation = saved_reputation
-    slopshare = saved_slopshare
-    slop_meter = saved_meter
-    speed = saved_speed
-    run_seed = saved_seed
-    act = saved_act
-    victory = bool(end_state.victory)
-    finished = bool(end_state.finished)
-    cash_negative_ticks = int(end_state.cash_negative_ticks)
-    zero_reputation_ticks = int(end_state.zero_reputation_ticks)
+    compute = float(values.compute)
+    hype = float(values.hype)
+    reputation = float(values.reputation)
+    slopshare = float(values.slopshare)
+    slop_meter = int(values.slop_meter)
+    speed = float(values.speed)
+    run_seed = int(values.run_seed)
+    act = int(values.act)
+    victory = bool(values.victory)
+    finished = bool(values.finished)
+    cash_negative_ticks = int(values.cash_negative_ticks)
+    zero_reputation_ticks = int(values.zero_reputation_ticks)
     _reset_rates()
-    return true
 
 
 ## Lit l'état de fin de run. Une clé absente garde la valeur par défaut de la v1,
@@ -312,7 +424,7 @@ func _is_int_value(value) -> bool:
     if typeof(value) != TYPE_FLOAT:
         return false
     var number := float(value)
-    return not is_nan(number) and not is_inf(number) and is_equal_approx(number, round(number))
+    return not is_nan(number) and not is_inf(number) and number == floor(number)
 
 
 func _is_finite_number(value) -> bool:
@@ -323,7 +435,12 @@ func _is_finite_number(value) -> bool:
 
 
 func _is_allowed_speed(value: float) -> bool:
-    for allowed in [0.0, 1.0, 2.0, 4.0]:
+    return is_allowed_speed(value)
+
+
+## Règle unique des vitesses : `GameState` et le chargement passent par ici.
+static func is_allowed_speed(value: float) -> bool:
+    for allowed in ALLOWED_SPEEDS:
         if is_equal_approx(value, allowed):
             return true
     return false

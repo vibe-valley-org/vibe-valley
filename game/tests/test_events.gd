@@ -307,6 +307,9 @@ func _test_game_state_suspension() -> void:
         _triggered_ids.clear()
         GameState.request_new_run(seed_value)
         GameState._events.choice_events_enabled = true
+        # Backstop : le drapeau de production est rendu même si une assertion
+        # interrompt le test avant la restauration explicite en fin de bloc.
+        _restore_choice_events.call_deferred()
         for i in range(1800):
             GameState._on_tick()
 
@@ -324,7 +327,11 @@ func _test_game_state_suspension() -> void:
             var tick_after: int = int(GameState.get_snapshot().tick)
             GameState._on_tick()
             _expect(GameState.get_snapshot().tick == tick_after + 1, "tick reprend après choix")
-        GameState._events.choice_events_enabled = false
+        _restore_choice_events()
+
+
+func _restore_choice_events() -> void:
+    GameState._events.choice_events_enabled = false
 
 
 func _test_burnout_sleep() -> void:

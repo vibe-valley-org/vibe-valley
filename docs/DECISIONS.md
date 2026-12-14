@@ -55,6 +55,8 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 | D-047 | 2026-12-14 | **L'histoire s'ouvre en cartes plein écran, puis en bandeaux.** Trois chapitres bloquants au démarrage d'une run (`src/ui/story_panel.gd`), avec une action qui lance le placement. Ensuite, premier virement et changements d'acte arrivent en bandeaux non bloquants, qui ne captent aucun clic. | Un joueur qui découvre le jeu a besoin d'un cadre ; un joueur qui joue n'a pas besoin qu'on lui bloque l'écran au milieu d'un clic. | Validé |
 | D-048 | 2026-12-14 | **Tout état critique se voit sans lire.** Hub saturé : pile de slop devant le quai et enseigne d'alerte clignotante. Rack qui calcule : LED qui battent et ventilateurs qui tournent. Bureau qui travaille : écrans qui respirent. | La règle de D-044 vaut pour le texte ; dans le monde, la sanction doit se lire en une seconde, sans ouvrir un panneau. | Validé |
 
+| D-049 | 2026-12-14 | **La carte est habitée à l'intérieur et aux abords.** Touffes, cailloux et plaques de terre semés entre 17 et 29 m du centre, clôture à poteaux, panneau de chantier au bord, maisons voisines hors terrain, collines et route. Les détails ne bloquent aucune case : un bâtiment posé dessus les recouvre. | À la taille de caméra de la démo, on ne voyait que la grille : le joueur bâtissait au milieu de rien. Le décor se lit maintenant sans dézoomer, et rien ne change aux règles de placement. | Validé |
+
 ## Modèle
 
 ```text

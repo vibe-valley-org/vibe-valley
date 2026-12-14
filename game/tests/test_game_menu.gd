@@ -13,8 +13,10 @@ func _initialize() -> void:
 func _test_menu() -> void:
     var previous_locale := TranslationServer.get_locale()
     var main: Node = load("res://scenes/main.tscn").instantiate()
-    root.add_child(main)
     var menu: CanvasLayer = main.get_node("GameMenu")
+    var prefs_path := "user://test_menu_%d.cfg" % OS.get_process_id()
+    menu._preferences.path = prefs_path
+    root.add_child(main)
     var state := root.get_node("GameState")
     _expect(menu._title_panel.visible, "Titre visible")
     _expect(state.get_snapshot().speed == 0.0, "Titre en pause")
@@ -30,6 +32,7 @@ func _test_menu() -> void:
     menu._show_options()
     menu._set_language("en")
     _expect(TranslationServer.get_locale() == "en", "Anglais sélectionné")
+    DirAccess.remove_absolute(prefs_path)
     menu._back()
     _expect(menu._title_panel.visible, "Retour au titre")
     var saves := root.get_node("SaveManager")

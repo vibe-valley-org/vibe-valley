@@ -67,68 +67,76 @@ func _build() -> void:
     _triangles = builder.triangle_count()
 
 
-## Tapis rond et son liseré lumineux, base de lecture de l'emprise.
+## Tapis clair, bordure or, un seul trait lime pour rappeler la charte.
 func _add_rug(builder: FlatMeshBuilder) -> void:
     builder.add_box(Vector3(0, 0.02, 0), Vector3(3.4, 0.04, 3.4), &"ink")
     builder.add_box(Vector3(0, 0.045, 0), Vector3(3.0, 0.02, 3.0), &"beige")
     for side in [-1.0, 1.0]:
-        builder.add_box(Vector3(side * 1.45, 0.05, 0), Vector3(0.12, 0.04, 3.0), &"lime")
-        builder.add_box(Vector3(0, 0.05, side * 1.45), Vector3(3.0, 0.04, 0.12), &"lime")
+        builder.add_box(Vector3(side * 1.46, 0.05, 0), Vector3(0.1, 0.04, 2.94), &"gold")
+        builder.add_box(Vector3(0, 0.05, side * 1.46), Vector3(2.94, 0.04, 0.1), &"gold")
+    builder.add_box(Vector3(0, 0.05, 1.52), Vector3(2.9, 0.03, 0.04), &"lime")
 
 
-## Pouf : quatre assises empilees et inclinees pour une forme de goutte.
+## Pouf : trois couches qui s'affaissent, coussin clair et traversin lime.
 func _add_pouf(builder: FlatMeshBuilder) -> void:
-    builder.add_box(Vector3(-0.25, 0.16, 0.15), Vector3(1.5, 0.3, 1.5), &"gold")
+    builder.add_box(Vector3(-0.25, 0.19, 0.2), Vector3(1.55, 0.34, 1.5), &"gold")
     builder.add_box(
-        Vector3(-0.25, 0.36, 0.15),
-        Vector3(1.3, 0.24, 1.3),
+        Vector3(-0.25, 0.4, 0.15),
+        Vector3(1.34, 0.24, 1.3),
         &"gold",
-        Basis(Vector3.RIGHT, deg_to_rad(6.0))
+        Basis(Vector3.RIGHT, deg_to_rad(7.0))
     )
     builder.add_box(
-        Vector3(-0.25, 0.52, 0.05),
-        Vector3(1.05, 0.18, 1.05),
+        Vector3(-0.28, 0.55, 0.02),
+        Vector3(1.06, 0.18, 1.04),
         &"gold",
-        Basis(Vector3.LEFT, deg_to_rad(10.0))
+        Basis(Vector3.LEFT, deg_to_rad(11.0))
     )
     builder.add_box(
-        Vector3(-0.2, 0.62, -0.05),
-        Vector3(0.8, 0.1, 0.8),
-        &"beige",
-        Basis(Vector3.RIGHT, deg_to_rad(-14.0))
+        Vector3(-0.28, 0.64, -0.02),
+        Vector3(0.86, 0.1, 0.86),
+        &"cloud",
+        Basis(Vector3.RIGHT, deg_to_rad(-13.0))
     )
-    builder.add_box(Vector3(-0.25, 0.08, 0.15), Vector3(1.56, 0.06, 1.56), &"ink")
+    builder.add_box(
+        Vector3(-0.28, 0.72, 0.42),
+        Vector3(0.62, 0.14, 0.3),
+        &"lime",
+        Basis(Vector3.RIGHT, deg_to_rad(-24.0))
+    )
+    builder.add_box(Vector3(-0.25, 0.06, 0.2), Vector3(1.6, 0.06, 1.55), &"ink")
 
 
-## Lampe de sol : pied, bras, abat-jour et ampoule allumee.
+## Lampe de sol : pied, bras, abat-jour conique et bulbe allumee.
 func _add_lamp(builder: FlatMeshBuilder) -> void:
-    builder.add_box(Vector3(1.25, 0.06, -1.15), Vector3(0.5, 0.1, 0.5), &"ink")
-    builder.add_box(Vector3(1.25, 0.9, -1.15), Vector3(0.09, 1.7, 0.09), &"ink")
-    builder.add_box(Vector3(1.25, 1.72, -1.15), Vector3(0.7, 0.16, 0.7), &"gold")
-    builder.add_box(Vector3(1.25, 1.6, -1.15), Vector3(0.52, 0.14, 0.52), &"bulb")
-    builder.add_box(Vector3(1.25, 0.32, -1.15), Vector3(0.34, 0.06, 0.34), &"gold")
+    builder.add_box(Vector3(1.3, 0.05, -1.15), Vector3(0.46, 0.08, 0.46), &"ink")
+    builder.add_box(Vector3(1.3, 0.85, -1.15), Vector3(0.08, 1.6, 0.08), &"ink")
+    builder.add_box(Vector3(1.3, 1.62, -1.15), Vector3(0.5, 0.12, 0.5), &"gold")
+    builder.add_box(Vector3(1.3, 1.78, -1.15), Vector3(0.34, 0.2, 0.34), &"gold")
+    builder.add_box(Vector3(1.3, 1.66, -1.15), Vector3(0.3, 0.04, 0.3), &"bulb")
+    builder.add_box(Vector3(1.3, 0.3, -1.15), Vector3(0.3, 0.05, 0.3), &"gold")
 
 
-## Table basse, mug et petite plante.
+## Table basse beige, mug et petite plante grasse.
 func _add_side_table(builder: FlatMeshBuilder) -> void:
-    builder.add_box(Vector3(-1.25, 0.34, -0.95), Vector3(0.9, 0.06, 0.9), &"cloud")
-    builder.add_box(Vector3(-1.25, 0.17, -0.95), Vector3(0.1, 0.34, 0.1), &"ink")
-    builder.add_box(Vector3(-1.25, 0.03, -0.95), Vector3(0.5, 0.06, 0.5), &"ink")
-    builder.add_box(Vector3(-1.5, 0.42, -1.1), Vector3(0.2, 0.12, 0.2), &"lime")
-    builder.add_box(Vector3(-1.5, 0.49, -1.1), Vector3(0.16, 0.02, 0.16), &"ink")
-    builder.add_box(Vector3(-1.05, 0.44, -0.8), Vector3(0.16, 0.16, 0.16), &"gold")
+    builder.add_box(Vector3(-1.2, 0.34, -0.85), Vector3(0.85, 0.06, 0.85), &"beige")
+    builder.add_box(Vector3(-1.2, 0.18, -0.85), Vector3(0.09, 0.34, 0.09), &"ink")
+    builder.add_box(Vector3(-1.2, 0.02, -0.85), Vector3(0.46, 0.05, 0.46), &"ink")
+    builder.add_box(Vector3(-1.45, 0.45, -1.0), Vector3(0.18, 0.16, 0.18), &"cloud")
+    builder.add_box(Vector3(-1.45, 0.54, -1.0), Vector3(0.05, 0.04, 0.05), &"lime")
+    builder.add_box(Vector3(-0.95, 0.41, -0.72), Vector3(0.14, 0.08, 0.14), &"gold")
 
 
 ## Deux coussins jetes au sol.
 func _add_cushions(builder: FlatMeshBuilder) -> void:
     builder.add_box(
-        Vector3(0.75, 0.1, 1.3),
+        Vector3(0.8, 0.1, 1.25),
         Vector3(0.52, 0.14, 0.52),
         &"cloud",
         Basis(Vector3.UP, deg_to_rad(22.0))
     )
     builder.add_box(
-        Vector3(-1.35, 0.09, 1.15),
+        Vector3(-1.3, 0.09, 1.1),
         Vector3(0.46, 0.12, 0.46),
         &"lime",
         Basis(Vector3.UP, deg_to_rad(-14.0))

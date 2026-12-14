@@ -3,6 +3,9 @@ name: tests
 # Deux jobs obligatoires : les règles du dépôt sans Godot, puis la suite
 # headless. La version de Godot est verrouillée ici et dans project.godot :
 # une montée de version se fait aux deux endroits en même temps.
+#
+# L'organisation exige des actions épinglées à un SHA complet.
+# 11d5960a326750d5838078e36cf38b85af677262 = actions/checkout v4.4.0.
 
 on:
   pull_request:
@@ -29,7 +32,7 @@ jobs:
 
     steps:
       - name: Récupère le dépôt
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
       - name: Vérifie les règles d'AGENTS.md
         run: bash game/tests/check_rules.sh
@@ -54,7 +57,7 @@ jobs:
 
     steps:
       - name: Récupère le dépôt
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
       - name: Installe Godot ${{ env.GODOT_VERSION }}
         run: |

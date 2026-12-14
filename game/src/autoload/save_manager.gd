@@ -250,13 +250,14 @@ func _load_full_save(data: Dictionary) -> bool:
 
 ## Valide les sections v2 d'une sauvegarde déjà préparée et renvoie les valeurs
 ## normalisées de `state`, ou `{}` si l'état, les bâtiments, les contrats ou les
-## events sont invalides. Le chargement, l'aperçu du slot et le choix du secours
-## partagent cette validation.
+## events sont invalides. Les trois sections sont obligatoires : la migration
+## v1 vers v2 les fournit, même pour une partie vide. Le chargement, l'aperçu du
+## slot et le choix du secours partagent cette validation.
 func _validated_save_values(data: Dictionary) -> Dictionary:
     if not data.has("state") or typeof(data.state) != TYPE_DICTIONARY:
         return {}
     for section in ["buildings", "contracts", "events"]:
-        if data.has(section) and typeof(data[section]) != TYPE_DICTIONARY:
+        if not data.has(section) or typeof(data[section]) != TYPE_DICTIONARY:
             return {}
 
     var probe := SimState.new()

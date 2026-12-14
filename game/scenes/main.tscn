@@ -1,4 +1,7 @@
 [gd_scene format=3]
+[ext_resource type="Script" path="res://src/ui/empire_card.gd" id="ui_empire_card"]
+[ext_resource type="Script" path="res://src/ui/act_banner.gd" id="ui_act_banner"]
+[ext_resource type="Script" path="res://src/ui/event_card.gd" id="ui_event"]
 
 [ext_resource type="Script" path="res://src/render/camera_rig.gd" id="1_camera_rig"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="2_hud"]
@@ -7,6 +10,12 @@
 [ext_resource type="Script" path="res://src/render/placement_controller.gd" id="5_placement"]
 
 [ext_resource type="Script" path="res://src/ui/contract_panel.gd" id="ui_contract_panel"]
+
+[ext_resource type="Script" path="res://src/ui/game_menu.gd" id="ui_game_menu"]
+
+[ext_resource type="Script" path="res://src/ui/onboarding.gd" id="ui_onboarding"]
+
+[ext_resource type="Script" path="res://src/ui/save_panel.gd" id="ui_save_panel"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.27, 0.47, 0.72, 1)
@@ -71,3 +80,21 @@ script = ExtResource("5_placement")
 
 [node name="ContractPanel" type="CanvasLayer" parent="."]
 script = ExtResource("ui_contract_panel")
+
+[node name="GameMenu" type="CanvasLayer" parent="."]
+script = ExtResource("ui_game_menu")
+
+[node name="Onboarding" type="CanvasLayer" parent="."]
+script = ExtResource("ui_onboarding")
+
+[node name="SavePanel" type="CanvasLayer" parent="."]
+script = ExtResource("ui_save_panel")
+
+[node name="EventCard" type="CanvasLayer" parent="."]
+script = ExtResource("ui_event")
+
+[node name="ActBanner" type="CanvasLayer" parent="."]
+script = ExtResource("ui_act_banner")
+
+[node name="EmpireCard" type="CanvasLayer" parent="."]
+script = ExtResource("ui_empire_card")

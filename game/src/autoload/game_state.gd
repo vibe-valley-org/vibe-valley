@@ -399,6 +399,7 @@ func _run_stats() -> Dictionary:
         "buildings": _sim.get_buildings().size(),
         "agents": _sim.count_buildings(&"desk"),
         "victory": _sim.victory,
+        "loss_reason": _sim.loss_reason,
     }
 
 

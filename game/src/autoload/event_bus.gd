@@ -40,3 +40,5 @@ signal run_finished(victory: bool, stats: Dictionary)
 signal speed_changed(speed: float)
 signal slop_meter_changed(value: int)
 signal camera_orientation_changed(quarter_turns: int)
+
+signal onboarding_replay_requested()

@@ -12,6 +12,7 @@ signal building_placed(building_id: StringName, cell: Vector2i, level: int)
 signal building_selected(building_id: StringName, cell: Vector2i)
 signal building_deselected()
 signal building_upgrade_requested(building_id: StringName, cell: Vector2i)
+signal building_sleep_requested(building_id: StringName, cell: Vector2i, sleep: bool)
 signal upgrade_rejected(reason: StringName)
 signal building_upgraded(building_id: StringName, cell: Vector2i, level: int)
 

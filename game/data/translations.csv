@@ -170,3 +170,25 @@ story.body.act2,"Tu débloques le studio (qualité), le bureau PR (réputation),
 story.kicker.act3,ACTE 3 · DATACENTER,ACT 3 · DATACENTER
 story.title.act3,Le campus tient debout,The campus stands
 story.body.act3,"Dernière ligne droite : monte les niveaux, blinde le compute, et va chercher l'IPO.","Final stretch: level up, stack compute, go get that IPO."
+inspect.level,Niveau %d sur %d,Level %d of %d
+inspect.upkeep,Charges        %s / min,Upkeep         %s / min
+inspect.bonus,Bonus voisins  +%d %%,Neighbour bonus +%d%%
+inspect.no_bonus,Bonus voisins  aucun,Neighbour bonus none
+inspect.upgrade,Améliorer · %s,Upgrade · %s
+inspect.max_level,Niveau maximum,Max level
+inspect.sleep,Mettre en veille,Put to sleep
+inspect.wake,Réveiller,Wake up
+inspect.burnout,À l'arrêt : burnout,Halted: burnout
+inspect.asleep,"En veille : ne produit rien, charges réduites","Asleep: produces nothing, lower upkeep"
+inspect.output.none,Aucune production,No output
+inspect.output.desk,Produit        %s slops/min,Produces       %s slops/min
+inspect.output.rack,Fournit        %s UC/min,Supplies       %s CU/min
+inspect.output.hub,Écoule         %s slops/min,Moves          %s slops/min
+inspect.output.pr,Gagne          %s réputation/min,Gains          %s reputation/min
+inspect.output.studio,Qualité globale +%s points,Global quality +%s points
+inspect.output.bean,Rend les bureaux voisins plus productifs,Makes nearby desks more productive
+inspect.output.power,Renforce les racks voisins,Boosts nearby racks
+inspect.output.campus,Quartier général de l'empire,Empire headquarters
+inspect.compute,Compute        %s UC/min,Compute        %s CU/min
+inspect.compute_none,Compute        aucun besoin,Compute        none needed
+inspect.limited,· compute à %d %%,· compute at %d%%

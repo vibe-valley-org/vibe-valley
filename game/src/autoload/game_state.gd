@@ -39,6 +39,7 @@ func _ready() -> void:
     EventBus.new_run_requested.connect(request_new_run)
     EventBus.placement_confirmed.connect(_on_placement_confirmed)
     EventBus.building_upgrade_requested.connect(_on_building_upgrade_requested)
+    EventBus.building_sleep_requested.connect(_on_building_sleep_requested)
     EventBus.contract_accepted.connect(_on_contract_accepted)
     EventBus.contract_declined.connect(_on_contract_declined)
     EventBus.contract_abandon_requested.connect(_on_contract_abandon_requested)
@@ -80,6 +81,32 @@ func get_meter_preview(meter: int) -> Dictionary:
 
 func get_buildings() -> Array[BuildingInstance]:
     return _sim.get_buildings()
+
+
+## Batiment posé sur une case, ou null. Lecture seule pour le rendu et l'UI.
+func get_building_at(cell: Vector2i) -> BuildingInstance:
+    return _sim.get_building_at(cell)
+
+
+## Fiche chiffrée d'un batiment posé, pour l'inspecteur.
+## Les nombres viennent de SimState et d'Economy, jamais de l'interface.
+func get_building_detail(cell: Vector2i) -> Dictionary:
+    var building := _sim.get_building_at(cell)
+    if building == null:
+        return {}
+    var detail := _sim.describe_building(building, _economy)
+    if detail.is_empty():
+        return {}
+    var data := BUILDINGS.get_by_id(building.id)
+    detail["building_id"] = building.id
+    detail["cell"] = building.cell
+    detail["level"] = building.level
+    detail["active"] = building.active
+    detail["burnout"] = building.burnout
+    detail["max_level"] = mini(data.max_level, _max_level_for_act())
+    detail["unlocked_level"] = detail["level"] < int(detail["max_level"])
+    detail["upgrade_allowed"] = detail["unlocked_level"] and _sim.cash >= float(detail["upgrade_cost"])
+    return detail
 
 
 ## Coût réel de la prochaine copie, inflation comprise. Lecture seule pour R1 et R3.
@@ -231,6 +258,12 @@ func set_slop_meter(value: int) -> void:
         return
     _sim.slop_meter = clampi(value, 0, 100)
     _emit_resources_changed()
+
+
+func _on_building_sleep_requested(_building_id: StringName, cell: Vector2i, sleep: bool) -> void:
+    if is_run_over():
+        return
+    set_building_active(cell, not sleep)
 
 
 func set_building_active(cell: Vector2i, active: bool) -> bool:

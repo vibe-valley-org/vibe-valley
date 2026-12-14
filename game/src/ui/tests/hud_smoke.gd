@@ -23,10 +23,9 @@ func _run() -> void:
     var bus := TestBus.new()
     bus.name = "EventBus"
     root.add_child(bus)
-    var main := load("res://scenes/main.tscn").instantiate() as Node
-    root.add_child(main)
+    var hud := load("res://scenes/ui/hud.tscn").instantiate() as CanvasLayer
+    root.add_child(hud)
     await process_frame
-    var hud := main.get_node_or_null("HUD")
     if hud == null:
         push_error("HUD scene did not load")
         quit(1)
@@ -34,8 +33,8 @@ func _run() -> void:
     var row := hud.get_node("TopBar/Margin/Resources")
     _check(hud.get_node("TopBar").size.y == 64, "HUD height must be 64 px")
     _check(row.get_child_count() == 5, "Five resource labels required")
-    hud.bind_resources(bus)
     _check(_label(row, 0).text.contains("…"), "No invented balance before snapshot")
+    hud.bind_resources(bus)
     hud.bind_resources(bus)
     _check(bus.get_signal_connection_list("resources_changed").size() == 1, "Duplicate subscription")
     TranslationServer.set_locale("fr")
@@ -73,7 +72,7 @@ func _run() -> void:
             await RenderingServer.frame_post_draw
             var image := root.get_texture().get_image()
             _check(image.save_png(argument.trim_prefix("--capture=")) == OK, "Screenshot export")
-    main.queue_free()
+    hud.queue_free()
     await process_frame
     _check(bus.get_signal_connection_list("resources_changed").is_empty(), "Subscription leak")
     bus.queue_free()

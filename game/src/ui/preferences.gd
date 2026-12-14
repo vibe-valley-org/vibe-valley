@@ -1,5 +1,6 @@
 extends VBoxContainer
 
+## Thème partagé pour appliquer taille et contraste à tous les menus de la partie.
 const THEME := preload("res://scenes/ui/demo_theme.tres")
 const BUSES := ["Master", "Music", "SFX", "Voice"]
 var path := "user://preferences.cfg"
@@ -52,7 +53,7 @@ func _slider(key: String, low: int, high: int, fallback: int) -> void:
     slider.max_value = high
     slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     var value = config.get_value("ui", key, fallback)
-    slider.value = value if value is float or value is int else fallback
+    slider.value = value if (value is float or value is int) and is_finite(value) else fallback
     row.add_child(slider)
     var current := Label.new()
     current.custom_minimum_size.x = 44

@@ -1,7 +1,7 @@
 extends Node
 
 const PREFS := preload("res://src/ui/preferences.gd")
-const PATH := "user://test_preferences.cfg"
+var _path := "user://test_preferences_%d.cfg" % OS.get_process_id()
 
 var _failures := 0
 
@@ -14,10 +14,10 @@ func _expect(condition: bool, message: String) -> void:
 
 func _ready() -> void:
     var previous_locale := TranslationServer.get_locale()
-    if FileAccess.file_exists(PATH):
-        DirAccess.remove_absolute(PATH)
+    if FileAccess.file_exists(_path):
+        DirAccess.remove_absolute(_path)
     var first := PREFS.new()
-    first.path = PATH
+    first.path = _path
     add_child(first)
     _expect(TranslationServer.get_locale() == "fr", "Langue par défaut")
     first.change_setting("en", "language")
@@ -28,7 +28,7 @@ func _ready() -> void:
         first.change_setting(true, key)
     first.free()
     var second := PREFS.new()
-    second.path = PATH
+    second.path = _path
     add_child(second)
     _expect(TranslationServer.get_locale() == "en", "Langue restaurée")
     _expect(PREFS.THEME.get_default_font_size() == 22, "Taille restaurée")
@@ -37,7 +37,7 @@ func _ready() -> void:
         _expect(is_equal_approx(AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(bus)), 0.35), "Volume restauré")
     for key in ["contrast", "palette", "fullscreen"]:
         _expect(second.config.get_value("ui", key), "Option restaurée")
-    DirAccess.remove_absolute(PATH)
+    DirAccess.remove_absolute(_path)
     TranslationServer.set_locale(previous_locale)
     if _failures == 0:
         print("Preferences: PASS")

@@ -111,6 +111,8 @@ Notes :
 | `speed` | float | HUD |
 | `seed` | int | carte d'empire |
 | `run_time_s` | float | HUD et stats |
+| `compute_ratio` | float | debug, ratio compute fourni sur besoin, plafonné à 1 |
+| `synergy_bonus` | float | debug, bonus d'adjacence total des bâtiments actifs |
 
 Aucun consommateur ne modifie le dictionnaire. R3 formate les nombres, R1 utilise `act`, `speed` et `tick` pour les effets.
 
@@ -319,11 +321,11 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 
 ## 10. Sauvegarde
 
-- `version: int` dans chaque sauvegarde. Version actuelle : 1.
+- `version: int` dans chaque sauvegarde. Version actuelle : 2.
 - 3 slots, un fichier `slot_N.json` par slot, plus un backup `slot_N.json.bak`.
 - Écriture dans `slot_N.json.tmp`, puis renommage sur le principal. Le principal n'est pas supprimé avant le renommage : si celui-ci échoue, l'ancien principal reste en place. Un `.tmp` orphelin est supprimé avant une nouvelle écriture.
 - Le backup n'est remplacé que si le principal est valide. Un principal corrompu ne remplace jamais le backup sain.
-- Migration par version dans `SaveManager` : table de migrations appliquée en boucle jusqu'à `SAVE_VERSION`, à l'identique pour `load_slot` et `load_backup`. Une version source inconnue ou une migration qui casse le format renvoie `migration_failed`, une version supérieure renvoie `version_too_recent`. Toute modification de schéma de `SimState` bump `SAVE_VERSION` et ajoute une migration.
+- Migration par version dans `SaveManager` : table de migrations appliquée en boucle jusqu'à `SAVE_VERSION`, à l'identique pour `load_slot` et `load_backup`. Une version source inconnue ou une migration qui casse le format renvoie `migration_failed`, une version supérieure renvoie `version_too_recent`. La v1 est migrée vers la v2 avec bâtiments, contrats et événements vides. Toute modification de schéma de `SimState` bump `SAVE_VERSION` et ajoute une migration.
 - Chaque sauvegarde porte `profile` et `economy_version`. Un profil ou une version économique différente renvoie `economy_mismatch`.
 - Pas d'écrasement silencieux d'un fichier corrompu : `load_slot` renvoie `corrupted` et `backup_available`, `load_backup` recharge le backup. Tout JSON lisible à version connue est copié en `.bak`, même une version antérieure.
 - L'écriture passe par un `.tmp` vérifié après écriture et après fermeture ; si le renommage échoue, le `.tmp` est supprimé et `save` renvoie `io_error`.
@@ -335,8 +337,8 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - Le mode libre n'est pas sauvegardé : une run gagnée reste terminée pour la sauvegarde, le mode libre repart de l'action du joueur sur l'écran de fin.
 - Les horloges des contrats et des events repartent du `tick` rechargé : contrats et events ne se rejouent pas les premiers 1200 ou 1800 ticks déjà écoulés.
 - Un slot invalide renvoie `invalid_slot` sans émettre `game_saved` ni `game_loaded` : ces signaux ne sortent que pour une tentative réelle.
-- `GameState.get_save_data()` et `GameState.load_save_data(data)` sérialisent et restaurent l'état. Le seed est stocké en chaîne pour rester exact au-delà de 2^53.
-- La sauvegarde v1 ne conserve pas les bâtiments, contrats ni events. La v2 (#45) les ajoute.
+- `GameState.get_save_data()` et `GameState.load_save_data(data)` sérialisent et restaurent l'état de simulation. Le seed est stocké en chaîne pour rester exact au-delà de 2^53.
+- La v2 (#45) conserve les bâtiments, les compteurs d'achat, les contrats et les événements. `GameState.get_full_save_data()` et `GameState.load_full_save_data(data)` gèrent ce format.
 - R2 seul écrit et lit les fichiers. R3 affiche l'état et les toasts.
 
 ## 11. Qualité et conventions
@@ -357,6 +359,7 @@ R3 peut lire ces Resources pour afficher les coûts et les effets, mais ne les m
 - Pas de renommage silencieux.
 - Un nouveau signal doit avoir un émetteur, au moins un consommateur, un payload documenté et un test manuel ou headless.
 - Une interface est terminée quand elle est documentée ici, implémentée par le propriétaire, consommée par les autres et vérifiée dans une PR.
+- Addition compatible : `compute_ratio` et `synergy_bonus` sont ajoutées au snapshot le 13 décembre 2026 sans retirer ni renommer aucune clé. L'overlay de debug les lit au lieu de recalculer les formules, et ne dépend plus de l'adjacence réelle des bâtiments.
 
 ## 13. Tests
 

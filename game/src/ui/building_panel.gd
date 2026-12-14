@@ -112,4 +112,3 @@ func _effect(data: BuildingData) -> String:
     if data.id in [&"desk", &"rack", &"hub"]:
         return tr(key) % int(data.base_production)
     return tr(key)
-

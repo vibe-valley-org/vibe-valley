@@ -22,76 +22,11 @@ ui.hud.reputation_hint,Confiance des clients sur 100.,Customer confidence out of
 ui.hud.slopshare_hint,Progression fondée sur les contenus effectivement livrés.,Progress based on content actually delivered.
 demo.rack.level,Niveau %s,Level %s
 demo.rack.idle,En veille,Idle
-building.bean,Bean bag,Bean bag
-building.campus,Campus,Campus
-building.desk,Bureau d'agent,Agent desk
-building.hub,Hub de distribution,Distribution hub
-building.power,Sous-station,Power substation
-building.pr,Bureau PR,PR desk
-building.rack,Rack GPU,GPU rack
-building.studio,Studio de contenu,Content studio
-contract.app,App douteuse,Dubious app
-contract.audit,Mission de remise à niveau,Remediation mission
-contract.licorne,Client licorne,Unicorn client
-contract.marque,Campagne de marque,Brand campaign
-contract.meme,Mème sponsorisé,Sponsored meme
-event.agent_burnout,Agent en burn-out,Agent burnout
-event.ai_grant,Subvention IA,AI grant
-event.bad_buzz,Buzz toxique,Bad buzz
-event.data_leak,Fuite de données,Data leak
-event.data_leak.accept_reputation,Assumer la fuite,Own the leak
-event.data_leak.pay_fine,Payer l'amende,Pay the fine
-event.hallucination,Hallucination,Hallucination
-event.influencer,Influenceur en vue,Influencer boost
-event.new_model,Nouveau modèle,New model
-event.power_outage,Panne de courant,Power outage
-event.regulator,Visite du régulateur,Regulator visit
-event.rival_unicorn,Licorne rivale,Rival unicorn
-event.surprise_audit,Audit surprise,Surprise audit
-event.viral_meme,Mème viral,Viral meme
 ui.reason.out_of_bounds,Hors de la carte,Outside the map
 ui.reason.occupied,Case déjà occupée,Cell already taken
 ui.reason.act_locked,Disponible à l'acte suivant,Unlocks in the next act
 ui.reason.not_enough_cash,Trésorerie insuffisante,Not enough cash
 ui.reason.locked,Ce bâtiment n'est pas encore accessible,This building is not available yet
-contracts_panel.title,Contrats,Contracts
-contracts_panel.app,App douteuse,Shady app
-contracts_panel.meme,Mème sponsorisé,Sponsored meme
-contracts_panel.marque,Campagne de marque,Brand campaign
-contracts_panel.audit,Mission de remise à niveau,Recovery mission
-contracts_panel.licorne,Client licorne,Unicorn client
-contracts_panel.details,Quota : %d | Prime : %d $ | %d s,Quota: %d | Bonus: $%d | %d s
-contracts_panel.active,Contrat actif : %s,Active contract: %s
-contracts_panel.accept,Accepter,Accept
-contracts_panel.decline,Refuser,Decline
-contracts_panel.success,Contrat réussi !,Contract completed!
-contracts_panel.failure,Contrat échoué.,Contract failed.
-contracts_panel.reason.act_locked,Acte suivant requis,Later act required
-contracts_panel.reason.not_enough_reputation,Réputation insuffisante,Not enough reputation
-contracts_panel.reason.reputation_too_high,Réputation trop élevée,Reputation too high
-contracts_panel.reason.not_enough_hype,Hype insuffisante,Not enough hype
-contracts_panel.reason.already_active,Un contrat est déjà actif,A contract is already active
-build_panel.open,Construire,Build
-build_panel.desk,Bureau,Desk
-build_panel.rack,Rack GPU,GPU rack
-build_panel.hub,Hub de vente,Sales hub
-build_panel.bean,Bean bag,Bean bag
-build_panel.cost,%s $,$%s
-build_panel.locked,Verrouillé,Locked
-build_panel.not_enough_cash,Trésorerie insuffisante,Not enough cash
-build_panel.effect.desk,Production : %d slops/min,Production: %d slops/min
-build_panel.effect.rack,Compute : %d UC/min,Compute: %d CU/min
-build_panel.effect.hub,Livraison : %d slops/min,Delivery: %d slops/min
-build_panel.effect.bean,Bureau voisin : +%d %%,Adjacent desk: +%d %%
-build_panel.studio,Studio qualité,Quality studio
-build_panel.pr,Bureau PR,PR office
-build_panel.power,Sous-station,Substation
-build_panel.campus,Campus,Campus
-build_panel.footprint,Emprise : %d × %d,Footprint: %d × %d
-build_panel.effect.studio,Améliore la qualité,Improves quality
-build_panel.effect.pr,Gagne de la réputation,Builds reputation
-build_panel.effect.power,Renforce les racks voisins,Boosts adjacent racks
-build_panel.effect.campus,Débloque l'acte 3,Unlocks Act 3
 menu.title,Vibe Valley,Vibe Valley
 menu.new,Nouvelle partie,New game
 menu.continue,Continuer (emplacement 1),Continue (slot 1)
@@ -136,6 +71,20 @@ save_panel.error.io_error,Impossible de terminer l’opération.,Could not compl
 save_panel.error.economy_mismatch,Sauvegarde incompatible avec le profil économique.,Save uses an incompatible economy profile.
 save_panel.error.version_too_recent,Sauvegarde créée avec une version plus récente.,Save was created by a newer version.
 save_panel.error.migration_failed,Impossible de convertir cette sauvegarde.,Could not migrate this save.
+event.agent_burnout,Agent en burn-out,Agent burnout
+event.ai_grant,Subvention IA,AI grant
+event.bad_buzz,Buzz toxique,Bad buzz
+event.data_leak,Fuite de données,Data leak
+event.data_leak.accept_reputation,Assumer la fuite,Own the leak
+event.data_leak.pay_fine,Payer l'amende,Pay the fine
+event.hallucination,Hallucination,Hallucination
+event.influencer,Influenceur en vue,Influencer boost
+event.new_model,Nouveau modèle,New model
+event.power_outage,Panne de courant,Power outage
+event.regulator,Visite du régulateur,Regulator visit
+event.rival_unicorn,Licorne rivale,Rival unicorn
+event.surprise_audit,Audit surprise,Surprise audit
+event.viral_meme,Mème viral,Viral meme
 event.protected,Votre préparation vous protège.,Your preparation paid off. No damage!
 event.data_leak.detail,Le dossier « privé » était public. Payez une amende ou perdez 4 points de réputation.,Someone shared the private folder. Pay a fine or lose 4 reputation points?
 event.agent_burnout.detail,Un agent a rêvé en JSON. Son bureau prend 30 s de repos.,An agent dreamt in JSON. Their desk takes a 30-second break.
@@ -186,5 +135,56 @@ ui.pref.team,Mattia · Rendu   Lucas · Simulation   Julien · Interface,Mattia 
 ui.pref.fonts,Bricolage Grotesque · Inter · JetBrains Mono · OFL 1.1,Bricolage Grotesque · Inter · JetBrains Mono · OFL 1.1
 ui.pref.art,Icônes Lucide · ISC   Modèles · Équipe Vibe Valley,Lucide icons · ISC   Models · Team Vibe Valley
 ui.pref.error,Enregistrement des options impossible,Could not save options
+building.bean,Bean bag,Bean bag
+building.campus,Campus,Campus
+building.desk,Bureau d'agent,Agent desk
+building.hub,Hub de distribution,Distribution hub
+building.power,Sous-station,Power substation
+building.pr,Bureau PR,PR desk
+building.rack,Rack GPU,GPU rack
+building.studio,Studio de contenu,Content studio
+contract.app,App douteuse,Dubious app
+contract.audit,Mission de remise à niveau,Remediation mission
+contract.licorne,Client licorne,Unicorn client
+contract.marque,Campagne de marque,Brand campaign
+contract.meme,Mème sponsorisé,Sponsored meme
 save_panel.error.run_finished,La partie est terminée. Relancez une partie pour sauvegarder.,This run has ended. Start a new run to save.
 save_panel.error.invalid_slot,Emplacement invalide.,Invalid slot.
+build_panel.open,Construire,Build
+build_panel.desk,Bureau,Desk
+build_panel.rack,Rack GPU,GPU rack
+build_panel.hub,Hub de vente,Sales hub
+build_panel.bean,Bean bag,Bean bag
+build_panel.cost,%s $,$%s
+build_panel.locked,Verrouillé,Locked
+build_panel.not_enough_cash,Trésorerie insuffisante,Not enough cash
+build_panel.effect.desk,Production : %d slops/min,Production: %d slops/min
+build_panel.effect.rack,Compute : %d UC/min,Compute: %d CU/min
+build_panel.effect.hub,Livraison : %d slops/min,Delivery: %d slops/min
+build_panel.effect.bean,Bureau voisin : +%d %%,Adjacent desk: +%d %%
+build_panel.studio,Studio qualité,Quality studio
+build_panel.pr,Bureau PR,PR office
+build_panel.power,Sous-station,Substation
+build_panel.campus,Campus,Campus
+build_panel.footprint,Emprise : %d × %d,Footprint: %d × %d
+build_panel.effect.studio,Améliore la qualité,Improves quality
+build_panel.effect.pr,Gagne de la réputation,Builds reputation
+build_panel.effect.power,Renforce les racks voisins,Boosts adjacent racks
+build_panel.effect.campus,Débloque l'acte 3,Unlocks Act 3
+contracts_panel.title,Contrats,Contracts
+contracts_panel.app,App douteuse,Shady app
+contracts_panel.meme,Mème sponsorisé,Sponsored meme
+contracts_panel.marque,Campagne de marque,Brand campaign
+contracts_panel.audit,Mission de remise à niveau,Recovery mission
+contracts_panel.licorne,Client licorne,Unicorn client
+contracts_panel.details,Quota : %d | Prime : %d $ | %d s,Quota: %d | Bonus: $%d | %d s
+contracts_panel.active,Contrat actif : %s,Active contract: %s
+contracts_panel.accept,Accepter,Accept
+contracts_panel.decline,Refuser,Decline
+contracts_panel.success,Contrat réussi !,Contract completed!
+contracts_panel.failure,Contrat échoué.,Contract failed.
+contracts_panel.reason.act_locked,Acte suivant requis,Later act required
+contracts_panel.reason.not_enough_reputation,Réputation insuffisante,Not enough reputation
+contracts_panel.reason.reputation_too_high,Réputation trop élevée,Reputation too high
+contracts_panel.reason.not_enough_hype,Hype insuffisante,Not enough hype
+contracts_panel.reason.already_active,Un contrat est déjà actif,A contract is already active

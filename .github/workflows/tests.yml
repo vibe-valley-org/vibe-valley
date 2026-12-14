@@ -63,8 +63,13 @@ jobs:
           url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${archive}"
           curl -fsSL -o /tmp/godot.zip "$url"
           unzip -q /tmp/godot.zip -d /tmp/godot
-          install -m 0755 /tmp/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 "/usr/local/bin/${GODOT_BIN}"
-          "${GODOT_BIN}" --version
+          # Le runner GitHub n'est pas root et /usr/local/bin n'est pas
+          # inscriptible : on installe dans le PATH utilisateur, ajouté via
+          # GITHUB_PATH pour les étapes suivantes.
+          mkdir -p "$HOME/.local/bin"
+          install -m 0755 "/tmp/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/${GODOT_BIN}"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/${GODOT_BIN}" --version
 
       - name: Importe le projet et refuse toute erreur de script
         run: |

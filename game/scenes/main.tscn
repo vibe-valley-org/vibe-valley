@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://src/render/grid_view.gd" id="4_grid"]
 [ext_resource type="Script" path="res://src/render/placement_controller.gd" id="5_placement"]
 
+[ext_resource type="Script" path="res://src/ui/contract_panel.gd" id="ui_contract_panel"]
+
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.27, 0.47, 0.72, 1)
 sky_horizon_color = Color(0.76, 0.8, 0.86, 1)
@@ -66,3 +68,6 @@ far = 200.0
 
 [node name="Placement" type="Node3D" parent="."]
 script = ExtResource("5_placement")
+
+[node name="ContractPanel" type="CanvasLayer" parent="."]
+script = ExtResource("ui_contract_panel")

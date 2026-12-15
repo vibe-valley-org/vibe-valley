@@ -73,6 +73,12 @@ func _on_resources_changed(snapshot: Dictionary) -> void:
 
 func _play_act(act: int, fade: bool) -> void:
     var track: AudioStream = MUSIC_BY_ACT.get(clampi(act, 1, 3), MUSIC_BY_ACT[1])
+    # Le pilote muet ne consomme pas la lecture Ogg à la fermeture.
+    # Garder le choix de piste testable sans lancer le décodeur sans sortie.
+    if AudioServer.get_driver_name() == "Dummy":
+        _music_act = act
+        _music.stream = track
+        return
     if act == _music_act and _music.playing:
         return
     _music_act = act
@@ -120,7 +126,8 @@ func play(name: StringName) -> void:
     var player := _players[_next_voice]
     _next_voice = (_next_voice + 1) % _players.size()
     player.stream = SFX[name]
-    player.play()
+    if AudioServer.get_driver_name() != "Dummy":
+        player.play()
 
 
 func _on_building_placed(_building_id: StringName, _cell: Vector2i, _level: int) -> void:

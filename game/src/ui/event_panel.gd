@@ -20,11 +20,15 @@ var _title: Label
 var _body: Label
 var _effects: VBoxContainer
 var _choice_row: HBoxContainer
+var _timeout := Timer.new()
 var _event_id: StringName = &""
 
 
 func _ready() -> void:
     layer = 5
+    _timeout.one_shot = true
+    add_child(_timeout)
+    _timeout.timeout.connect(_hide)
     _build()
     EventBus.event_triggered.connect(_on_event_triggered)
     EventBus.run_started.connect(_on_run_changed)
@@ -118,6 +122,7 @@ func _on_event_triggered(event_id: StringName) -> void:
     var data := GameState.get_event_data(event_id)
     if data == null:
         return
+    _timeout.stop()
     _event_id = event_id
     _fill(data)
     _veil.visible = true
@@ -170,6 +175,7 @@ func _fill(data: EventData) -> void:
     close.pressed.connect(_hide)
     _choice_row.add_child(close)
     close.grab_focus()
+    _timeout.start(5.0)
 
 
 ## Vide un conteneur tout de suite : queue_free laisserait les anciens boutons
@@ -191,11 +197,17 @@ func _on_run_changed(_seed: int) -> void:
 
 
 func _on_loaded(_slot: int, success: bool) -> void:
-    if success:
+    if not success:
+        return
+    var pending := GameState.get_active_event()
+    if pending.is_empty():
         _hide()
+        return
+    _on_event_triggered(pending.event_id)
 
 
 func _hide() -> void:
+    _timeout.stop()
     if _veil != null:
         _veil.visible = false
         _card.visible = false

@@ -1,159 +1,124 @@
 extends CanvasLayer
-## Carte d'empire de fin de run.
-##
-## Le GDD veut un ecran qui resume la run et donne un code partageable. Pas de
-## PNG genere ici : la carte s'affiche, et le code se copie pour comparer.
 
-const BODY_FONT: Font = preload("res://assets/fonts/inter.ttf")
-const MONO_FONT: Font = preload("res://assets/fonts/jetbrainsmono.ttf")
-const ROWS := ["slopshare", "revenue", "agents", "act", "duration", "seed"]
-
-var _veil: ColorRect
-var _card: PanelContainer
-var _title: Label
-var _subtitle: Label
-var _rows: Dictionary = {}
-var _code: LineEdit
-var _copy: Button
-var _toast: Label
-
+var _box := VBoxContainer.new()
+var _photo := TextureRect.new()
+var _headline := Label.new()
+var _title := Label.new()
+var _stats := Label.new()
+var _money := Label.new()
+var _status := Label.new()
+var _free := Button.new()
+var _replay := Button.new()
+var _export := Button.new()
+var _actions := HBoxContainer.new()
+var _seed := 0
+var _speed := 1.0
+var _generation := 0
 
 func _ready() -> void:
-    layer = 8
-    _build()
-    EventBus.run_finished.connect(_on_run_finished)
-    EventBus.new_run_started.connect(_on_new_run)
-    _hide()
+    layer = 15
+    hide()
+    var veil := ColorRect.new()
+    veil.color = Color("#0B1026ED")
+    veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    veil.theme = preload("res://scenes/ui/demo_theme.tres")
+    add_child(veil)
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    veil.add_child(center)
+    center.add_child(_box)
+    _box.alignment = BoxContainer.ALIGNMENT_CENTER
+    _box.add_theme_constant_override("separation", 14)
+    var brand := Label.new()
+    brand.text = "menu.title"
+    brand.add_theme_font_size_override("font_size", 36)
+    brand.add_theme_color_override("font_color", Color("#C6FF00"))
+    _photo.custom_minimum_size = Vector2(640, 360)
+    _photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    _photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    for item in [brand, _headline, _photo, _title, _stats, _money, _actions, _status]:
+        _box.add_child(item)
+        if item is Label:
+            item.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _actions.alignment = BoxContainer.ALIGNMENT_CENTER
+    _action(_export, "ui.end.export", _save)
+    var copy := Button.new()
+    _action(copy, "ui.rank.copy", _copy_code)
+    _action(_replay, "ui.end.replay", _restart)
+    _action(Button.new(), "menu.title_return", _menu)
+    _action(_free, "ui.end.free", _continue_free)
+    EventBus.run_finished.connect(_finish)
+    EventBus.run_started.connect(_reset)
+    if EventBus.has_signal("free_mode_started"):
+        EventBus.connect("free_mode_started", _resume)
 
+func _action(button: Button, key: String, action: Callable) -> void:
+    button.text = key
+    button.pressed.connect(action)
+    _actions.add_child(button)
 
-func is_open() -> bool:
-    return _veil != null and _veil.visible
+func _reset(_new_seed: int) -> void:
+    _generation += 1
+    hide()
+    _photo.texture = null
 
+func _finish(won: bool, data: Dictionary) -> void:
+    _generation += 1
+    var token := _generation
+    _speed = float(GameState.get_snapshot().speed)
+    EventBus.speed_changed.emit(0.0)
+    _seed = data.seed
+    _status.text = ""
+    _headline.text = "ui.end.ipo" if won else "ui.end." + data.loss_reason
+    _title.text = "ui.end.team" if data.agents > 1 else "ui.end.solo"
+    _stats.text = tr("ui.end.stats") % [_seed, data.slopshare, data.agents]
+    _money.text = tr("ui.end.money") % [data.cash, data.commercial_revenue]
+    _free.visible = won and EventBus.has_signal("free_mode_requested")
+    _export.disabled = DisplayServer.get_name() == "headless"
+    if not _export.disabled:
+        await RenderingServer.frame_post_draw
+        if token != _generation:
+            return
+        _photo.texture = ImageTexture.create_from_image(get_viewport().get_texture().get_image())
+    show()
+    _replay.grab_focus()
 
-func _build() -> void:
-    var root := Control.new()
-    root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    root.theme = preload("res://scenes/ui/demo_theme.tres")
-    add_child(root)
+func _input(event: InputEvent) -> void:
+    if visible and event.is_action_pressed("ui_cancel"):
+        get_viewport().set_input_as_handled()
 
-    _veil = ColorRect.new()
-    _veil.color = Color("#0B1026E6")
-    _veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    _veil.mouse_filter = Control.MOUSE_FILTER_STOP
-    root.add_child(_veil)
+func _restart() -> void:
+    EventBus.new_run_requested.emit(_seed)
 
-    _card = PanelContainer.new()
-    _card.custom_minimum_size.x = 620
-    _card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-    _card.offset_top = 0
-    _card.offset_bottom = 0
-    _card.grow_vertical = Control.GROW_DIRECTION_BOTH
-    var style := StyleBoxFlat.new()
-    style.bg_color = Color("#151B33")
-    style.border_color = Color("#C6FF00")
-    style.set_border_width_all(2)
-    style.set_corner_radius_all(16)
-    style.set_content_margin_all(24)
-    _card.add_theme_stylebox_override("panel", style)
-    root.add_child(_card)
+func _menu() -> void:
+    hide()
+    get_node("../GameMenu")._return_title()
 
-    var column := VBoxContainer.new()
-    column.add_theme_constant_override("separation", 10)
-    _card.add_child(column)
+func _continue_free() -> void:
+    EventBus.emit_signal("free_mode_requested")
 
-    _title = Label.new()
-    _title.add_theme_font_override("font", BODY_FONT)
-    _title.add_theme_font_size_override("font_size", 30)
-    column.add_child(_title)
+func _resume() -> void:
+    hide()
+    EventBus.speed_changed.emit(_speed if _speed > 0 else 1.0)
 
-    _subtitle = Label.new()
-    _subtitle.add_theme_font_override("font", BODY_FONT)
-    _subtitle.add_theme_font_size_override("font_size", 14)
-    _subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _subtitle.custom_minimum_size.x = 560
-    _subtitle.add_theme_color_override("font_color", Color("#9AA4C0"))
-    column.add_child(_subtitle)
+func _save() -> void:
+    _actions.modulate.a = 0.0
+    _status.text = ""
+    var token := _generation
+    await RenderingServer.frame_post_draw
+    _actions.modulate.a = 1.0
+    if token != _generation or not visible:
+        return
+    var frame := get_viewport().get_texture().get_image()
+    var path := "user://VibeValley-%d-%d.png" % [_seed, Time.get_unix_time_from_system()]
+    _status.text = ProjectSettings.globalize_path(path) if _write(frame, path) else tr("ui.end.error")
 
-    for key in ROWS:
-        var row := Label.new()
-        row.name = key
-        row.add_theme_font_override("font", MONO_FONT)
-        row.add_theme_font_size_override("font_size", 14)
-        column.add_child(row)
-        _rows[key] = row
-
-    var code_row := HBoxContainer.new()
-    code_row.add_theme_constant_override("separation", 8)
-    column.add_child(code_row)
-    _code = LineEdit.new()
-    _code.editable = false
-    _code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    _code.add_theme_font_override("font", MONO_FONT)
-    _code.add_theme_font_size_override("font_size", 12)
-    code_row.add_child(_code)
-    _copy = Button.new()
-    _copy.text = tr("empire.copy")
-    _copy.pressed.connect(_copy_code)
-    code_row.add_child(_copy)
-
-    _toast = Label.new()
-    _toast.add_theme_font_override("font", MONO_FONT)
-    _toast.add_theme_font_size_override("font_size", 11)
-    _toast.add_theme_color_override("font_color", Color("#C6FF00"))
-    column.add_child(_toast)
-
-
-func _on_run_finished(victory: bool, stats: Dictionary) -> void:
-    _title.text = tr("empire.title.win") if victory else tr("empire.title.lose")
-    _subtitle.text = tr("empire.subtitle.win") if victory else tr("empire.subtitle.lose")
-    _rows["slopshare"].text = tr("empire.slopshare") % _number(float(stats.get("slopshare", 0.0)), 1)
-    _rows["revenue"].text = tr("empire.revenue") % _money(float(stats.get("commercial_revenue", 0.0)))
-    _rows["agents"].text = tr("empire.agents") % int(stats.get("agents", 0))
-    _rows["act"].text = tr("empire.act") % int(stats.get("act", 1))
-    _rows["duration"].text = tr("empire.duration") % _duration(float(stats.get("run_time_s", 0.0)))
-    _rows["seed"].text = tr("empire.seed") % int(stats.get("seed", 0))
-    _code.text = "VV-%d-%d-%d-%d" % [
-        int(stats.get("seed", 0)),
-        int(round(float(stats.get("slopshare", 0.0)))),
-        int(round(float(stats.get("commercial_revenue", 0.0)))),
-        int(stats.get("act", 1)),
-    ]
-    _toast.text = ""
-    _veil.visible = true
-    _card.visible = true
-
+func _write(frame: Image, path: String) -> bool:
+    return frame.save_png(path) == OK
 
 func _copy_code() -> void:
-    DisplayServer.clipboard_set(_code.text)
-    _toast.text = tr("empire.copied")
-
-
-func _on_new_run(_seed: int) -> void:
-    _hide()
-
-
-func _hide() -> void:
-    if _veil != null:
-        _veil.visible = false
-        _card.visible = false
-
-
-func _number(value: float, digits: int) -> String:
-    var text := ("%." + str(digits) + "f") % absf(value)
-    return text.replace(".", ",") if TranslationServer.get_locale().begins_with("fr") else text
-
-
-func _money(value: float) -> String:
-    var text := "%d" % roundi(absf(value))
-    var grouped := ""
-    for index in text.length():
-        if index > 0 and (text.length() - index) % 3 == 0:
-            grouped += " "
-        grouped += text[index]
-    return grouped + " $"
-
-
-func _duration(seconds: float) -> String:
-    var total := int(round(seconds))
-    return "%d:%02d" % [total / 60, total % 60]
+    var board := get_node("../GameMenu").find_child("Leaderboard", true, false)
+    var code: String = board._latest
+    if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+        DisplayServer.clipboard_set(code)
+    _status.text = code

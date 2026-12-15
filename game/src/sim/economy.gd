@@ -34,6 +34,7 @@ func demand_per_min(act: int, hype: float, reputation: float, event_multiplier: 
 
 
 func demand_cap(act: int) -> float:
+    # Utilisé par les tests et prévu pour #46, l'équilibrage du profil A.
     return demand_per_min(act, 100.0, 100.0)
 
 
@@ -118,11 +119,8 @@ func upkeep_per_min(buildings: Array[Dictionary]) -> float:
     return total
 
 
-func net_per_min(revenue: float, upkeep: float, primes: float = 0.0, fines: float = 0.0) -> float:
-    return revenue + primes - upkeep - fines
-
-
 func hype_after_seconds(hype: float, seconds: float) -> float:
+    # Utilisé par les tests et prévu pour #46, l'équilibrage du profil A.
     return clampf(hype * pow(0.5, seconds / profile.hype_half_life_seconds), 0.0, 100.0)
 
 
@@ -158,19 +156,16 @@ func ipo_reached(act: int, current_slopshare: float, reputation: float) -> bool:
 
 
 func capped_synergy_bonus(source_count: int, bonus_per_source: float, max_per_type: int = 2) -> float:
+    # Utilisé par les tests et prévu pour l'adjacence de SimState (#62).
     return float(mini(source_count, max_per_type)) * bonus_per_source
 
 
 func purchase_cost(data: BuildingData, bought_count: int) -> int:
-    return round10(data.cost * pow(profile.inflation, bought_count))
+    return int(SimMath.round10(data.cost * pow(profile.inflation, bought_count)))
 
 
 func upgrade_cost(data: BuildingData, current_level: int) -> int:
-    return round10(data.cost * pow(profile.upgrade_cost_growth, current_level))
-
-
-func round10(value: float) -> int:
-    return int(ceil((value - 0.00000001) / 10.0) * 10.0)
+    return int(SimMath.round10(data.cost * pow(profile.upgrade_cost_growth, current_level)))
 
 
 func _data(id: StringName) -> BuildingData:

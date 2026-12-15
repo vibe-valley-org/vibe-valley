@@ -5,9 +5,7 @@
 ## F3 affiche ou masque le panneau.
 
 const PROFILE: EconomyProfile = preload("res://data/economy_profile.tres")
-const LIBRARY: BuildingLibrary = preload("res://data/buildings/building_library.tres")
 
-var _economy := Economy.new(PROFILE, LIBRARY)
 var _labels: Dictionary = {}
 
 
@@ -122,7 +120,7 @@ func _label_for(key: String) -> String:
         "reputation": "Réputation",
         "slopshare": "Slopshare",
         "volume": "Multiplicateur volume",
-        "synergy": "Synergie bureau (2 voisins)",
+        "synergy": "Synergie d'adjacence",
     }.get(key, key)
 
 
@@ -132,7 +130,7 @@ func _refresh(snapshot: Dictionary) -> void:
     var reputation := float(snapshot.get("reputation", 60.0))
     var supply := float(snapshot.get("compute_per_min", 0.0))
     var compute_demand := float(snapshot.get("compute_consumed_per_min", 0.0))
-    var ratio := 1.0 if compute_demand <= 0.0 else minf(1.0, supply / compute_demand)
+    var ratio := float(snapshot.get("compute_ratio", 1.0))
     var production := float(snapshot.get("slop_per_min", 0.0))
     var demand := float(snapshot.get("demand_per_min", 0.0))
     var sold := float(snapshot.get("sold_per_min", 0.0))
@@ -142,7 +140,8 @@ func _refresh(snapshot: Dictionary) -> void:
     var upkeep := float(snapshot.get("upkeep_per_min", 0.0))
     var net := float(snapshot.get("cash_per_min", 0.0))
     var quality_value := float(snapshot.get("quality", 0.0))
-    var synergy := _economy.capped_synergy_bonus(2, LIBRARY.get_by_id(&"desk").synergy_bonus)
+    var synergy := float(snapshot.get("synergy_bonus", 0.0))
+    var volume := PROFILE.volume_intercept + PROFILE.volume_slope * clampf(float(meter), 0.0, 100.0)
 
     _set_label("tick", str(snapshot.get("tick", 0)))
     _set_label("act", str(snapshot.get("act", 1)))
@@ -162,7 +161,7 @@ func _refresh(snapshot: Dictionary) -> void:
     _set_label("hype", "%.1f" % hype)
     _set_label("reputation", "%.1f" % reputation)
     _set_label("slopshare", "%.1f %%" % float(snapshot.get("slopshare", 0.0)))
-    _set_label("volume", "×%.2f" % _economy.volume_multiplier(meter))
+    _set_label("volume", "×%.2f" % volume)
     _set_label("synergy", "+%.0f %%" % (synergy * 100.0))
 
 

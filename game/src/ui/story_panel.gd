@@ -47,6 +47,7 @@ func _ready() -> void:
     layer = 9
     _build()
     EventBus.new_run_started.connect(_on_run_started)
+    EventBus.game_loaded.connect(_on_loaded)
     EventBus.resources_changed.connect(_on_resources_changed)
     _hide()
 
@@ -136,6 +137,12 @@ func _on_run_started(_seed: int) -> void:
     _show_next()
 
 
+func _on_loaded(_slot: int, success: bool) -> void:
+    if success:
+        _skip_all()
+        _last_act = int(GameState.get_snapshot().act)
+
+
 func _on_resources_changed(snapshot: Dictionary) -> void:
     var act := int(snapshot.get("act", 1))
     if act > _last_act and ACT_BEATS.has(act) and act not in _seen_acts:
@@ -178,21 +185,14 @@ func _show_next() -> void:
     # Un bandeau ne capte aucun clic : il ne doit jamais voler un bouton de menu.
     _next.visible = modal
     _skip.visible = modal
-    if not modal:
-        _ignore_mouse(_card)
+    _card.mouse_behavior_recursive = (
+        Control.MOUSE_BEHAVIOR_INHERITED if modal else Control.MOUSE_BEHAVIOR_DISABLED
+    )
     if modal:
         _next.grab_focus()
     if not modal:
         _schedule_close()
     EventBus.story_shown.emit(true)
-
-
-## Rend un sous-arbre transparent a la souris.
-func _ignore_mouse(node: Node) -> void:
-    if node is Control:
-        (node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-    for child in node.get_children():
-        _ignore_mouse(child)
 
 
 ## Une carte plein ecran au centre, un bandeau discret en haut sinon.

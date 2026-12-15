@@ -169,22 +169,52 @@ def alert() -> np.ndarray:
     return _fade_edges(_normalize(signal, 0.5))
 
 
-def music_loop() -> np.ndarray:
-    """Boucle lo-fi corporate : pad, basse et batterie douce, 84 BPM."""
-    bpm = 84.0
+def music_loop(variant: str = "garage") -> np.ndarray:
+    """Boucle lo-fi corporate : pad, basse et batterie douce, une par acte."""
+    moods = {
+        "garage": {
+            "bpm": 84.0,
+            "chords": [
+                (220.00, 261.63, 329.63, 392.00),
+                (174.61, 220.00, 261.63, 329.63),
+                (130.81, 164.81, 196.00, 246.94),
+                (196.00, 246.94, 293.66, 329.63),
+            ],
+            "pad_gain": 0.16,
+            "bass_gain": 0.10,
+        },
+        "openspace": {
+            "bpm": 96.0,
+            "chords": [
+                (261.63, 329.63, 392.00, 493.88),
+                (293.66, 349.23, 440.00, 523.25),
+                (174.61, 220.00, 261.63, 329.63),
+                (196.00, 246.94, 293.66, 392.00),
+            ],
+            "pad_gain": 0.14,
+            "bass_gain": 0.09,
+        },
+        "datacenter": {
+            "bpm": 72.0,
+            "chords": [
+                (146.83, 174.61, 220.00, 261.63),
+                (116.54, 146.83, 174.61, 220.00),
+                (174.61, 220.00, 261.63, 349.23),
+                (130.81, 164.81, 196.00, 261.63),
+            ],
+            "pad_gain": 0.18,
+            "bass_gain": 0.12,
+        },
+    }
+    mood = moods.get(variant, moods["garage"])
+    bpm = mood["bpm"]
     beat = 60.0 / bpm
     bars = 8
     duration = beat * 4.0 * bars
     t = _t(duration)
     signal = np.zeros_like(t)
 
-    # Am7, Fmaj7, Cmaj7, G, deux fois.
-    chords = [
-        (220.00, 261.63, 329.63, 392.00),
-        (174.61, 220.00, 261.63, 329.63),
-        (130.81, 164.81, 196.00, 246.94),
-        (196.00, 246.94, 293.66, 329.63),
-    ]
+    chords = mood["chords"]
     bar_length = beat * 4.0
     for bar in range(bars):
         chord = chords[bar % len(chords)]
@@ -195,10 +225,10 @@ def music_loop() -> np.ndarray:
             pad += _tone(freq, local, (1.0, 0.22, 0.08))
             pad += 0.5 * _tone(freq * 1.003, local, (1.0, 0.15))
         pad *= _attack(local, 0.09) * (1.0 - 0.35 * np.linspace(0.0, 1.0, len(local)))
-        _place(signal, pad * 0.16, start)
+        _place(signal, pad * float(mood["pad_gain"]), start)
 
         bass = _tone(chord[0] * 0.5, local, (1.0, 0.3)) * _decay(local, 2.4)
-        _place(signal, bass * 0.10, start)
+        _place(signal, bass * float(mood["bass_gain"]), start)
 
     # Percussion : grosse caisse sur les temps, charleston sur les contretemps.
     for index in range(int(bars * 4)):
@@ -265,15 +295,20 @@ def main() -> int:
         print(f"sfx {path.relative_to(ROOT)}")
 
     with tempfile.TemporaryDirectory() as folder:
-        music_wav = Path(folder) / "music_loop.wav"
-        _write_wav(music_wav, music_loop())
-        target = MUSIC_DIR / "music_loop.ogg"
-        if _encode_ogg(music_wav, target):
-            print(f"music {target.relative_to(ROOT)}")
-        else:
-            fallback = MUSIC_DIR / "music_loop.wav"
-            shutil.copyfile(music_wav, fallback)
-            print(f"music {fallback.relative_to(ROOT)} (ffmpeg absent)")
+        for variant, filename in (
+            ("garage", "music_loop.ogg"),
+            ("openspace", "music_openspace.ogg"),
+            ("datacenter", "music_datacenter.ogg"),
+        ):
+            music_wav = Path(folder) / f"{variant}.wav"
+            _write_wav(music_wav, music_loop(variant))
+            target = MUSIC_DIR / filename
+            if _encode_ogg(music_wav, target):
+                print(f"music {target.relative_to(ROOT)}")
+            else:
+                fallback = MUSIC_DIR / filename.replace(".ogg", ".wav")
+                shutil.copyfile(music_wav, fallback)
+                print(f"music {fallback.relative_to(ROOT)} (ffmpeg absent)")
 
     return 0
 

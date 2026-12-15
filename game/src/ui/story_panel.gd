@@ -69,8 +69,11 @@ func _build() -> void:
     root.add_child(_veil)
 
     _card = PanelContainer.new()
-    _card.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
     _card.custom_minimum_size.x = 680
+    _card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    _card.offset_top = 0
+    _card.offset_bottom = 0
+    _card.grow_vertical = Control.GROW_DIRECTION_BOTH
     var style := StyleBoxFlat.new()
     style.bg_color = Color("#151B33")
     style.border_color = Color("#C6FF00")
@@ -194,13 +197,17 @@ func _ignore_mouse(node: Node) -> void:
 
 ## Une carte plein ecran au centre, un bandeau discret en haut sinon.
 func _place_card(modal: bool) -> void:
+    _card.custom_minimum_size.x = 680 if modal else 760
     if modal:
-        _card.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
-        _card.custom_minimum_size.x = 680
+        _card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+        _card.offset_top = 0
+        _card.offset_bottom = 0
+        _card.grow_vertical = Control.GROW_DIRECTION_BOTH
         return
-    _card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
-    _card.custom_minimum_size.x = 760
-    _card.position.y = 96
+    _card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+    _card.offset_top = 96
+    _card.offset_bottom = 96
+    _card.grow_vertical = Control.GROW_DIRECTION_END
 
 
 ## Un bandeau ne bloque rien : il se ferme seul si le joueur l'ignore.

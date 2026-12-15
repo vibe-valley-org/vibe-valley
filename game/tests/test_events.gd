@@ -267,9 +267,9 @@ func _test_game_state_signals() -> void:
     GameState.request_new_run(7)
     for i in range(1800):
         GameState._on_tick()
+        _answer_pending_choice()
 
     _expect(_triggered >= 1, "event_triggered émis par GameState")
-    _expect(not _triggered_ids.has(&"data_leak"), "pas d'event à choix sans UI")
     _expect(_resolved >= 1, "event_resolved émis par GameState")
 
 
@@ -280,12 +280,24 @@ func _test_game_state_continuity() -> void:
     GameState.request_new_run(11)
     for i in range(9000):
         GameState._on_tick()
+        _answer_pending_choice()
 
     _expect(GameState.get_snapshot().tick == 9000, "tick continu sur 15 min")
     _expect(GameState.get_active_event().is_empty(), "aucun event en attente")
-    _expect(_triggered >= 5, "events auto-résolus pendant la run")
-    _expect(not _triggered_ids.has(&"data_leak"), "data_leak absent de la run")
+    _expect(_triggered >= 5, "events résolus pendant la run")
     _expect(_resolved == _triggered, "tous les events résolus")
+
+
+## Reproduit ce que fait la carte d'événement : répondre à un choix en attente.
+func _answer_pending_choice() -> void:
+    var active := GameState.get_active_event()
+    if active.is_empty():
+        return
+    var event_id: StringName = active["event_id"]
+    var data: EventData = GameState.get_event_data(event_id)
+    if data == null or not data.has_choices():
+        return
+    EventBus.event_choice_made.emit(event_id, data.choices[0].id)
 
 
 func _test_game_state_suspension() -> void:

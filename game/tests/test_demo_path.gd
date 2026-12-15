@@ -21,6 +21,14 @@ func _click(position: Vector2) -> void:
         event.pressed = pressed
         root.push_input(event, true)
 
+func _building_views(main: Node) -> int:
+    var total := 0
+    for child in main.get_node("PlacedBuildings").get_children():
+        if child.has_meta(&"building_id"):
+            total += 1
+    return total
+
+
 func _escape() -> void:
     for pressed in [true, false]:
         var event := InputEventKey.new()
@@ -72,7 +80,7 @@ func _run() -> void:
         _click(camera.unproject_position(Vector3(entry[1], 0, 0)))
         await process_frame
     _check(state.get_buildings().size() == 3, "Trois bâtiments placés")
-    _check(main.get_node("PlacedBuildings").get_child_count() == 3, "Trois vues 3D visibles")
+    _check(_building_views(main) == 3, "Trois vues 3D visibles")
     _escape()
     _check(not placement.is_building(), "Échap quitte le placement")
     var contracts := main.get_node("ContractPanel")
@@ -133,7 +141,7 @@ func _run() -> void:
     var load_button := first_slot.get_child(1) as Button
     _click(load_button.get_global_rect().get_center())
     await process_frame
-    _check(main.get_node("PlacedBuildings").get_child_count() == 3, "Trois vues 3D restaurées")
+    _check(_building_views(main) == 3, "Trois vues 3D restaurées")
     _check(state.get_buildings().size() == 3, "Trois bâtiments restaurés")
     var after: Dictionary = state.get_snapshot()
     _check(is_equal_approx(before.cash, after.cash), "Trésorerie restaurée")

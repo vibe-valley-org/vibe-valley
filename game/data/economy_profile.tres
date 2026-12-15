@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_profile")
+choice_events_enabled = true
 id = &"A"
 economy_version = "A-1"
 map_size = Vector2i(32, 32)

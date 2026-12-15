@@ -61,6 +61,11 @@ Toute décision structurante est écrite ici. Une décision est numérotée, dat
 
 | D-051 | 2026-12-14 | **Le Slop Meter est un panneau, et il se voit dans le monde.** Qualité à gauche, volume à droite, valeurs en gros, prix unitaire et dérive de réputation colorée. La lueur des écrans de bureau vire du blanc (qualité) au lime (volume). | L'ancienne bande annonçait « plus de volume » à gauche alors que le réglage 0 donne 90 de qualité : les deux bouts étaient inversés, et rien dans le monde ne suivait le curseur. | Validé |
 
+| D-052 | 2026-12-14 | **Les événements ont une carte et les choix sont réactivés.** `event_panel.gd` affiche titre, phrase, conséquences chiffrées et choix avec leur prix ; `choice_events_enabled` passe à vrai dans le profil. | Les douze événements du GDD étaient invisibles et les événements à choix n'étaient jamais tirés : le joueur subissait des pénalités sans savoir pourquoi. | Validé |
+| D-053 | 2026-12-14 | **La pose et les améliorations ont un retour physique.** Le bâtiment naît à 70 %, reprend sa taille en 0,3 s avec un nuage de poussière ; une amélioration lance des confettis et un rebond. Les événements flashent l'écran et une coupure éteint le soleil. | Un clic sans réponse ne se sent pas. Le juice coûte une journée et change chaque action. | Validé |
+| D-054 | 2026-12-14 | **Chaque acte a son ambiance et sa musique.** Ciel, brume, soleil et lumière glissent en 1,6 s vers l'humeur de l'acte, et la bande sonore change de boucle en fondu. | Sans ça, la progression ne se voyait que dans les chiffres. Trois ambiances valent mieux qu'un écran de statistiques. | Validé |
+| D-055 | 2026-12-14 | **La fin de run affiche une carte d'empire copiable.** Slopshare, recettes, bureaux, acte, durée, seed et un code `VV-seed-share-revenue-act`, copié dans le presse-papier. | Le GDD veut un moment partageable. Une carte affichée est la version honnête et immédiate ; le PNG reste à faire. | Validé |
+
 ## Modèle
 
 ```text

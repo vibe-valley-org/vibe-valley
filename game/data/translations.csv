@@ -192,3 +192,56 @@ menu.slop_quality_short,QUALITÉ,QUALITY
 menu.slop_volume_short,VOLUME,VOLUME
 menu.slop_price,prix unitaire %s $ / slop,unit price $%s / slop
 menu.slop_drift,réputation %s / min,reputation %s / min
+event.badge.good,BONNE NOUVELLE,GOOD NEWS
+event.badge.bad,MAUVAISE NOUVELLE,BAD NEWS
+event.badge.mixed,À DOUBLE TRANCHANT,DOUBLE-EDGED
+event.close,Continuer,Continue
+event.fx.production,Production ×%s pendant %d s,Output ×%s for %d s
+event.fx.compute,Compute ×%s pendant %d s,Compute ×%s for %d s
+event.fx.demand,Demande ×%s pendant %d s,Demand ×%s for %d s
+event.fx.quality,Qualité +%d pendant %d s,Quality +%d for %d s
+event.fx.hype,Hype %s,Hype %s
+event.fx.reputation,Réputation %s,Reputation %s
+event.fx.subsidy,Subvention %s,Grant %s
+event.fx.fine,Amende %s,Fine %s
+event.fx.fine_calculated,Amende calculée sur tes recettes,Fine based on your revenue
+event.fx.burnout,Un bureau s'arrête %d s,A desk halts for %d s
+event.fx.none,Aucune conséquence directe,No direct consequence
+event.influencer,Un influenceur parle de toi,An influencer talks about you
+event.influencer.body,"300 000 abonnés viennent de découvrir ton slop. La demande explose, la qualité reste ce qu'elle est.","300,000 followers just found your slop. Demand explodes, quality stays exactly where it was."
+event.hallucination,Ton modèle hallucine,Your model hallucinates
+event.hallucination.body,Il a inventé un article de loi et l'a publié. La production ralentit le temps que les avocats relisent.,It invented a law article and shipped it. Output slows while lawyers read it.
+event.power_outage,Panne de courant,Power outage
+event.power_outage.body,"Le quartier a sauté. Les racks tournent au ralenti, la facture ne bouge pas.","The block went dark. Racks crawl, the bill does not."
+event.bad_buzz,Bad buzz,Bad buzz
+event.bad_buzz.body,"Ton slop tourne en boucle, mais pour de mauvaises raisons. Beaucoup de vues, peu d'amour.","Your slop is everywhere, for the wrong reasons. Lots of views, very little love."
+event.regulator,Le régulateur appelle,The regulator calls
+event.regulator.body,Il a lu ta page de conditions. Il n'a pas aimé la partie sur les droits d'auteur.,He read your terms page. He did not enjoy the copyright part.
+event.data_leak,Fuite de données,Data leak
+event.data_leak.body,"Un journaliste a récupéré les prompts de tes agents, dont ceux qui expliquent comment contourner la modération.","A journalist got your agents' prompts, including the ones explaining how to dodge moderation."
+event.data_leak.pay_fine,Payer l'amende,Pay the fine
+event.data_leak.accept_reputation,Assumer publiquement,Own it publicly
+event.rival_unicorn,Concurrent licorne,Unicorn rival
+event.rival_unicorn.body,"Une startup levée à deux milliards sort le même produit, avec un logo plus rond.","A startup with two billion in funding ships the same product, with a rounder logo."
+event.viral_meme,Mème viral,Viral meme
+event.viral_meme.body,"Ton slop tourne en boucle. Personne ne sait pourquoi, tout le monde en veut.","Your slop is looping everywhere. Nobody knows why, everybody wants it."
+event.agent_burnout,Burnout d'agent,Agent burnout
+event.agent_burnout.body,"Un de tes agents a généré 40 000 posts d'affilée. Il demande une pause, ou une augmentation.","One of your agents posted 40,000 times in a row. It wants a break, or a raise."
+event.new_model,Nouveau modèle,New model
+event.new_model.body,"Une mise à jour arrive en pleine nuit. Meilleure qualité, production plus lente.","An update lands overnight. Better quality, slower output."
+event.ai_grant,Subvention IA,AI grant
+event.ai_grant.body,L'État finance l'innovation. Ou du moins ce qu'il croit en être.,The state funds innovation. Or what it believes to be innovation.
+event.surprise_audit,Audit surprise,Surprise audit
+event.surprise_audit.body,"Un inspecteur veut voir tes registres, ton PR et tes excuses.","An inspector wants your books, your PR and your excuses."
+empire.title.win,L'empire tient debout,The empire stands
+empire.title.lose,Fin de la run,Run over
+empire.subtitle.win,Tu as pris la moitié du marché du slop. Voilà ta carte d'empire.,You took half the slop market. Here is your empire card.
+empire.subtitle.lose,"La partie s'arrête, le bilan reste.","The run stops, the score stays."
+empire.slopshare,Slopshare        %s %%,Slopshare        %s%%
+empire.revenue,Recettes         %s,Revenue          %s
+empire.agents,Bureaux          %d,Desks            %d
+empire.act,Acte             %d,Act              %d
+empire.duration,Durée            %s,Duration         %s
+empire.seed,Seed             %d,Seed             %d
+empire.copied,Code copié.,Code copied.
+empire.copy,Copier,Copy

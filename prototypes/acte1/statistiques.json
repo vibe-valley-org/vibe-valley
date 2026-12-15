@@ -1,0 +1,32 @@
+[
+  {
+    "name": "bld_bureau_agent_a",
+    "triangles": 396,
+    "materials": 1
+  },
+  {
+    "name": "bld_rack_gpu_a",
+    "triangles": 572,
+    "materials": 1
+  },
+  {
+    "name": "bld_hub_distribution_a",
+    "triangles": 384,
+    "materials": 1
+  },
+  {
+    "name": "bld_bean_bag_a",
+    "triangles": 284,
+    "materials": 1
+  },
+  {
+    "name": "chr_agent_capsule_a",
+    "triangles": 208,
+    "materials": 1
+  },
+  {
+    "name": "prop_carton_a",
+    "triangles": 88,
+    "materials": 1
+  }
+]

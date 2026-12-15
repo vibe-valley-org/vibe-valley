@@ -12,6 +12,10 @@ var _labels: Dictionary = {}
 
 
 func _ready() -> void:
+    if not OS.is_debug_build():
+        hide()
+        set_process_input(false)
+        return
     _build_ui()
     EventBus.resources_changed.connect(_on_resources_changed)
     _refresh(GameState.get_snapshot())

@@ -104,7 +104,7 @@ func _unhandled_input(event: InputEvent) -> void:
             return
         get_viewport().set_input_as_handled()
         return
-    if event is InputEventKey and event.pressed and not event.echo:
+    if OS.is_debug_build() and event is InputEventKey and event.pressed and not event.echo:
         _try_debug_select(event.keycode)
         return
     if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:

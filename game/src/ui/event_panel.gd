@@ -191,8 +191,13 @@ func _on_run_changed(_seed: int) -> void:
 
 
 func _on_loaded(_slot: int, success: bool) -> void:
-    if success:
+    if not success:
+        return
+    var pending := GameState.get_active_event()
+    if pending.is_empty():
         _hide()
+        return
+    _on_event_triggered(pending.event_id)
 
 
 func _hide() -> void:

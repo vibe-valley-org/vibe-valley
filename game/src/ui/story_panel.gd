@@ -175,21 +175,14 @@ func _show_next() -> void:
     # Un bandeau ne capte aucun clic : il ne doit jamais voler un bouton de menu.
     _next.visible = modal
     _skip.visible = modal
-    if not modal:
-        _ignore_mouse(_card)
+    _card.mouse_behavior_recursive = (
+        Control.MOUSE_BEHAVIOR_INHERITED if modal else Control.MOUSE_BEHAVIOR_DISABLED
+    )
     if modal:
         _next.grab_focus()
     if not modal:
         _schedule_close()
     EventBus.story_shown.emit(true)
-
-
-## Rend un sous-arbre transparent a la souris.
-func _ignore_mouse(node: Node) -> void:
-    if node is Control:
-        (node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-    for child in node.get_children():
-        _ignore_mouse(child)
 
 
 ## Une carte plein ecran au centre, un bandeau discret en haut sinon.

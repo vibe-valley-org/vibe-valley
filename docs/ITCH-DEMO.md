@@ -21,7 +21,7 @@ Extract the archive and launch VibeValley.exe. Choose your language in Options. 
 ## Préparation interne
 
 1. Sur le commit retenu, installer Godot 4.7.2 avec ses modèles Windows et lancer `bash game/tests/run_all.sh`.
-2. Depuis la racine, lancer `python tools/package_windows.py --godot godot4`. Le paramètre accepte aussi le chemin du binaire console Windows. Avec `--audit-only`, seul le pack de ressources est contrôlé. Le contrôle recherche les tests, certains fichiers sensibles et des signatures de clés connues. Compléter par une revue humaine du contenu.
+2. Depuis la racine, lancer `python tools/package_windows.py --godot godot4`. Le paramètre accepte aussi le chemin du binaire console Windows. L'export vérifie le pack de ressources puis le contenu effectivement embarqué dans `VibeValley.exe` avant de créer le ZIP. Avec `--audit-only`, seul le pack séparé est contrôlé. Le contrôle recherche les tests, certains fichiers sensibles et des signatures de clés connues. Compléter par une revue humaine du contenu.
 3. Vérifier le SHA-256 de `builds/windows/VibeValley-Windows.zip` et extraire l’archive dans un dossier vide sur un PC Windows sans Godot. Vérifier les quatre notices, le démarrage hors ligne, l’absence du debug et des raccourcis temporaires puis suivre [le protocole](PLAYTEST-DEMO.md).
 4. Renouveler les cinq captures du build retenu. Les [images de référence](media/playtest/) montrent la branche de démo antérieure aux nouvelles interfaces. Ordre proposé pour la galerie : boucle-acte-1, construction, contrats, sauvegardes, titre.
 5. Conserver la fiche en brouillon. Reporter dans #21 le SHA Git, le SHA-256, le résultat Windows et les éventuels blocages. Ne pas annoncer de durée avant #46.

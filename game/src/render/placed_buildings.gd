@@ -31,10 +31,45 @@ func _ready() -> void:
     add_child(_fx_root)
     EventBus.resources_changed.connect(_refresh)
     EventBus.building_upgraded.connect(_on_upgraded)
-    _refresh({})
+    EventBus.building_placed.connect(_on_placed)
+    EventBus.run_started.connect(_on_started)
+    EventBus.game_loaded.connect(_on_loaded)
+    _sync_views(false)
+
+
+func _on_placed(_id: StringName, _cell: Vector2i, _level: int) -> void:
+    _sync_views(true)
+
+
+func _on_started(_seed: int) -> void:
+    for cell in _views.keys():
+        _remove_view(cell)
+    _sync_views(false)
+
+
+func _on_loaded(_slot: int, success: bool) -> void:
+    if success:
+        _sync_views(false)
+
+
+func _remove_view(cell: Vector2i) -> void:
+    var view: Node3D = _views[cell]
+    remove_child(view)
+    view.queue_free()
+    _views.erase(cell)
 
 
 func _refresh(snapshot: Dictionary) -> void:
+    var overflow := _overflow_ratio(snapshot)
+    var meter := int(snapshot.get("slop_meter", 50))
+    for cell in _views:
+        var building := GameState.get_building_at(cell)
+        if building != null:
+            _apply_state(_views[cell], building, overflow, meter)
+
+
+func _sync_views(animate: bool) -> void:
+    var snapshot := GameState.get_snapshot()
     var overflow := _overflow_ratio(snapshot)
     var meter := int(snapshot.get("slop_meter", 50))
     var live := {}
@@ -43,7 +78,7 @@ func _refresh(snapshot: Dictionary) -> void:
         var view_id := data.view_id if data != null else building.id
         var view := _views.get(building.cell) as Node3D
         if view != null and view.get_meta("building_id") != building.id:
-            view.queue_free()
+            _remove_view(building.cell)
             view = null
         var fresh := false
         if view == null:
@@ -53,12 +88,12 @@ func _refresh(snapshot: Dictionary) -> void:
             add_child(view)
             fresh = true
         _apply_state(view, building, overflow, meter)
-        if fresh and _spawn_enabled:
+        if fresh and animate and _spawn_enabled:
             _pop(view)
         live[building.cell] = view
-    for cell in _views:
+    for cell in _views.keys():
         if not live.has(cell):
-            _views[cell].queue_free()
+            _remove_view(cell)
     _views = live
 
 

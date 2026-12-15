@@ -336,7 +336,7 @@ func _apply_effects(effects: Array[EventEffect], context: Dictionary) -> Diction
                 else:
                     burnouts.append({
                         "cell": cell,
-                        "until_tick": tick + int(effect.duration_s * SimState.TICKS_PER_SECOND),
+                        "until_tick": tick + SimClock.ticks_for_seconds(effect.duration_s),
                     })
                     results.append({ "type": "burnout_start", "cell": cell })
             _:
@@ -369,12 +369,7 @@ func _gravity_multiplier(value: float) -> float:
 func _fine_amount(context: Dictionary) -> int:
     var g60 := float(context.get("commercial_revenue_60s", 0.0))
     var raw := clampf(FINE_BASE * g60, FINE_MIN, FINE_MAX) * profile.event_gravity
-    return _round10(raw)
-
-
-func _round10(value: float) -> int:
-    # GDD : arrondi10(x) = 10 * ceil(x / 10).
-    return int(ceil((value - 0.00000001) / 10.0) * 10.0)
+    return int(SimMath.round10(raw))
 
 
 ## Renvoie faux quand le modificateur est abandonné : l'effet n'est pas appliqué.
@@ -384,7 +379,7 @@ func _add_modifier(kind: String, value: float, duration_s: float) -> bool:
     modifiers.append({
         "kind": kind,
         "value": value,
-        "until_tick": tick + int(duration_s * SimState.TICKS_PER_SECOND),
+        "until_tick": tick + SimClock.ticks_for_seconds(duration_s),
     })
     return true
 

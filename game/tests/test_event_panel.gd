@@ -77,6 +77,7 @@ func _test_restore_pending_choice(panel: CanvasLayer, menu: CanvasLayer) -> void
     _check(not panel.is_open(), "la nouvelle partie ferme la carte")
     menu._return_title()
     menu._continue_run()
+    _check(not menu.get_node("../StoryPanel").is_open(), "aucune intro devant le choix restauré")
     _check(GameState.get_snapshot().seed == 7 and menu._started, "Continuer reprend la sauvegarde")
     _check(panel.is_open() and panel._choice_row.get_child_count() == 2, "les deux choix réapparaissent")
     var tick := int(GameState.get_snapshot().tick)

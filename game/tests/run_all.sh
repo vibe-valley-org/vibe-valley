@@ -7,6 +7,10 @@
 # Le script se place dans `game/`, découvre les tests, choisit le mode de
 # lancement d'après leur première ligne, puis sort en erreur si un test échoue.
 # Il ne dépend que de `godot4`, `find` et `grep`.
+#
+# Sous Windows, `godot4` est en général `godot4.exe` : soit l'ajouter au PATH,
+# soit créer un alias `godot4` vers l'exécutable, sinon le script s'arrête avec
+# le code 2. Le nom attendu est volontairement `godot4` partout, docs comprises.
 
 set -u
 

@@ -22,13 +22,38 @@ func _ready() -> void:
     _cleanup()
 
     _test_full_roundtrip()
+    _test_burnout_sleep_roundtrip()
     _test_v1_migration()
+    _test_waves()
     _test_corruption_and_backup()
     _test_semantic_invalid_backup_guard()
     _test_invalid_sections()
 
     _cleanup()
     _finish()
+
+
+func _test_burnout_sleep_roundtrip() -> void:
+    for requested_sleep in [false, true]:
+        GameState.request_new_run(123)
+        var cell := Vector2i.ZERO
+        GameState._sim.add_building(&"desk", cell, Vector2i(2, 2))
+        _apply_event_results(GameState._events.trigger(&"agent_burnout", GameState._event_context()))
+        _expect(GameState._sim.get_building_at(cell).burnout, "burnout avant sauvegarde")
+        if requested_sleep:
+            _expect(GameState._sim.set_building_active(cell, false), "veille demandée pendant le burnout")
+        _expect(_manager.save(1).ok, "sauvegarde pendant le burnout")
+        GameState.request_new_run(999)
+        _expect(_manager.load_slot(1).ok, "chargement pendant le burnout")
+        var restored := GameState._sim.get_building_at(cell)
+        _expect(restored != null and restored.burnout and not restored.active, "bureau restauré en burnout")
+        if restored == null or GameState._events.burnouts.is_empty():
+            _expect(false, "bureau et échéance restaurés")
+            continue
+        var remaining := int(GameState._events.burnouts[0].until_tick) - GameState._events.tick
+        _apply_event_results(GameState._events.advance(remaining, GameState._event_context()))
+        _expect(not restored.burnout, "burnout terminé après expiration")
+        _expect(restored.active == not requested_sleep, "activité après expiration conforme à la demande")
 
 
 func _test_full_roundtrip() -> void:
@@ -152,6 +177,36 @@ func _test_full_roundtrip() -> void:
             _expect(GameState._events.burnouts[i].cell == expected_burnouts[i].cell, "cellule du burnout %d restaurée" % i)
             _expect(int(GameState._events.burnouts[i].until_tick) == int(expected_burnouts[i].until_tick), "fin du burnout %d restaurée" % i)
     _expect(GameState._events.choice_events_enabled, "drapeau des choix restauré")
+
+
+func _test_waves() -> void:
+    GameState.request_new_run(456)
+    GameState._sim.pending_cash = -1.5
+    GameState._sim.wave_progress = 49
+    GameState._sim.wave_serial = 4
+    GameState._sim.wave_amount = 7.5
+    _expect(_manager.save(2).ok, "sauvegarde en cours de vague")
+    var data := _read_json(_slot_path(2))
+    _expect(data.version == 3, "format v3")
+    for version in [3, 2]:
+        data.version = version
+        _write_text(_slot_path(2), JSON.stringify(data))
+        GameState.request_new_run(789)
+        _expect(_manager.load_slot(2).ok, "vague restaurée")
+        var sim := GameState._sim
+        _expect(sim.wave_progress == 49 and sim.pending_cash == -1.5, "solde en attente")
+        _expect(sim.wave_serial == 4 and sim.wave_amount == 7.5, "dernier paiement")
+        GameState._on_tick()
+        _expect(sim.wave_serial == 5 and sim.wave_progress == 0, "versement au tick suivant")
+    data.state.wave_progress = 50
+    _write_text(_slot_path(2), JSON.stringify(data))
+    _expect(not _manager.load_slot(2).ok, "position hors vague refusée")
+    for key in ["pending_cash", "wave_progress", "wave_serial", "wave_amount"]:
+        data.state.erase(key)
+    _write_text(_slot_path(2), JSON.stringify(data))
+    _expect(_manager.load_slot(2).ok, "ancienne v2 sans vagues")
+    _expect(GameState._sim.wave_serial == 0 and GameState._sim.pending_cash == 0.0, "vague vide")
+    _remove_slot(2)
 
 
 func _test_v1_migration() -> void:

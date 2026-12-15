@@ -5,7 +5,7 @@ extends RefCounted
 ## Aucun noeud Godot et aucun signal. `advance()` renvoie les résultats à
 ## appliquer par la simulation. Appeler `reset()` avant la première utilisation.
 
-const TICKS_PER_MINUTE := SimState.TICKS_PER_SECOND * 60
+const TICKS_PER_MINUTE := SimClock.TICKS_PER_SECOND * 60
 const WINDOW_TICKS := TICKS_PER_MINUTE
 const REFRESH_TICKS := 1200
 const MIN_REFERENCE_RATE := 60.0
@@ -210,7 +210,7 @@ func accept(index: int, act: int, reputation: float, hype: float) -> Dictionary:
         "quota": offer.quota,
         "prime": offer.prime,
         "progress": 0.0,
-        "deadline_tick": tick + int(data.duration_s * SimState.TICKS_PER_SECOND),
+        "deadline_tick": tick + SimClock.ticks_for_seconds(data.duration_s),
         "quality_min": data.min_quality,
     }
     offers.remove_at(index)
@@ -324,7 +324,7 @@ func _is_finite_number(value) -> bool:
 func _make_offer(data: ContractData, rate: float, act: int, reputation: float, hype: float) -> Dictionary:
     assert(data != null, "ContractData introuvable dans la bibliothèque.")
     var quota := int(ceil(rate * (data.duration_s / 60.0) * data.fraction))
-    var prime := _round10(quota * profile.price_base * data.bonus_rate)
+    var prime := int(SimMath.round10(quota * profile.price_base * data.bonus_rate))
     var locked := not data.is_available(act, reputation, hype)
     var reason := data.locked_reason(act, reputation, hype)
 
@@ -346,7 +346,3 @@ func _lock_offers(reason: StringName) -> void:
     for offer in offers:
         offer["locked"] = true
         offer["reason"] = reason
-
-
-func _round10(value: float) -> int:
-    return int(ceil((value - 0.00000001) / 10.0) * 10.0)

@@ -25,6 +25,18 @@ func _test_panel() -> void:
     root.get_node("EventBus").contract_completed.emit(id, true)
     assert(panel._toast.visible)
     assert(panel._toast.text == TranslationServer.translate("contracts_panel.success"))
+    root.get_node("EventBus").contract_completed.emit(id, false)
+    assert(panel._toast_card.visible and panel._toast.text == TranslationServer.translate("contracts_panel.failure"))
+    var cancel := InputEventAction.new()
+    cancel.action = &"ui_cancel"
+    cancel.pressed = true
+    panel._unhandled_input(cancel)
+    assert(not panel._panel.visible)
+    game_state.request_new_run(7)
+    var declined: StringName = game_state.get_contract_offers()[0].contract_id
+    panel._decline(declined)
+    for offer in game_state.get_contract_offers():
+        assert(offer.contract_id != declined)
     main.queue_free()
     print("Contract panel: PASS")
     quit()
